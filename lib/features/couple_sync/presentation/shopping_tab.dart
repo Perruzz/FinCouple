@@ -1,0 +1,186 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/domain/entities/entities.dart';
+import '../../../core/domain/enums.dart';
+import '../../../core/domain/finance_data.dart';
+import '../../../core/domain/ids.dart';
+import '../../../core/domain/macroarea.dart';
+import '../../../core/providers/core_providers.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/haptics.dart';
+import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/common.dart';
+import '../../transactions/application/transaction_service.dart';
+import '../../transactions/presentation/quick_add_sheet.dart';
+
+/// Lista della spesa condivisa in tempo reale.
+class ShoppingTab extends ConsumerStatefulWidget {
+  const ShoppingTab({super.key, required this.data});
+
+  final FinanceData data;
+
+  @override
+  ConsumerState<ShoppingTab> createState() => _ShoppingTabState();
+}
+
+class _ShoppingTabState extends ConsumerState<ShoppingTab> {
+  final _input = TextEditingController();
+
+  @override
+  void dispose() {
+    _input.dispose();
+    super.dispose();
+  }
+
+  Future<void> _add() async {
+    final title = _input.text.trim();
+    if (title.isEmpty) return;
+    final now = DateTime.now();
+    await ref
+        .read(financeRepositoryProvider)
+        .saveWishlistItem(
+          WishlistItem(
+            id: Ids.newId(),
+            coupleId: widget.data.couple.id,
+            addedBy: widget.data.me.id,
+            listType: WishlistType.shopping,
+            title: title,
+            priority: 2,
+            isDone: false,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    _input.clear();
+    await Haptics.light();
+  }
+
+  Future<void> _registerPurchase(List<WishlistItem> done) async {
+    final tx = await showQuickAdd(
+      context,
+      initial: TransactionDraft(
+        category: Macroarea.alimentari,
+        subcategory: 'Supermercato',
+        note: done.map((w) => w.title).join(', '),
+        isShared: true,
+      ),
+    );
+    if (tx == null) return;
+    final repo = ref.read(financeRepositoryProvider);
+    for (final item in done) {
+      await repo.deleteWishlistItem(item);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final items = widget.data.wishlist
+        .where((w) => w.listType == WishlistType.shopping)
+        .toList();
+    final todo = items.where((w) => !w.isDone).toList();
+    final done = items.where((w) => w.isDone).toList();
+    final repo = ref.read(financeRepositoryProvider);
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
+      children: [
+        AppCard(
+          padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _input,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(
+                    hintText: 'Aggiungi alla lista…',
+                    filled: false,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                  ),
+                  onSubmitted: (_) => _add(),
+                ),
+              ),
+              IconButton.filled(
+                onPressed: _add,
+                icon: const Icon(Icons.add_rounded),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (items.isEmpty)
+          const EmptyState(
+            emoji: '🧺',
+            title: 'Lista vuota',
+            message:
+                'Ciò che aggiungete compare subito sul telefono del partner.',
+          )
+        else ...[
+          AppCard(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              children: [
+                for (final item in [...todo, ...done])
+                  CheckboxListTile(
+                    key: ValueKey(item.id),
+                    value: item.isDone,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    title: Text(
+                      item.title,
+                      style: TextStyle(
+                        decoration: item.isDone
+                            ? TextDecoration.lineThrough
+                            : null,
+                        color: item.isDone ? context.fin.textSecondary : null,
+                      ),
+                    ),
+                    subtitle: Text(
+                      'di ${widget.data.nameOf(item.addedBy)}',
+                      style: context.text.labelSmall,
+                    ),
+                    secondary: IconButton(
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                      onPressed: () => repo.deleteWishlistItem(item),
+                    ),
+                    onChanged: (v) {
+                      Haptics.selection();
+                      repo.saveWishlistItem(item.copyWith(isDone: v ?? false));
+                    },
+                  ),
+              ],
+            ),
+          ),
+          if (done.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () async {
+                      for (final item in done) {
+                        await repo.deleteWishlistItem(item);
+                      }
+                    },
+                    icon: const Icon(Icons.cleaning_services_rounded),
+                    label: const Text('Svuota presi'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: () => _registerPurchase(done),
+                    icon: const Icon(Icons.shopping_cart_checkout_rounded),
+                    label: const Text('Registra spesa'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ],
+    );
+  }
+}

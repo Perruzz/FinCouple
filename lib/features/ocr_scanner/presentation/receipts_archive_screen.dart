@@ -1,0 +1,248 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/domain/entities/entities.dart';
+import '../../../core/domain/finance_data.dart';
+import '../../../core/domain/macroarea.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/dates.dart';
+import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/common.dart';
+import '../../../core/widgets/money_text.dart';
+import '../data/ocr_service.dart';
+
+/// Archivio scontrini e fatture ricercabile per macroarea, esercente o data.
+class ReceiptsArchiveScreen extends ConsumerStatefulWidget {
+  const ReceiptsArchiveScreen({super.key});
+
+  @override
+  ConsumerState<ReceiptsArchiveScreen> createState() =>
+      _ReceiptsArchiveScreenState();
+}
+
+class _ReceiptsArchiveScreenState extends ConsumerState<ReceiptsArchiveScreen> {
+  String _query = '';
+  Macroarea? _macroarea;
+  bool _onlyWarranty = false;
+
+  List<Receipt> _filter(FinanceData data) {
+    final q = _query.trim().toLowerCase();
+    return data.receipts.where((r) {
+      if (_macroarea != null && r.macroarea != _macroarea) return false;
+      if (_onlyWarranty && r.warrantyExpiresOn == null) return false;
+      if (q.isEmpty) return true;
+      final haystack = [
+        r.merchant,
+        r.note,
+        r.rawText,
+        r.macroarea?.label,
+        if (r.purchaseDate != null) Dates.numeric(r.purchaseDate!),
+        if (r.purchaseDate != null) Dates.month(r.purchaseDate!),
+      ].whereType<String>().join(' ').toLowerCase();
+      return haystack.contains(q);
+    }).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Archivio scontrini')),
+      floatingActionButton: FloatingActionButton(
+        heroTag: 'fab-receipts',
+        tooltip: 'Scansiona',
+        onPressed: () => context.push('/scanner'),
+        child: const Icon(Icons.document_scanner_rounded),
+      ),
+      body: FinanceDataBuilder(
+        builder: (context, data) {
+          final items = _filter(data);
+          final expiring = data.receipts
+              .where(
+                (r) =>
+                    r.warrantyStatus(now: data.today) ==
+                    WarrantyStatus.expiring,
+              )
+              .length;
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
+            children: [
+              TextField(
+                decoration: const InputDecoration(
+                  hintText: 'Cerca esercente, prodotto, data…',
+                  prefixIcon: Icon(Icons.search_rounded),
+                ),
+                onChanged: (v) => setState(() => _query = v),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                height: 40,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: FilterChip(
+                        avatar: const Icon(
+                          Icons.verified_user_rounded,
+                          size: 16,
+                        ),
+                        label: Text(
+                          expiring > 0
+                              ? 'Garanzie ($expiring in scadenza)'
+                              : 'Con garanzia',
+                        ),
+                        selected: _onlyWarranty,
+                        onSelected: (v) => setState(() => _onlyWarranty = v),
+                      ),
+                    ),
+                    for (final m in Macroarea.values)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: ChoiceChip(
+                          avatar: Icon(m.icon, size: 16),
+                          label: Text(m.shortLabel),
+                          selected: _macroarea == m,
+                          onSelected: (v) =>
+                              setState(() => _macroarea = v ? m : null),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (items.isEmpty)
+                EmptyState(
+                  emoji: '🗃️',
+                  title: data.receipts.isEmpty
+                      ? 'Archivio vuoto'
+                      : 'Nessun risultato',
+                  message: data.receipts.isEmpty
+                      ? 'Scansiona il primo scontrino: verrà salvato qui con la sua garanzia.'
+                      : null,
+                  actionLabel: data.receipts.isEmpty ? 'Scansiona' : null,
+                  onAction: () => context.push('/scanner'),
+                )
+              else
+                for (final (i, r) in items.indexed)
+                  _ReceiptCard(
+                    receipt: r,
+                    data: data,
+                  ).entrance(i, baseDelayMs: 25),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ReceiptCard extends StatelessWidget {
+  const _ReceiptCard({required this.receipt, required this.data});
+
+  final Receipt receipt;
+  final FinanceData data;
+
+  @override
+  Widget build(BuildContext context) {
+    final status = receipt.warrantyStatus(now: data.today);
+    final fin = context.fin;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: AppCard(
+        padding: const EdgeInsets.all(10),
+        onTap: () => context.push('/receipts/${receipt.id}'),
+        child: Row(
+          children: [
+            ReceiptThumbnail(receipt: receipt, size: 64),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(receipt.displayTitle, style: context.text.titleSmall),
+                  Text(
+                    [
+                      if (receipt.purchaseDate != null)
+                        Dates.dayYear(receipt.purchaseDate!),
+                      if (receipt.macroarea != null)
+                        receipt.macroarea!.shortLabel,
+                      if (receipt.note != null) receipt.note!,
+                    ].join(' · '),
+                    style: context.text.bodySmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (status != WarrantyStatus.none) ...[
+                    const SizedBox(height: 6),
+                    StatusPill(
+                      switch (status) {
+                        WarrantyStatus.active =>
+                          'Garanzia fino al ${Dates.dayYear(receipt.warrantyExpiresOn!)}',
+                        WarrantyStatus.expiring =>
+                          'Garanzia in scadenza ${Dates.countdown(receipt.warrantyExpiresOn!)}',
+                        WarrantyStatus.expired => 'Garanzia scaduta',
+                        WarrantyStatus.none => '',
+                      },
+                      color: switch (status) {
+                        WarrantyStatus.active => fin.positive,
+                        WarrantyStatus.expiring => fin.warning,
+                        _ => fin.textSecondary,
+                      },
+                      icon: Icons.verified_user_rounded,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (receipt.totalCents != null)
+              MoneyText(
+                receipt.totalCents!,
+                animate: false,
+                style: context.text.titleSmall,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Miniatura della foto (o icona se non disponibile su questo telefono).
+class ReceiptThumbnail extends ConsumerWidget {
+  const ReceiptThumbnail({super.key, required this.receipt, this.size = 64});
+
+  final Receipt receipt;
+  final double size;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final image = ref.watch(receiptImageProvider(receipt.id));
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: SizedBox.square(
+        dimension: size,
+        child: image.when(
+          data: (file) => file == null
+              ? ColoredBox(
+                  color: context.fin.surfaceMuted,
+                  child: Icon(
+                    receipt.macroarea?.icon ?? Icons.receipt_long_rounded,
+                    color: context.fin.textSecondary,
+                  ),
+                )
+              : Image.file(
+                  file,
+                  fit: BoxFit.cover,
+                  cacheWidth: (size * 3).round(),
+                ),
+          loading: () => ColoredBox(color: context.fin.surfaceMuted),
+          error: (_, _) => ColoredBox(
+            color: context.fin.surfaceMuted,
+            child: const Icon(Icons.broken_image_rounded),
+          ),
+        ),
+      ),
+    );
+  }
+}

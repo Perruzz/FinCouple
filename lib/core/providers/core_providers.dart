@@ -1,0 +1,281 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../data/local/app_database.dart';
+import '../data/repositories/finance_repository.dart';
+import '../domain/enums.dart';
+import '../theme/pastel_palette.dart';
+
+part 'core_providers.g.dart';
+
+/// Istanza di SharedPreferences, inizializzata in `main()` prima di runApp.
+@Riverpod(keepAlive: true)
+SharedPreferences sharedPreferences(Ref ref) => throw UnimplementedError(
+  'sharedPreferencesProvider va sovrascritto in main()',
+);
+
+@Riverpod(keepAlive: true)
+AppDatabase appDatabase(Ref ref) {
+  final db = AppDatabase();
+  ref.onDispose(db.close);
+  return db;
+}
+
+// ===================================================================== sessione
+
+/// Stato della sessione: modalità dati, coppia attiva e partner che guarda.
+@immutable
+class SessionState {
+  const SessionState({
+    required this.onboarded,
+    required this.mode,
+    this.coupleId,
+    this.partnerId,
+  });
+
+  final bool onboarded;
+  final DataMode mode;
+  final String? coupleId;
+
+  /// Partner che sta usando il dispositivo (in demo si può cambiare "vista").
+  final String? partnerId;
+
+  bool get isReady => onboarded && coupleId != null && partnerId != null;
+  bool get isDemo => mode == DataMode.demo;
+  bool get isCloud => mode == DataMode.cloud;
+
+  SessionState copyWith({
+    bool? onboarded,
+    DataMode? mode,
+    String? coupleId,
+    String? partnerId,
+  }) => SessionState(
+    onboarded: onboarded ?? this.onboarded,
+    mode: mode ?? this.mode,
+    coupleId: coupleId ?? this.coupleId,
+    partnerId: partnerId ?? this.partnerId,
+  );
+}
+
+@Riverpod(keepAlive: true)
+class SessionController extends _$SessionController {
+  static const _kOnboarded = 'session.onboarded';
+  static const _kMode = 'session.mode';
+  static const _kCouple = 'session.couple_id';
+  static const _kPartner = 'session.partner_id';
+
+  SharedPreferences get _prefs => ref.read(sharedPreferencesProvider);
+
+  @override
+  SessionState build() {
+    final prefs = ref.watch(sharedPreferencesProvider);
+    return SessionState(
+      onboarded: prefs.getBool(_kOnboarded) ?? false,
+      mode:
+          DataMode.values.asNameMap()[prefs.getString(_kMode)] ?? DataMode.demo,
+      coupleId: prefs.getString(_kCouple),
+      partnerId: prefs.getString(_kPartner),
+    );
+  }
+
+  /// Attiva una sessione dopo onboarding, demo o pairing cloud.
+  Future<void> start({
+    required DataMode mode,
+    required String coupleId,
+    required String partnerId,
+  }) async {
+    await _prefs.setString(_kMode, mode.name);
+    await _prefs.setString(_kCouple, coupleId);
+    await _prefs.setString(_kPartner, partnerId);
+    await _prefs.setBool(_kOnboarded, true);
+    state = SessionState(
+      onboarded: true,
+      mode: mode,
+      coupleId: coupleId,
+      partnerId: partnerId,
+    );
+  }
+
+  /// Prepara una sessione cloud non ancora completata (pairing in corso).
+  Future<void> prepare({
+    required DataMode mode,
+    required String coupleId,
+    required String partnerId,
+  }) async {
+    await _prefs.setString(_kMode, mode.name);
+    await _prefs.setString(_kCouple, coupleId);
+    await _prefs.setString(_kPartner, partnerId);
+    state = state.copyWith(
+      mode: mode,
+      coupleId: coupleId,
+      partnerId: partnerId,
+    );
+  }
+
+  /// In modalità demo/locale: guarda l'app con gli occhi dell'altro partner.
+  Future<void> switchViewer(String partnerId) async {
+    await _prefs.setString(_kPartner, partnerId);
+    state = state.copyWith(partnerId: partnerId);
+  }
+
+  /// Termina la sessione (reset demo, logout cloud) e torna all'onboarding.
+  Future<void> reset() async {
+    await _prefs.remove(_kOnboarded);
+    await _prefs.remove(_kCouple);
+    await _prefs.remove(_kPartner);
+    await _prefs.remove(_kMode);
+    state = const SessionState(onboarded: false, mode: DataMode.demo);
+  }
+}
+
+// ===================================================================== settings
+
+@immutable
+class AppSettings {
+  const AppSettings({
+    required this.palette,
+    required this.themeMode,
+    required this.privacyMode,
+    required this.biometricLock,
+    required this.liquidityHorizonDays,
+    required this.notificationsEnabled,
+    required this.hapticsEnabled,
+    this.lastAccountId,
+    this.lastCategory,
+  });
+
+  final PastelPalette palette;
+  final ThemeMode themeMode;
+
+  /// "Privacy Occhio": gli importi sono offuscati finché non si tocca l'occhio.
+  final bool privacyMode;
+  final bool biometricLock;
+
+  /// Orizzonte dell'indicatore spese future (giorni).
+  final int liquidityHorizonDays;
+  final bool notificationsEnabled;
+  final bool hapticsEnabled;
+
+  /// Ultimo conto e macroarea usati nell'inserimento rapido.
+  final String? lastAccountId;
+  final String? lastCategory;
+
+  AppSettings copyWith({
+    PastelPalette? palette,
+    ThemeMode? themeMode,
+    bool? privacyMode,
+    bool? biometricLock,
+    int? liquidityHorizonDays,
+    bool? notificationsEnabled,
+    bool? hapticsEnabled,
+    String? lastAccountId,
+    String? lastCategory,
+  }) => AppSettings(
+    palette: palette ?? this.palette,
+    themeMode: themeMode ?? this.themeMode,
+    privacyMode: privacyMode ?? this.privacyMode,
+    biometricLock: biometricLock ?? this.biometricLock,
+    liquidityHorizonDays: liquidityHorizonDays ?? this.liquidityHorizonDays,
+    notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
+    hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
+    lastAccountId: lastAccountId ?? this.lastAccountId,
+    lastCategory: lastCategory ?? this.lastCategory,
+  );
+}
+
+@Riverpod(keepAlive: true)
+class SettingsController extends _$SettingsController {
+  static const _kPalette = 'settings.palette';
+  static const _kThemeMode = 'settings.theme_mode';
+  static const _kPrivacy = 'settings.privacy_mode';
+  static const _kBiometric = 'settings.biometric_lock';
+  static const _kHorizon = 'settings.liquidity_horizon';
+  static const _kNotifications = 'settings.notifications';
+  static const _kHaptics = 'settings.haptics';
+  static const _kLastAccount = 'settings.last_account';
+  static const _kLastCategory = 'settings.last_category';
+
+  SharedPreferences get _prefs => ref.read(sharedPreferencesProvider);
+
+  @override
+  AppSettings build() {
+    final prefs = ref.watch(sharedPreferencesProvider);
+    return AppSettings(
+      palette: PastelPalette.fromName(prefs.getString(_kPalette)),
+      themeMode:
+          ThemeMode.values.asNameMap()[prefs.getString(_kThemeMode)] ??
+          ThemeMode.system,
+      privacyMode: prefs.getBool(_kPrivacy) ?? false,
+      biometricLock: prefs.getBool(_kBiometric) ?? false,
+      liquidityHorizonDays: prefs.getInt(_kHorizon) ?? 30,
+      notificationsEnabled: prefs.getBool(_kNotifications) ?? true,
+      hapticsEnabled: prefs.getBool(_kHaptics) ?? true,
+      lastAccountId: prefs.getString(_kLastAccount),
+      lastCategory: prefs.getString(_kLastCategory),
+    );
+  }
+
+  Future<void> setPalette(PastelPalette palette) async {
+    state = state.copyWith(palette: palette);
+    await _prefs.setString(_kPalette, palette.name);
+  }
+
+  Future<void> setThemeMode(ThemeMode mode) async {
+    state = state.copyWith(themeMode: mode);
+    await _prefs.setString(_kThemeMode, mode.name);
+  }
+
+  Future<void> togglePrivacy() async {
+    state = state.copyWith(privacyMode: !state.privacyMode);
+    await _prefs.setBool(_kPrivacy, state.privacyMode);
+  }
+
+  Future<void> setBiometricLock(bool enabled) async {
+    state = state.copyWith(biometricLock: enabled);
+    await _prefs.setBool(_kBiometric, enabled);
+  }
+
+  Future<void> setLiquidityHorizon(int days) async {
+    state = state.copyWith(liquidityHorizonDays: days);
+    await _prefs.setInt(_kHorizon, days);
+  }
+
+  Future<void> setNotifications(bool enabled) async {
+    state = state.copyWith(notificationsEnabled: enabled);
+    await _prefs.setBool(_kNotifications, enabled);
+  }
+
+  Future<void> setHaptics(bool enabled) async {
+    state = state.copyWith(hapticsEnabled: enabled);
+    await _prefs.setBool(_kHaptics, enabled);
+  }
+
+  Future<void> rememberQuickAdd({String? accountId, String? category}) async {
+    state = state.copyWith(lastAccountId: accountId, lastCategory: category);
+    if (accountId != null) await _prefs.setString(_kLastAccount, accountId);
+    if (category != null) await _prefs.setString(_kLastCategory, category);
+  }
+}
+
+// ===================================================================== repository
+
+/// Callback registrata dal SyncEngine per essere avvisato delle scritture.
+@Riverpod(keepAlive: true)
+class LocalWriteSignal extends _$LocalWriteSignal {
+  @override
+  int build() => 0;
+
+  void ping() => state++;
+}
+
+@Riverpod(keepAlive: true)
+FinanceRepository financeRepository(Ref ref) {
+  final mode = ref.watch(sessionControllerProvider.select((s) => s.mode));
+  return FinanceRepository(
+    ref.watch(appDatabaseProvider),
+    enqueueForSync: mode == DataMode.cloud,
+    onLocalWrite: () => ref.read(localWriteSignalProvider.notifier).ping(),
+  );
+}

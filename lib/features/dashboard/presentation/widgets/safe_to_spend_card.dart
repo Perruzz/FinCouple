@@ -1,0 +1,236 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/domain/enums.dart';
+import '../../../../core/domain/finance_data.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/money.dart';
+import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/common.dart';
+import '../../../../core/widgets/money_text.dart';
+import '../../../../core/widgets/progress.dart';
+import '../../../goals_pac/application/budget_providers.dart';
+
+/// Card principale: quanto posso spendere oggi senza intaccare gli obiettivi
+/// e quanto posso investire nel PAC in sicurezza.
+class SafeToSpendCard extends ConsumerWidget {
+  const SafeToSpendCard({super.key, required this.data});
+
+  final FinanceData data;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scope = ref.watch(selectedBudgetScopeProvider);
+    final effectiveScope = scope == BudgetScope.partner && data.other == null
+        ? BudgetScope.me
+        : scope;
+    final budget = ref.watch(budgetProvider(effectiveScope));
+    final fin = context.fin;
+
+    return HeroCard(
+      onTap: () => context.go('/goals'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.account_balance_wallet_rounded,
+                size: 18,
+                color: context.colors.onSurface.withValues(alpha: 0.8),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Budget libero',
+                  style: context.text.titleSmall?.copyWith(
+                    color: context.colors.onSurface.withValues(alpha: 0.8),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: ScopeSwitcher(
+              data: data,
+              value: effectiveScope,
+              dense: true,
+              onChanged: (s) =>
+                  ref.read(selectedBudgetScopeProvider.notifier).select(s),
+            ),
+          ),
+          const SizedBox(height: 14),
+          if (budget == null)
+            const SizedBox(height: 120, child: LoadingView())
+          else ...[
+            Text('Puoi spendere oggi', style: context.text.bodyMedium),
+            MoneyText(
+              budget.safeToSpendToday,
+              countUp: true,
+              style: context.text.displaySmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                letterSpacing: -1,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              budget.isOverBudget
+                  ? 'Hai superato il budget del mese di ${Money.formatRounded(-budget.remainingMonth)}'
+                  : 'Restano ${Money.formatRounded(budget.remainingMonth)} su ${Money.formatRounded(budget.safeToSpendMonth)} · ${budget.daysLeft} giorni',
+              style: context.text.bodySmall?.copyWith(
+                color: budget.isOverBudget
+                    ? fin.negative
+                    : context.colors.onSurface.withValues(alpha: 0.7),
+              ),
+            ),
+            const SizedBox(height: 12),
+            AnimatedProgressBar(
+              value: budget.spentRatio,
+              height: 10,
+              color: budget.spentRatio > 0.9
+                  ? fin.negative
+                  : (budget.spentRatio > 0.7
+                        ? fin.warning
+                        : context.colors.primary),
+              backgroundColor: context.colors.surface.withValues(alpha: 0.55),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: _Metric(
+                    icon: Icons.trending_up_rounded,
+                    label: 'Surplus PAC',
+                    suffix: '/mese',
+                    child: MoneyText(
+                      budget.pacCapacity,
+                      decimals: false,
+                      style: context.text.titleMedium,
+                      countUp: true,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: _Metric(
+                    icon: Icons.savings_rounded,
+                    label: 'Obiettivi',
+                    suffix: '/mese',
+                    child: MoneyText(
+                      budget.goalsProvision,
+                      decimals: false,
+                      style: context.text.titleMedium,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: _Metric(
+                    icon: Icons.receipt_long_rounded,
+                    label: 'Spese fisse',
+                    suffix: '/mese',
+                    child: MoneyText(
+                      budget.fixedCosts,
+                      decimals: false,
+                      style: context.text.titleMedium,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (budget.partial) ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Icon(
+                    Icons.lock_outline_rounded,
+                    size: 14,
+                    color: context.colors.onSurface.withValues(alpha: 0.6),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Dati parziali: alcuni conti del partner sono privati.',
+                      style: context.text.labelSmall?.copyWith(
+                        color: context.colors.onSurface.withValues(alpha: 0.6),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Metric extends StatelessWidget {
+  const _Metric({
+    required this.icon,
+    required this.label,
+    required this.child,
+    this.suffix,
+  });
+
+  final IconData icon;
+  final String label;
+  final Widget child;
+  final String? suffix;
+
+  @override
+  Widget build(BuildContext context) {
+    // Margine a destra: le tre metriche affiancate non devono toccarsi.
+    return Padding(
+      padding: const EdgeInsets.only(right: 10),
+      child: _content(context),
+    );
+  }
+
+  Widget _content(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(
+              icon,
+              size: 14,
+              color: context.colors.onSurface.withValues(alpha: 0.65),
+            ),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                label,
+                style: context.text.labelSmall?.copyWith(
+                  color: context.colors.onSurface.withValues(alpha: 0.65),
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 2),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: child,
+              ),
+            ),
+            if (suffix != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2, left: 2),
+                child: Text(suffix!, style: context.text.labelSmall),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}

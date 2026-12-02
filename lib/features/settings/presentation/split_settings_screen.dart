@@ -1,0 +1,172 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/domain/enums.dart';
+import '../../../core/domain/finance_data.dart';
+import '../../../core/domain/split_calculator.dart';
+import '../../../core/providers/core_providers.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/haptics.dart';
+import '../../../core/utils/money.dart';
+import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/common.dart';
+import '../../../core/widgets/sheets.dart';
+
+/// Regola predefinita di ripartizione e cuscinetto di sicurezza del PAC.
+class SplitSettingsScreen extends ConsumerWidget {
+  const SplitSettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Ripartizione')),
+      body: FinanceDataBuilder(builder: (context, data) => _Body(data: data)),
+    );
+  }
+}
+
+class _Body extends ConsumerStatefulWidget {
+  const _Body({required this.data});
+
+  final FinanceData data;
+
+  @override
+  ConsumerState<_Body> createState() => _BodyState();
+}
+
+class _BodyState extends ConsumerState<_Body> {
+  late SplitMode _mode = widget.data.couple.splitMode;
+  late int _ratio = widget.data.couple.splitRatioABp;
+  late int _buffer = widget.data.couple.safetyBufferBp;
+
+  Future<void> _save() async {
+    await ref
+        .read(financeRepositoryProvider)
+        .saveCouple(
+          widget.data.couple.copyWith(
+            splitMode: _mode,
+            splitRatioABp: _ratio,
+            safetyBufferBp: _buffer,
+          ),
+        );
+    await Haptics.success();
+    if (mounted) {
+      showSnack(context, 'Regole aggiornate: varranno per le prossime spese');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final data = widget.data;
+    final a = data.partnerA?.displayName ?? 'A';
+    final b = data.partnerB?.displayName ?? 'B';
+    final sample = data.splitFor(
+      10000,
+      _mode,
+      overrideBp: _mode == SplitMode.custom ? _ratio : null,
+    );
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
+      children: [
+        MutedBox(
+          child: Text(
+            'Le quote di ogni spesa vengono "congelate" al momento della registrazione: cambiare la regola non modifica lo storico.',
+            style: context.text.bodySmall,
+          ),
+        ),
+        const SizedBox(height: 14),
+        for (final mode in SplitMode.coupleDefaults)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: AppCard(
+              border: Border.all(
+                color: _mode == mode
+                    ? context.colors.primary
+                    : Colors.transparent,
+                width: 2,
+              ),
+              onTap: () => setState(() => _mode = mode),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          data.splitModeLabel(mode),
+                          style: context.text.titleSmall,
+                        ),
+                        Text(mode.description, style: context.text.bodySmall),
+                      ],
+                    ),
+                  ),
+                  if (_mode == mode)
+                    Icon(
+                      Icons.check_circle_rounded,
+                      color: context.colors.primary,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        if (_mode == SplitMode.custom) ...[
+          Text(
+            '$a ${(_ratio / 100).round()}% · $b ${100 - (_ratio / 100).round()}%',
+            style: context.text.titleSmall,
+          ),
+          Slider(
+            value: _ratio / 100,
+            max: 100,
+            divisions: 20,
+            label: SplitCalculator.ratioLabel(_ratio),
+            onChanged: (v) => setState(() => _ratio = (v * 100).round()),
+          ),
+        ],
+        AppCard(
+          child: Row(
+            children: [
+              const Icon(Icons.calculate_rounded),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Su una spesa di € 100',
+                      style: context.text.bodyMedium,
+                    ),
+                    Text(
+                      '$a ${Money.formatRounded(sample.a)} · $b ${Money.formatRounded(sample.b)}',
+                      style: context.text.titleSmall,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SectionHeader('Cuscinetto di sicurezza PAC'),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Trattieni il ${(_buffer / 100).round()}% del surplus prima di proporlo come investibile',
+                style: context.text.bodyMedium,
+              ),
+              Slider(
+                value: _buffer / 100,
+                max: 50,
+                divisions: 10,
+                label: '${(_buffer / 100).round()}%',
+                onChanged: (v) => setState(() => _buffer = (v * 100).round()),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        FilledButton(onPressed: _save, child: const Text('Salva')),
+      ],
+    );
+  }
+}

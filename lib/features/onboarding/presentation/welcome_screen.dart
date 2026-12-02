@@ -1,0 +1,185 @@
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/haptics.dart';
+
+/// Benvenuto con tre slide animate sui pilastri dell'app.
+class WelcomeScreen extends StatefulWidget {
+  const WelcomeScreen({super.key});
+
+  @override
+  State<WelcomeScreen> createState() => _WelcomeScreenState();
+}
+
+class _WelcomeScreenState extends State<WelcomeScreen> {
+  final _controller = PageController();
+  int _page = 0;
+
+  static const _slides = [
+    (
+      '💑',
+      'Mio, Tuo, Nostro',
+      'Conti personali e cointestati con una matrice privacy su misura: privato, solo saldo o trasparente.',
+    ),
+    (
+      '🎯',
+      'Obiettivi e reverse budgeting',
+      'Scopri quanto potete spendere oggi senza intaccare l\'auto, la casa o il fondo emergenza — e quanto investire nel PAC.',
+    ),
+    (
+      '🧾',
+      'Scontrini, calendario, previsioni',
+      'Scansiona gli scontrini sul telefono, pianifica le spese "da definire" e guarda la liquidità reale dei prossimi giorni.',
+    ),
+  ];
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _next() {
+    Haptics.light();
+    if (_page < _slides.length - 1) {
+      _controller.nextPage(
+        duration: const Duration(milliseconds: 420),
+        curve: Curves.easeOutCubic,
+      );
+    } else {
+      context.go('/onboarding/mode');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              context.fin.heroGradient.first,
+              context.colors.surfaceContainerLowest,
+            ],
+          ),
+        ),
+        child: SafeArea(
+          child: Column(
+            children: [
+              Align(
+                alignment: Alignment.topRight,
+                child: TextButton(
+                  onPressed: () => context.go('/onboarding/mode'),
+                  child: const Text('Salta'),
+                ),
+              ),
+              Expanded(
+                child: PageView.builder(
+                  controller: _controller,
+                  itemCount: _slides.length,
+                  onPageChanged: (p) => setState(() => _page = p),
+                  itemBuilder: (context, i) {
+                    final (emoji, title, body) = _slides[i];
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 32),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                                width: 180,
+                                height: 180,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: context.colors.surface.withValues(
+                                    alpha: 0.7,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: context.fin.cardShadow,
+                                      blurRadius: 40,
+                                      offset: const Offset(0, 16),
+                                    ),
+                                  ],
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  emoji,
+                                  style: const TextStyle(fontSize: 84),
+                                ),
+                              )
+                              .animate(key: ValueKey(i))
+                              .scale(
+                                begin: const Offset(0.7, 0.7),
+                                duration: 600.ms,
+                                curve: Curves.easeOutBack,
+                              )
+                              .then()
+                              .shimmer(
+                                duration: 1200.ms,
+                                color: Colors.white24,
+                              ),
+                          const SizedBox(height: 40),
+                          Text(
+                                title,
+                                style: context.text.headlineMedium,
+                                textAlign: TextAlign.center,
+                              )
+                              .animate(key: ValueKey('t$i'))
+                              .fadeIn(delay: 120.ms)
+                              .slideY(begin: 0.2, end: 0),
+                          const SizedBox(height: 14),
+                          Text(
+                            body,
+                            style: context.text.bodyLarge?.copyWith(
+                              color: context.fin.textSecondary,
+                              height: 1.45,
+                            ),
+                            textAlign: TextAlign.center,
+                          ).animate(key: ValueKey('b$i')).fadeIn(delay: 220.ms),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var i = 0; i < _slides.length; i++)
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 300),
+                      margin: const EdgeInsets.symmetric(horizontal: 4),
+                      width: i == _page ? 26 : 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: i == _page
+                            ? context.colors.primary
+                            : context.colors.outline,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: _next,
+                    child: Text(
+                      _page == _slides.length - 1 ? 'Iniziamo' : 'Avanti',
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

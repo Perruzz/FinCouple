@@ -1,0 +1,634 @@
+import 'package:collection/collection.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:table_calendar/table_calendar.dart';
+
+import '../../../core/domain/enums.dart';
+import '../../../core/domain/finance_data.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/dates.dart';
+import '../../../core/utils/haptics.dart';
+import '../../../core/utils/money.dart';
+import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/charts.dart';
+import '../../../core/widgets/common.dart';
+import '../../../core/widgets/money_text.dart';
+import '../../transactions/presentation/transaction_tile.dart';
+import '../application/forecast_providers.dart';
+import '../domain/forecast_engine.dart';
+import 'scheduled_expense_sheet.dart';
+import 'widgets/event_tile.dart';
+
+enum _View { day, timeline, forecast }
+
+/// Calendario finanziario: stipendi, addebiti, spese programmate (anche "da
+/// definire"), scadenze degli obiettivi e garanzie, con previsione di liquidità.
+class CalendarScreen extends ConsumerStatefulWidget {
+  const CalendarScreen({super.key});
+
+  @override
+  ConsumerState<CalendarScreen> createState() => _CalendarScreenState();
+}
+
+class _CalendarScreenState extends ConsumerState<CalendarScreen> {
+  DateTime _focused = Dates.today();
+  DateTime _selected = Dates.today();
+  CalendarFormat _format = CalendarFormat.month;
+  _View _view = _View.day;
+  LiquidityScopeKind _projectionScope = LiquidityScopeKind.joint;
+
+  static DateTime _local(DateTime d) => DateTime(d.year, d.month, d.day);
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'fab-calendar',
+        onPressed: () => showScheduledExpenseSheet(
+          context,
+          initialDate: _selected.isBefore(Dates.today()) ? null : _selected,
+        ),
+        icon: const Icon(Icons.event_note_rounded),
+        label: const Text('Pianifica'),
+      ),
+      body: FinanceDataBuilder(
+        builder: (context, data) {
+          final events = ref.watch(
+            calendarEventsProvider(Dates.startOfMonth(_focused)),
+          );
+          return CustomScrollView(
+            slivers: [
+              SliverAppBar(
+                pinned: true,
+                title: const Text('Calendario'),
+                actions: [
+                  IconButton(
+                    tooltip: 'Oggi',
+                    icon: const Icon(Icons.today_rounded),
+                    onPressed: () => setState(() {
+                      _focused = Dates.today();
+                      _selected = Dates.today();
+                    }),
+                  ),
+                  IconButton(
+                    tooltip: _format == CalendarFormat.month
+                        ? 'Vista settimanale'
+                        : 'Vista mensile',
+                    icon: Icon(
+                      _format == CalendarFormat.month
+                          ? Icons.view_week_rounded
+                          : Icons.calendar_view_month_rounded,
+                    ),
+                    onPressed: () => setState(() {
+                      _format = _format == CalendarFormat.month
+                          ? CalendarFormat.week
+                          : CalendarFormat.month;
+                    }),
+                  ),
+                ],
+              ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: AppCard(
+                    padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
+                    child: Column(
+                      children: [
+                        _MonthHeader(
+                          month: _focused,
+                          onPrevious: () => setState(
+                            () => _focused = Dates.addMonths(
+                              _focused,
+                              -1,
+                              preferredDay: 1,
+                            ),
+                          ),
+                          onNext: () => setState(
+                            () => _focused = Dates.addMonths(
+                              _focused,
+                              1,
+                              preferredDay: 1,
+                            ),
+                          ),
+                        ),
+                        _Calendar(
+                          focused: _focused,
+                          selected: _selected,
+                          format: _format,
+                          events: events,
+                          onSelected: (day) => setState(() {
+                            _selected = day;
+                            _view = _View.day;
+                          }),
+                          onPageChanged: (day) =>
+                              setState(() => _focused = day),
+                          onFormatChanged: (f) => setState(() => _format = f),
+                        ),
+                        const SizedBox(height: 6),
+                        const _Legend(),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                  child: SegmentedButton<_View>(
+                    segments: const [
+                      ButtonSegment(value: _View.day, label: Text('Giorno')),
+                      ButtonSegment(
+                        value: _View.timeline,
+                        label: Text('Prossimi'),
+                      ),
+                      ButtonSegment(
+                        value: _View.forecast,
+                        label: Text('Previsione'),
+                      ),
+                    ],
+                    selected: {_view},
+                    showSelectedIcon: false,
+                    onSelectionChanged: (s) => setState(() => _view = s.first),
+                  ),
+                ),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
+                sliver: SliverToBoxAdapter(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 260),
+                    child: switch (_view) {
+                      _View.day => _DayView(
+                        key: ValueKey(_selected),
+                        day: _selected,
+                        events: events[_selected] ?? const [],
+                        data: data,
+                      ),
+                      _View.timeline => _TimelineView(
+                        key: const ValueKey('timeline'),
+                        data: data,
+                      ),
+                      _View.forecast => _ForecastView(
+                        key: const ValueKey('forecast'),
+                        data: data,
+                        scope:
+                            data.jointAccounts.isEmpty &&
+                                _projectionScope == LiquidityScopeKind.joint
+                            ? LiquidityScopeKind.me
+                            : _projectionScope,
+                        onScope: (s) => setState(() => _projectionScope = s),
+                      ),
+                    },
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _MonthHeader extends StatelessWidget {
+  const _MonthHeader({
+    required this.month,
+    required this.onPrevious,
+    required this.onNext,
+  });
+
+  final DateTime month;
+  final VoidCallback onPrevious;
+  final VoidCallback onNext;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        IconButton(
+          onPressed: onPrevious,
+          icon: const Icon(Icons.chevron_left_rounded),
+        ),
+        Expanded(
+          child: Text(
+            Dates.month(month),
+            style: context.text.titleMedium,
+            textAlign: TextAlign.center,
+          ),
+        ),
+        IconButton(
+          onPressed: onNext,
+          icon: const Icon(Icons.chevron_right_rounded),
+        ),
+      ],
+    );
+  }
+}
+
+class _Calendar extends StatelessWidget {
+  const _Calendar({
+    required this.focused,
+    required this.selected,
+    required this.format,
+    required this.events,
+    required this.onSelected,
+    required this.onPageChanged,
+    required this.onFormatChanged,
+  });
+
+  final DateTime focused;
+  final DateTime selected;
+  final CalendarFormat format;
+  final Map<DateTime, List<CalendarEvent>> events;
+  final ValueChanged<DateTime> onSelected;
+  final ValueChanged<DateTime> onPageChanged;
+  final ValueChanged<CalendarFormat> onFormatChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final fin = context.fin;
+
+    Widget cell(
+      DateTime day, {
+      required bool isSelected,
+      required bool isToday,
+      bool outside = false,
+    }) {
+      final local = _CalendarScreenState._local(day);
+      final dayEvents = events[local] ?? const <CalendarEvent>[];
+      final hasSalary = dayEvents.any((e) => e.type.isIncome);
+      return AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        margin: const EdgeInsets.all(4),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: isSelected
+              ? colors.primary
+              : (isToday ? colors.primaryContainer : null),
+          borderRadius: BorderRadius.circular(14),
+          border: hasSalary && !isSelected
+              ? Border.all(color: fin.positive, width: 1.6)
+              : null,
+        ),
+        child: Text(
+          '${day.day}',
+          style: context.text.bodyMedium?.copyWith(
+            fontWeight: isSelected || isToday
+                ? FontWeight.w700
+                : FontWeight.w500,
+            color: isSelected
+                ? colors.onPrimary
+                : (outside
+                      ? fin.textSecondary.withValues(alpha: 0.45)
+                      : colors.onSurface),
+          ),
+        ),
+      );
+    }
+
+    return TableCalendar<CalendarEvent>(
+      locale: 'it_IT',
+      firstDay: DateTime.utc(2018),
+      lastDay: DateTime.utc(2040, 12, 31),
+      focusedDay: focused,
+      calendarFormat: format,
+      availableCalendarFormats: const {
+        CalendarFormat.month: 'Mese',
+        CalendarFormat.twoWeeks: '2 settimane',
+        CalendarFormat.week: 'Settimana',
+      },
+      headerVisible: false,
+      startingDayOfWeek: StartingDayOfWeek.monday,
+      rowHeight: 50,
+      daysOfWeekHeight: 22,
+      selectedDayPredicate: (d) => Dates.isSameDay(d, selected),
+      eventLoader: (d) => events[_CalendarScreenState._local(d)] ?? const [],
+      onDaySelected: (day, focusedDay) {
+        Haptics.selection();
+        onSelected(_CalendarScreenState._local(day));
+        onPageChanged(_CalendarScreenState._local(focusedDay));
+      },
+      onPageChanged: (d) => onPageChanged(_CalendarScreenState._local(d)),
+      onFormatChanged: onFormatChanged,
+      daysOfWeekStyle: DaysOfWeekStyle(
+        weekdayStyle: context.text.labelSmall!.copyWith(
+          color: fin.textSecondary,
+        ),
+        weekendStyle: context.text.labelSmall!.copyWith(
+          color: fin.textSecondary.withValues(alpha: 0.7),
+        ),
+      ),
+      calendarBuilders: CalendarBuilders<CalendarEvent>(
+        defaultBuilder: (context, day, _) =>
+            cell(day, isSelected: false, isToday: false),
+        todayBuilder: (context, day, _) =>
+            cell(day, isSelected: false, isToday: true),
+        selectedBuilder: (context, day, _) => cell(
+          day,
+          isSelected: true,
+          isToday: Dates.isSameDay(day, DateTime.now()),
+        ),
+        outsideBuilder: (context, day, _) =>
+            cell(day, isSelected: false, isToday: false, outside: true),
+        dowBuilder: (context, day) {
+          final label = Dates.capitalize(
+            ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'][day.weekday - 1],
+          );
+          return Center(
+            child: Text(
+              label,
+              style: context.text.labelSmall?.copyWith(
+                color: fin.textSecondary,
+              ),
+            ),
+          );
+        },
+        markerBuilder: (context, day, dayEvents) {
+          if (dayEvents.isEmpty) return null;
+          final types = dayEvents.map((e) => e.type).toSet().take(4).toList();
+          return Positioned(
+            bottom: 5,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final t in types)
+                  Container(
+                    width: 6,
+                    height: 6,
+                    margin: const EdgeInsets.symmetric(horizontal: 1),
+                    decoration: BoxDecoration(
+                      color: eventStyle(context, t).$1,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _Legend extends StatelessWidget {
+  const _Legend();
+
+  @override
+  Widget build(BuildContext context) {
+    final items = [
+      CalendarEventType.salary,
+      CalendarEventType.recurring,
+      CalendarEventType.scheduled,
+      CalendarEventType.goalDeadline,
+      CalendarEventType.warranty,
+    ];
+    return Wrap(
+      spacing: 12,
+      runSpacing: 4,
+      alignment: WrapAlignment.center,
+      children: [
+        for (final t in items)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              LegendDot(color: eventStyle(context, t).$1, size: 8),
+              const SizedBox(width: 4),
+              Text(t.label, style: context.text.labelSmall),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+class _DayView extends StatelessWidget {
+  const _DayView({
+    super.key,
+    required this.day,
+    required this.events,
+    required this.data,
+  });
+
+  final DateTime day;
+  final List<CalendarEvent> events;
+  final FinanceData data;
+
+  @override
+  Widget build(BuildContext context) {
+    final transactions = data.transactions
+        .where((t) => Dates.isSameDay(t.occurredOn, day))
+        .toList();
+    final spent = transactions
+        .where((t) => t.kind == TxKind.expense)
+        .fold<int>(0, (s, t) => s + t.amountCents);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(Dates.full(day), style: context.text.titleMedium),
+            ),
+            if (spent > 0)
+              MoneyText(-spent, animate: false, style: context.text.titleSmall),
+          ],
+        ),
+        const SizedBox(height: 10),
+        if (events.isEmpty && transactions.isEmpty)
+          const EmptyState(
+            emoji: '🌤️',
+            title: 'Giornata tranquilla',
+            message: 'Nessuna scadenza né movimento.',
+            compact: true,
+          ),
+        if (events.isNotEmpty)
+          AppCard(
+            padding: const EdgeInsets.all(8),
+            child: Column(
+              children: [
+                for (final e in events) EventTile(event: e, data: data),
+              ],
+            ),
+          ),
+        if (transactions.isNotEmpty) ...[
+          const SectionHeader('Movimenti registrati'),
+          AppCard(
+            padding: const EdgeInsets.all(8),
+            child: Column(
+              children: [
+                for (final t in transactions)
+                  TransactionTile(tx: t, data: data, showDate: false),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _TimelineView extends ConsumerWidget {
+  const _TimelineView({super.key, required this.data});
+
+  final FinanceData data;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final events = ref
+        .watch(upcomingEventsProvider())
+        .where((e) => !e.isPaid)
+        .toList();
+    if (events.isEmpty) {
+      return const EmptyState(
+        emoji: '🗓️',
+        title: 'Nessun evento nei prossimi 90 giorni',
+        compact: true,
+      );
+    }
+    final byMonth = groupBy(
+      events,
+      (CalendarEvent e) => Dates.startOfMonth(e.date),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final entry in byMonth.entries) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    Dates.month(entry.key),
+                    style: context.text.titleSmall,
+                  ),
+                ),
+                Text(
+                  'Uscite ${Money.formatRounded(entry.value.where((e) => e.isOutflow).fold(0, (s, e) => s + e.amountCents))}',
+                  style: context.text.labelMedium?.copyWith(
+                    color: context.fin.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          AppCard(
+            padding: const EdgeInsets.all(8),
+            child: Column(
+              children: [
+                for (final e in entry.value)
+                  EventTile(event: e, data: data, showDate: true),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _ForecastView extends ConsumerWidget {
+  const _ForecastView({
+    super.key,
+    required this.data,
+    required this.scope,
+    required this.onScope,
+  });
+
+  final FinanceData data;
+  final LiquidityScopeKind scope;
+  final ValueChanged<LiquidityScopeKind> onScope;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final points = ref.watch(liquidityProjectionProvider(scope));
+    final lowest = ForecastEngine.lowestPoint(points);
+    final scopes = [
+      LiquidityScopeKind.me,
+      if (data.other != null) LiquidityScopeKind.partner,
+      if (data.jointAccounts.isNotEmpty) LiquidityScopeKind.joint,
+    ];
+    String label(LiquidityScopeKind k) => switch (k) {
+      LiquidityScopeKind.me => data.me.displayName,
+      LiquidityScopeKind.partner => data.other?.displayName ?? 'Partner',
+      LiquidityScopeKind.joint => 'Cointestato',
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final k in scopes)
+              ChoiceChip(
+                label: Text(label(k)),
+                selected: k == scope,
+                onSelected: (_) => onScope(k),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Liquidità prevista · 60 giorni',
+                style: context.text.titleSmall,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Linea piena: stima prudenziale (massimo delle spese da definire). Tratteggio: scenario ottimistico.',
+                style: context.text.bodySmall,
+              ),
+              const SizedBox(height: 16),
+              if (points.isEmpty)
+                const SizedBox(
+                  height: 120,
+                  child: Center(
+                    child: Text('Nessun conto liquido in questo ambito'),
+                  ),
+                )
+              else
+                EuroLineChart(
+                  points: [
+                    for (final p in points) SeriesPoint(p.date, p.prudential),
+                  ],
+                  secondary: [
+                    for (final p in points) SeriesPoint(p.date, p.optimistic),
+                  ],
+                  monthlyLabels: false,
+                  showZeroLine: true,
+                ),
+              if (lowest != null) ...[
+                const SizedBox(height: 12),
+                MutedBox(
+                  color: lowest.prudential < 0
+                      ? context.colors.errorContainer
+                      : null,
+                  child: Row(
+                    children: [
+                      Icon(
+                        lowest.prudential < 0
+                            ? Icons.warning_amber_rounded
+                            : Icons.south_rounded,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Punto più basso: ${Money.format(lowest.prudential)} il ${Dates.day(lowest.date)}',
+                          style: context.text.bodySmall,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

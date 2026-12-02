@@ -1,0 +1,326 @@
+import '../../../core/domain/entities/entities.dart';
+import '../../../core/domain/finance_data.dart';
+import '../../../core/domain/planned_notification.dart';
+import '../../../core/utils/dates.dart';
+import '../../../core/utils/money.dart';
+import '../../calendar_forecast/domain/forecast_engine.dart';
+import '../../couple_sync/domain/ledger_engine.dart';
+import '../../goals_pac/domain/goal_math.dart';
+
+enum ReminderKind {
+  convertEstimate,
+  scheduledDue,
+  recurringDue,
+  warranty,
+  settlement,
+  goalBehind,
+  lowLiquidity,
+  salary,
+}
+
+enum ReminderSeverity { info, warning, critical }
+
+/// Promemoria intelligente mostrato in Home (e programmato come notifica).
+class SmartReminder {
+  const SmartReminder({
+    required this.id,
+    required this.kind,
+    required this.title,
+    required this.message,
+    required this.date,
+    required this.severity,
+    this.refId,
+    this.route,
+  });
+
+  final String id;
+  final ReminderKind kind;
+  final String title;
+  final String message;
+  final DateTime date;
+  final ReminderSeverity severity;
+  final String? refId;
+
+  /// Percorso go_router da aprire al tocco.
+  final String? route;
+}
+
+/// Genera i promemoria intelligenti a partire dai dati della coppia.
+class ReminderEngine {
+  ReminderEngine(this.data, {required this.forecast, required this.ledger});
+
+  final FinanceData data;
+  final ForecastEngine forecast;
+  final LedgerSummary ledger;
+
+  DateTime get _today => data.today;
+
+  List<SmartReminder> current({int liquidityHorizon = 30}) {
+    final list = <SmartReminder>[];
+
+    // Spese "Da Definire" in avvicinamento: invito a convertire la stima.
+    for (final s in data.scheduled) {
+      if (!s.isPlanned) continue;
+      final days = Dates.daysBetween(_today, s.dueDate);
+      if (s.isUncertain && !_today.isBefore(s.reminderDate)) {
+        list.add(
+          SmartReminder(
+            id: 'estimate-${s.id}',
+            kind: ReminderKind.convertEstimate,
+            title: days < 0
+                ? '${s.title}: stima da aggiornare'
+                : '${s.title} ${Dates.countdown(s.dueDate, now: _today)}',
+            message:
+                'Avete stimato ${Money.formatRounded(s.minAmountCents ?? s.amountCents)} – ${Money.formatRounded(s.maxAmountCents ?? s.amountCents)}. '
+                'Convertite la stima nella spesa reale appena avete il preventivo.',
+            date: s.dueDate,
+            severity: days <= 3
+                ? ReminderSeverity.critical
+                : ReminderSeverity.warning,
+            refId: s.id,
+            route: '/calendar/scheduled/${s.id}',
+          ),
+        );
+      } else if (!s.isUncertain &&
+          days >= 0 &&
+          days <= s.reminderDaysBefore.clamp(1, 14)) {
+        list.add(
+          SmartReminder(
+            id: 'scheduled-${s.id}',
+            kind: ReminderKind.scheduledDue,
+            title: '${s.title} ${Dates.countdown(s.dueDate, now: _today)}',
+            message:
+                'Spesa programmata di ${Money.format(s.amountCents)} su ${data.accountLabel(s.accountId)}.',
+            date: s.dueDate,
+            severity: days <= 1
+                ? ReminderSeverity.warning
+                : ReminderSeverity.info,
+            refId: s.id,
+            route: '/calendar/scheduled/${s.id}',
+          ),
+        );
+      } else if (!s.isUncertain && days < 0) {
+        list.add(
+          SmartReminder(
+            id: 'overdue-${s.id}',
+            kind: ReminderKind.scheduledDue,
+            title: '${s.title}: è stata pagata?',
+            message: 'La data prevista è passata: registrate la spesa o annullatela.',
+            date: s.dueDate,
+            severity: ReminderSeverity.warning,
+            refId: s.id,
+            route: '/calendar/scheduled/${s.id}',
+          ),
+        );
+      }
+    }
+
+    // Addebiti ricorrenti nei prossimi giorni.
+    for (final rule in data.recurring) {
+      if (rule.isPaused) continue;
+      final next = rule.nextOccurrence(_today);
+      if (next == null) continue;
+      final days = Dates.daysBetween(_today, next);
+      if (days < 0 || days > rule.reminderDaysBefore) continue;
+      list.add(
+        SmartReminder(
+          id: 'recurring-${rule.id}-${Dates.iso(next)}',
+          kind: ReminderKind.recurringDue,
+          title: '${rule.title} ${Dates.countdown(next, now: _today)}',
+          message:
+              '${Money.format(rule.amountCents)} da ${data.accountLabel(rule.accountId)}.',
+          date: next,
+          severity: ReminderSeverity.info,
+          refId: rule.id,
+          route: '/settings/recurring',
+        ),
+      );
+    }
+
+    // Garanzie in scadenza.
+    for (final r in data.receipts) {
+      if (r.warrantyStatus(now: _today) != WarrantyStatus.expiring) continue;
+      list.add(
+        SmartReminder(
+          id: 'warranty-${r.id}',
+          kind: ReminderKind.warranty,
+          title:
+              'Garanzia ${r.displayTitle} ${Dates.countdown(r.warrantyExpiresOn!, now: _today)}',
+          message:
+              'Controllate che funzioni tutto prima del ${Dates.dayYear(r.warrantyExpiresOn!)}.',
+          date: r.warrantyExpiresOn!,
+          severity: ReminderSeverity.warning,
+          refId: r.id,
+          route: '/receipts/${r.id}',
+        ),
+      );
+    }
+
+    // Conti da saldare tra i partner.
+    if (!ledger.isSettled && ledger.amount >= 2000) {
+      list.add(
+        SmartReminder(
+          id: 'settlement',
+          kind: ReminderKind.settlement,
+          title:
+              '${ledger.debtor?.displayName} deve ${Money.format(ledger.amount)} a ${ledger.creditor?.displayName}',
+          message: 'Registrate un bonifico di pareggio con "Salda il conto".',
+          date: _today,
+          severity: ledger.amount >= 20000
+              ? ReminderSeverity.warning
+              : ReminderSeverity.info,
+          route: '/couple',
+        ),
+      );
+    }
+
+    // Obiettivi in ritardo.
+    for (final g in data.goals) {
+      final saved = data.savedFor(g);
+      final health = GoalMath.health(g, saved, now: _today);
+      if (health != GoalHealth.behind && health != GoalHealth.overdue) continue;
+      list.add(
+        SmartReminder(
+          id: 'goal-${g.id}',
+          kind: ReminderKind.goalBehind,
+          title: '${g.emoji} ${g.name} è in ritardo',
+          message:
+              'Servono ${Money.formatRounded(GoalMath.requiredMonthly(g, saved, now: _today))}/mese per arrivare a ${Dates.monthShort(g.targetDate)}.',
+          date: g.targetDate,
+          severity: health == GoalHealth.overdue
+              ? ReminderSeverity.critical
+              : ReminderSeverity.warning,
+          refId: g.id,
+          route: '/goals/${g.id}',
+        ),
+      );
+    }
+
+    // Liquidità insufficiente per le spese programmate.
+    for (final indicator in forecast.liquidityIndicators(
+      horizonDays: liquidityHorizon,
+    )) {
+      if (indicator.level != LiquidityLevel.danger || !indicator.hasAccounts) {
+        continue;
+      }
+      list.add(
+        SmartReminder(
+          id: 'liquidity-${indicator.kind.name}',
+          kind: ReminderKind.lowLiquidity,
+          title: 'Liquidità in tensione · ${indicator.label}',
+          message:
+              'Spese programmate per ${Money.formatRounded(indicator.upcoming)} contro un saldo di ${Money.formatRounded(indicator.balance)}.',
+          date: _today,
+          severity: ReminderSeverity.critical,
+          route: '/calendar',
+        ),
+      );
+    }
+
+    // Stipendio in arrivo.
+    for (final p in data.partners) {
+      final next = forecast.nextSalary(p.id);
+      if (next == null) continue;
+      final days = Dates.daysBetween(_today, next.date);
+      if (days < 0 || days > 3) continue;
+      list.add(
+        SmartReminder(
+          id: 'salary-${p.id}-${Dates.iso(next.date)}',
+          kind: ReminderKind.salary,
+          title:
+              'Stipendio di ${p.displayName} ${Dates.countdown(next.date, now: _today)}',
+          message:
+              '${Money.format(next.amountCents)} in arrivo su ${data.accountLabel(next.accountId)}.',
+          date: next.date,
+          severity: ReminderSeverity.info,
+          route: '/calendar',
+        ),
+      );
+    }
+
+    list.sort((a, b) {
+      final bySeverity = b.severity.index.compareTo(a.severity.index);
+      return bySeverity != 0 ? bySeverity : a.date.compareTo(b.date);
+    });
+    return list;
+  }
+
+  /// Notifiche future da programmare sul dispositivo (prossimi 120 giorni).
+  List<PlannedNotification> upcomingNotifications() {
+    final list = <PlannedNotification>[];
+    final limit = Dates.addDays(_today, 120);
+
+    for (final s in data.scheduled) {
+      if (!s.isPlanned || s.dueDate.isBefore(_today)) continue;
+      final when = s.reminderDate.isBefore(_today) ? _today : s.reminderDate;
+      if (when.isAfter(limit)) continue;
+      list.add(
+        PlannedNotification(
+          key: 'scheduled-${s.id}',
+          date: when,
+          title: s.isUncertain
+              ? '${s.title}: è ora di definire la cifra'
+              : '${s.title} in arrivo',
+          body: s.isUncertain
+              ? 'Stima ${Money.formatRounded(s.optimisticCents)} – ${Money.formatRounded(s.prudentialCents)}: convertila nella spesa reale.'
+              : '${Money.format(s.amountCents)} previsti il ${Dates.day(s.dueDate)}.',
+        ),
+      );
+    }
+
+    for (final r in data.receipts) {
+      final expiry = r.warrantyExpiresOn;
+      if (expiry == null) continue;
+      final when = Dates.addDays(expiry, -30);
+      if (when.isBefore(_today) || when.isAfter(limit)) continue;
+      list.add(
+        PlannedNotification(
+          key: 'warranty-${r.id}',
+          date: when,
+          title: 'Garanzia in scadenza',
+          body:
+              '${r.displayTitle}: la garanzia scade il ${Dates.dayYear(expiry)}.',
+        ),
+      );
+    }
+
+    for (final rule in data.recurring) {
+      if (rule.isPaused || rule.reminderDaysBefore <= 0) continue;
+      for (final date in rule.occurrencesBetween(
+        _today,
+        Dates.addDays(_today, 45),
+      )) {
+        final when = Dates.addDays(date, -rule.reminderDaysBefore);
+        if (when.isBefore(_today)) continue;
+        list.add(
+          PlannedNotification(
+            key: 'recurring-${rule.id}-${Dates.iso(date)}',
+            date: when,
+            title: '${rule.title} il ${Dates.day(date)}',
+            body:
+                'Addebito di ${Money.format(rule.amountCents)} su ${data.accountLabel(rule.accountId)}.',
+          ),
+        );
+      }
+    }
+
+    for (final g in data.goals) {
+      if (g.isCompleted) continue;
+      final when = Dates.addDays(g.targetDate, -30);
+      if (when.isBefore(_today) || when.isAfter(limit)) continue;
+      list.add(
+        PlannedNotification(
+          key: 'goal-${g.id}',
+          date: when,
+          title: '${g.name}: manca un mese',
+          body:
+              'Mancano ${Money.formatRounded(GoalMath.remaining(g, data.savedFor(g)))} al traguardo.',
+        ),
+      );
+    }
+
+    list.sort((a, b) => a.date.compareTo(b.date));
+    // iOS consente al massimo 64 notifiche programmate.
+    return list.take(60).toList();
+  }
+}

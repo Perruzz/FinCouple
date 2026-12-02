@@ -1,0 +1,141 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/domain/finance_data.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/dates.dart';
+import '../../../core/utils/haptics.dart';
+import '../../../core/widgets/common.dart';
+import '../../../core/widgets/money_text.dart';
+import '../../transactions/presentation/quick_add_sheet.dart';
+import 'widgets/home_sections.dart';
+import 'widgets/liquidity_card.dart';
+import 'widgets/safe_to_spend_card.dart';
+
+/// Dashboard: budget libero, liquidità reale, promemoria, obiettivi e movimenti.
+class HomeScreen extends ConsumerWidget {
+  const HomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Scaffold(
+      floatingActionButton: _QuickAddFab(),
+      body: FinanceDataBuilder(
+        builder: (context, data) => _HomeBody(data: data),
+      ),
+    );
+  }
+}
+
+class _QuickAddFab extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onLongPress: () {
+        Haptics.heavy();
+        context.push('/scanner');
+      },
+      child: FloatingActionButton.extended(
+        heroTag: 'fab-home',
+        tooltip: 'Tieni premuto per scansionare uno scontrino',
+        onPressed: () => showQuickAdd(context),
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Spesa veloce'),
+      ),
+    );
+  }
+}
+
+class _HomeBody extends StatelessWidget {
+  const _HomeBody({required this.data});
+
+  final FinanceData data;
+
+  String get _greeting {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Buongiorno';
+    if (hour < 18) return 'Buon pomeriggio';
+    return 'Buonasera';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sections = <Widget>[
+      DemoBanner(data: data),
+      const SyncBanner(),
+      SafeToSpendCard(data: data),
+      const SizedBox(height: 16),
+      const LiquidityCard(),
+      const SizedBox(height: 18),
+      const RemindersStrip(),
+      const QuickActionsGrid(),
+      const SizedBox(height: 18),
+      if (data.isPaired) ...[
+        const LedgerMiniCard(),
+        const SizedBox(height: 18),
+      ],
+      SectionHeader(
+        'Obiettivi',
+        action: 'Vedi tutti',
+        onAction: () => context.go('/goals'),
+      ),
+      GoalsPreview(data: data),
+      const SizedBox(height: 18),
+      MonthOverviewCard(data: data),
+      const SizedBox(height: 18),
+      SectionHeader(
+        'Ultimi movimenti',
+        action: 'Vedi tutti',
+        onAction: () => context.go('/transactions'),
+      ),
+      RecentTransactions(data: data),
+      const SizedBox(height: 110),
+    ];
+
+    return CustomScrollView(
+      slivers: [
+        SliverAppBar(
+          floating: true,
+          toolbarHeight: 76,
+          titleSpacing: 20,
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '$_greeting, ${data.me.displayName} ${data.me.emoji}',
+                style: context.text.titleLarge,
+              ),
+              Text(Dates.full(data.today), style: context.text.bodySmall),
+            ],
+          ),
+          actions: [
+            const PrivacyEyeButton(),
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: GestureDetector(
+                onTap: () => context.push('/settings'),
+                child: PartnerAvatar(partner: data.me, size: 40),
+              ),
+            ),
+          ],
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+          sliver: SliverList.list(
+            children: [
+              for (final (i, w) in sections.indexed)
+                if (w is SizedBox)
+                  w
+                else
+                  Padding(
+                    padding: EdgeInsets.zero,
+                    child: w.entrance(i, baseDelayMs: 30),
+                  ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

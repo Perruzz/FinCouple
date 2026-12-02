@@ -1,0 +1,221 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/domain/enums.dart';
+import '../../../core/domain/finance_data.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/money.dart';
+import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/charts.dart';
+import '../../../core/widgets/common.dart';
+import '../../../core/widgets/money_text.dart';
+import '../../analytics/application/analytics_providers.dart';
+import '../../analytics/domain/analytics_engine.dart';
+
+/// Patrimonio netto = liquidità + salvadanai + PAC/investimenti − debiti.
+class NetWorthScreen extends ConsumerStatefulWidget {
+  const NetWorthScreen({super.key});
+
+  @override
+  ConsumerState<NetWorthScreen> createState() => _NetWorthScreenState();
+}
+
+class _NetWorthScreenState extends ConsumerState<NetWorthScreen> {
+  BudgetScope _scope = BudgetScope.couple;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Patrimonio netto')),
+      body: FinanceDataBuilder(
+        builder: (context, data) {
+          final history = ref.watch(netWorthHistoryProvider(_scope));
+          if (history.isEmpty) return const LoadingView();
+          final current = history.last;
+          final previous = history.length > 1
+              ? history[history.length - 2]
+              : null;
+          final delta = previous == null
+              ? 0
+              : current.netWorth - previous.netWorth;
+          final yearDelta = current.netWorth - history.first.netWorth;
+
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+            children: [
+              ScopeSwitcher(
+                data: data,
+                value: _scope,
+                onChanged: (s) => setState(() => _scope = s),
+              ),
+              const SizedBox(height: 14),
+              HeroCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Patrimonio netto · ${data.scopeLabel(_scope)}',
+                      style: context.text.titleSmall,
+                    ),
+                    const SizedBox(height: 6),
+                    MoneyText(
+                      current.netWorth,
+                      countUp: true,
+                      style: context.text.displaySmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 10,
+                      children: [
+                        StatusPill(
+                          '${delta >= 0 ? '▲' : '▼'} ${Money.formatRounded(delta.abs())} vs mese scorso',
+                          color: delta >= 0
+                              ? context.fin.positive
+                              : context.fin.negative,
+                        ),
+                        StatusPill(
+                          '${yearDelta >= 0 ? '▲' : '▼'} ${Money.formatRounded(yearDelta.abs())} in 12 mesi',
+                          color: yearDelta >= 0
+                              ? context.fin.positive
+                              : context.fin.negative,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    EuroLineChart(
+                      points: [
+                        for (final p in history)
+                          SeriesPoint(p.date, p.netWorth),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              _Breakdown(point: current),
+              const SizedBox(height: 16),
+              _AccountsList(data: data, scope: _scope),
+              if (data.isPartialFor(data.partnerForScope(_scope)?.id) &&
+                  _scope != BudgetScope.me) ...[
+                const SizedBox(height: 10),
+                Text(
+                  'I conti privati del partner non sono inclusi; per i conti "Solo saldo" lo storico è stimato.',
+                  style: context.text.labelSmall,
+                ),
+              ],
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _Breakdown extends StatelessWidget {
+  const _Breakdown({required this.point});
+
+  final NetWorthPoint point;
+
+  @override
+  Widget build(BuildContext context) {
+    final fin = context.fin;
+    final items = [
+      (
+        'Liquidità conti',
+        point.liquidity,
+        Icons.account_balance_wallet_rounded,
+        fin.info,
+      ),
+      (
+        'Salvadanai obiettivi',
+        point.goals,
+        Icons.savings_rounded,
+        context.colors.primary,
+      ),
+      (
+        'PAC e investimenti',
+        point.investments,
+        Icons.trending_up_rounded,
+        fin.positive,
+      ),
+      ('Debiti', -point.debts, Icons.request_quote_rounded, fin.negative),
+    ];
+    return GridView.count(
+      padding: EdgeInsets.zero,
+      crossAxisCount: 2,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 12,
+      crossAxisSpacing: 12,
+      childAspectRatio: 1.3,
+      children: [
+        for (final (i, item) in items.indexed)
+          AppCard(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(item.$3, color: item.$4),
+                const Spacer(),
+                Text(
+                  item.$1,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.labelMedium?.copyWith(
+                    color: fin.textSecondary,
+                  ),
+                ),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: MoneyText(
+                    item.$2,
+                    decimals: false,
+                    style: context.text.titleMedium,
+                  ),
+                ),
+              ],
+            ),
+          ).entrance(i),
+      ],
+    );
+  }
+}
+
+class _AccountsList extends StatelessWidget {
+  const _AccountsList({required this.data, required this.scope});
+
+  final FinanceData data;
+  final BudgetScope scope;
+
+  @override
+  Widget build(BuildContext context) {
+    final partner = data.partnerForScope(scope);
+    final accounts = partner == null
+        ? data.activeAccounts
+        : data.accountsOf(partner.id);
+    return AppCard(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Column(
+        children: [
+          for (final a in accounts)
+            ListTile(
+              leading: Icon(a.type.icon, color: accountColor(context, a, data)),
+              title: Text(a.name),
+              subtitle: Text(
+                a.isJoint
+                    ? 'Cointestato · ${a.type.label}'
+                    : '${data.nameOf(a.ownerId)} · ${a.type.label}${data.accessFor(a) == AccountAccess.balanceOnly ? ' · solo saldo' : ''}',
+              ),
+              trailing: MoneyText(
+                data.balanceOf(a.id),
+                style: context.text.titleSmall,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

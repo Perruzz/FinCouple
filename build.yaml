@@ -1,0 +1,13 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # Le date vengono salvate come testo ISO-8601: il database locale resta
+          # leggibile con qualsiasi viewer SQLite durante il debug.
+          store_date_time_values_as_text: true
+          case_from_dart_to_sql: snake_case
+          sql:
+            dialect: sqlite
+            options:
+              version: "3.45"

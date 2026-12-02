@@ -1,0 +1,260 @@
+// I custom row class usano `generateInsertable` per restare indipendenti da
+// drift: le entità di dominio non conoscono il database.
+// ignore_for_file: deprecated_member_use
+
+import 'package:drift/drift.dart';
+import 'package:drift_flutter/drift_flutter.dart';
+
+import '../../domain/entities/entities.dart';
+import '../../domain/enums.dart';
+
+part 'app_database.g.dart';
+
+/// Colonne comuni a tutte le tabelle sincronizzate.
+mixin SyncColumns on Table {
+  TextColumn get id => text()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+@UseRowClass(Couple, generateInsertable: true)
+class Couples extends Table with SyncColumns {
+  TextColumn get name => text()();
+  TextColumn get inviteCode => text().nullable()();
+  TextColumn get splitMode => textEnum<SplitMode>()();
+  IntColumn get splitRatioABp => integer().withDefault(const Constant(5000))();
+  IntColumn get safetyBufferBp => integer().withDefault(const Constant(1000))();
+  TextColumn get createdBy => text().nullable()();
+}
+
+@UseRowClass(Partner, generateInsertable: true)
+@TableIndex(name: 'partners_couple_idx', columns: {#coupleId})
+class Partners extends Table with SyncColumns {
+  TextColumn get coupleId => text()();
+  TextColumn get userId => text().nullable()();
+  TextColumn get displayName => text()();
+  TextColumn get emoji => text()();
+  IntColumn get colorIndex => integer()();
+  TextColumn get role => textEnum<PartnerRole>()();
+}
+
+@UseRowClass(Account, generateInsertable: true)
+@TableIndex(name: 'accounts_couple_idx', columns: {#coupleId})
+class Accounts extends Table with SyncColumns {
+  TextColumn get coupleId => text()();
+  TextColumn get ownerId => text().nullable()();
+  BoolColumn get isJoint => boolean()();
+  TextColumn get name => text()();
+  TextColumn get type => textEnum<AccountType>()();
+  TextColumn get visibility => textEnum<AccountVisibility>()();
+  IntColumn get openingBalanceCents => integer()();
+  DateTimeColumn get openingDate => dateTime()();
+  IntColumn get colorIndex => integer()();
+  DateTimeColumn get archivedAt => dateTime().nullable()();
+  IntColumn get sortOrder => integer()();
+  IntColumn get balanceCacheCents => integer().nullable()();
+}
+
+@UseRowClass(Income, generateInsertable: true)
+@TableIndex(name: 'incomes_couple_idx', columns: {#coupleId})
+class Incomes extends Table with SyncColumns {
+  TextColumn get coupleId => text()();
+  TextColumn get partnerId => text()();
+  TextColumn get seriesId => text()();
+  TextColumn get label => text()();
+  TextColumn get kind => textEnum<IncomeKind>()();
+  IntColumn get amountCents => integer()();
+  IntColumn get payDay => integer()();
+  TextColumn get accountId => text().nullable()();
+  BoolColumn get hasThirteenth => boolean()();
+  IntColumn get thirteenthMonth => integer()();
+  BoolColumn get hasFourteenth => boolean()();
+  IntColumn get fourteenthMonth => integer()();
+  BoolColumn get amortizeExtras => boolean()();
+  BoolColumn get autoPost => boolean()();
+  DateTimeColumn get validFrom => dateTime()();
+  DateTimeColumn get validTo => dateTime().nullable()();
+}
+
+@UseRowClass(Goal, generateInsertable: true)
+@TableIndex(name: 'goals_couple_idx', columns: {#coupleId})
+class Goals extends Table with SyncColumns {
+  TextColumn get coupleId => text()();
+  TextColumn get ownerId => text().nullable()();
+  TextColumn get name => text()();
+  TextColumn get emoji => text()();
+  IntColumn get colorIndex => integer()();
+  TextColumn get kind => textEnum<GoalKind>()();
+  IntColumn get targetCents => integer()();
+  DateTimeColumn get targetDate => dateTime()();
+  IntColumn get initialSavedCents => integer()();
+  IntColumn get monthlyPlanCents => integer().nullable()();
+  IntColumn get priority => integer()();
+  BoolColumn get isPrivate => boolean()();
+  DateTimeColumn get completedAt => dateTime().nullable()();
+}
+
+@UseRowClass(RecurringRule, generateInsertable: true)
+@TableIndex(name: 'recurring_couple_idx', columns: {#coupleId})
+class RecurringRules extends Table with SyncColumns {
+  TextColumn get coupleId => text()();
+  TextColumn get ownerId => text().nullable()();
+  TextColumn get accountId => text()();
+  TextColumn get toAccountId => text().nullable()();
+  TextColumn get kind => textEnum<RecurringKind>()();
+  TextColumn get title => text()();
+  IntColumn get amountCents => integer()();
+  TextColumn get category => text().nullable()();
+  TextColumn get subcategory => text().nullable()();
+  TextColumn get frequency => textEnum<Frequency>()();
+  IntColumn get dayOfMonth => integer()();
+  DateTimeColumn get startDate => dateTime()();
+  DateTimeColumn get endDate => dateTime().nullable()();
+  BoolColumn get isShared => boolean()();
+  TextColumn get splitMode => textEnum<SplitMode>().nullable()();
+  IntColumn get splitRatioABp => integer().nullable()();
+  BoolColumn get isFixed => boolean()();
+  BoolColumn get autoPost => boolean()();
+  BoolColumn get isPaused => boolean()();
+  IntColumn get reminderDaysBefore => integer()();
+}
+
+@UseRowClass(ScheduledExpense, generateInsertable: true)
+@TableIndex(name: 'scheduled_couple_idx', columns: {#coupleId, #dueDate})
+class ScheduledExpenses extends Table with SyncColumns {
+  TextColumn get coupleId => text()();
+  TextColumn get ownerId => text().nullable()();
+  TextColumn get accountId => text().nullable()();
+  TextColumn get title => text()();
+  TextColumn get category => text().nullable()();
+  TextColumn get note => text().nullable()();
+  DateTimeColumn get dueDate => dateTime()();
+  DateTimeColumn get periodEnd => dateTime().nullable()();
+  BoolColumn get isUncertain => boolean()();
+  IntColumn get amountCents => integer()();
+  IntColumn get minAmountCents => integer().nullable()();
+  IntColumn get maxAmountCents => integer().nullable()();
+  TextColumn get status => textEnum<ScheduledStatus>()();
+  TextColumn get convertedTransactionId => text().nullable()();
+  IntColumn get reminderDaysBefore => integer()();
+  BoolColumn get isShared => boolean()();
+  TextColumn get splitMode => textEnum<SplitMode>().nullable()();
+  IntColumn get splitRatioABp => integer().nullable()();
+}
+
+@UseRowClass(FinTransaction, generateInsertable: true)
+@TableIndex(
+  name: 'transactions_couple_date_idx',
+  columns: {#coupleId, #occurredOn},
+)
+@TableIndex(name: 'transactions_account_idx', columns: {#accountId})
+class Transactions extends Table with SyncColumns {
+  TextColumn get coupleId => text()();
+  TextColumn get kind => textEnum<TxKind>()();
+  IntColumn get amountCents => integer()();
+  TextColumn get accountId => text()();
+  TextColumn get toAccountId => text().nullable()();
+  TextColumn get partnerId => text()();
+  DateTimeColumn get occurredOn => dateTime()();
+  TextColumn get category => text().nullable()();
+  TextColumn get subcategory => text().nullable()();
+  TextColumn get merchant => text().nullable()();
+  TextColumn get note => text().nullable()();
+  BoolColumn get isShared => boolean()();
+  TextColumn get splitMode => textEnum<SplitMode>().nullable()();
+  IntColumn get shareACents => integer()();
+  IntColumn get shareBCents => integer()();
+  BoolColumn get isFixed => boolean()();
+  TextColumn get receiptId => text().nullable()();
+  TextColumn get recurringId => text().nullable()();
+  TextColumn get scheduledId => text().nullable()();
+  TextColumn get goalId => text().nullable()();
+}
+
+@UseRowClass(Receipt, generateInsertable: true)
+@TableIndex(name: 'receipts_couple_idx', columns: {#coupleId})
+class Receipts extends Table with SyncColumns {
+  TextColumn get coupleId => text()();
+  TextColumn get ownerId => text()();
+  TextColumn get transactionId => text().nullable()();
+  TextColumn get merchant => text().nullable()();
+  IntColumn get totalCents => integer().nullable()();
+  DateTimeColumn get purchaseDate => dateTime().nullable()();
+  TextColumn get category => text().nullable()();
+  TextColumn get rawText => text().nullable()();
+  TextColumn get localPath => text().nullable()();
+  TextColumn get storagePath => text().nullable()();
+  IntColumn get warrantyMonths => integer().nullable()();
+  DateTimeColumn get warrantyExpiresOn => dateTime().nullable()();
+  TextColumn get note => text().nullable()();
+}
+
+@UseRowClass(WishlistItem, generateInsertable: true)
+@TableIndex(name: 'wishlist_couple_idx', columns: {#coupleId})
+class WishlistItems extends Table with SyncColumns {
+  TextColumn get coupleId => text()();
+  TextColumn get addedBy => text()();
+  TextColumn get listType => textEnum<WishlistType>()();
+  TextColumn get title => text()();
+  TextColumn get note => text().nullable()();
+  TextColumn get url => text().nullable()();
+  IntColumn get estimatedCents => integer().nullable()();
+  IntColumn get priority => integer()();
+  TextColumn get forPartnerId => text().nullable()();
+  BoolColumn get isDone => boolean()();
+  TextColumn get convertedGoalId => text().nullable()();
+  TextColumn get convertedTransactionId => text().nullable()();
+}
+
+/// Coda delle modifiche locali da inviare a Supabase (pattern "outbox").
+@DataClassName('OutboxEntry')
+class OutboxEntries extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get entityTable => text()();
+  TextColumn get rowId => text()();
+  DateTimeColumn get enqueuedAt => dateTime()();
+  IntColumn get attempts => integer().withDefault(const Constant(0))();
+}
+
+@DriftDatabase(
+  tables: [
+    Couples,
+    Partners,
+    Accounts,
+    Incomes,
+    Goals,
+    RecurringRules,
+    ScheduledExpenses,
+    Transactions,
+    Receipts,
+    WishlistItems,
+    OutboxEntries,
+  ],
+)
+class AppDatabase extends _$AppDatabase {
+  AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
+
+  @override
+  int get schemaVersion => 1;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) => m.createAll(),
+    beforeOpen: (details) async {
+      await customStatement('PRAGMA journal_mode = WAL');
+    },
+  );
+
+  static QueryExecutor _openConnection() => driftDatabase(name: 'fincouple');
+
+  /// Cancella tutti i dati locali (reset demo / logout dal cloud).
+  Future<void> wipe() => transaction(() async {
+    for (final table in allTables) {
+      await delete(table).go();
+    }
+  });
+}

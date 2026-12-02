@@ -1,0 +1,473 @@
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+
+import '../../../core/domain/enums.dart';
+import '../../../core/domain/ids.dart';
+import '../../../core/providers/core_providers.dart';
+import '../../../core/providers/data_providers.dart';
+import '../../../core/services/cloud_service.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/haptics.dart';
+import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/common.dart';
+import '../../../core/widgets/form_fields.dart';
+import '../application/onboarding_draft.dart';
+
+/// Pairing di coppia: il partner A crea lo spazio e mostra codice/QR, il
+/// partner B si unisce digitando o scansionando il codice.
+class PairingScreen extends ConsumerStatefulWidget {
+  const PairingScreen({super.key});
+
+  @override
+  ConsumerState<PairingScreen> createState() => _PairingScreenState();
+}
+
+class _PairingScreenState extends ConsumerState<PairingScreen> {
+  bool _join = false;
+  bool _busy = false;
+  String? _error;
+  String? _inviteCode;
+  final _code = TextEditingController();
+  final _coupleName = TextEditingController();
+
+  @override
+  void dispose() {
+    _code.dispose();
+    _coupleName.dispose();
+    super.dispose();
+  }
+
+  Future<void> _create() async {
+    final draft = ref.read(onboardingDraftHolderProvider);
+    if (!draft.me.isValid) {
+      setState(() => _error = 'Inserisci il tuo nome');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref.read(financeRepositoryProvider).wipeAll();
+      final result = await CloudService.instance.createCouple(
+        coupleName: _coupleName.text.trim(),
+        displayName: draft.me.name.trim(),
+        emoji: draft.me.emoji,
+        coupleId: draft.coupleId,
+        partnerId: draft.me.id,
+      );
+      draft.coupleName = _coupleName.text.trim();
+      await ref
+          .read(sessionControllerProvider.notifier)
+          .prepare(
+            mode: DataMode.cloud,
+            coupleId: result.coupleId,
+            partnerId: result.partnerId,
+          );
+      await Haptics.success();
+      setState(() => _inviteCode = result.inviteCode);
+    } catch (e) {
+      setState(() => _error = CloudService.describeError(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _joinCouple(String code) async {
+    final draft = ref.read(onboardingDraftHolderProvider);
+    if (!draft.me.isValid) {
+      setState(() => _error = 'Inserisci il tuo nome');
+      return;
+    }
+    if (code.trim().length < 6) {
+      setState(() => _error = 'Il codice invito ha 6 caratteri');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref.read(financeRepositoryProvider).wipeAll();
+      final partnerId = Ids.newId();
+      final result = await CloudService.instance.joinCouple(
+        inviteCode: code,
+        displayName: draft.me.name.trim(),
+        emoji: draft.me.emoji,
+        partnerId: partnerId,
+      );
+      draft
+        ..coupleId = result.coupleId
+        ..me.id = result.partnerId;
+      await ref
+          .read(sessionControllerProvider.notifier)
+          .prepare(
+            mode: DataMode.cloud,
+            coupleId: result.coupleId,
+            partnerId: result.partnerId,
+          );
+      await Haptics.success();
+      if (mounted) await context.push<void>('/onboarding/setup?role=joiner');
+    } catch (e) {
+      setState(() => _error = CloudService.describeError(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _scan() async {
+    final code = await Navigator.of(
+      context,
+    ).push<String>(MaterialPageRoute(builder: (_) => const _QrScannerPage()));
+    if (code == null) return;
+    final parsed = Uri.tryParse(code)?.queryParameters['code'] ?? code;
+    _code.text = parsed.toUpperCase();
+    await _joinCouple(parsed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final draft = ref.watch(onboardingDraftHolderProvider);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Spazio di coppia')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+          children: [
+            if (_inviteCode == null) ...[
+              SegmentedButton<bool>(
+                segments: const [
+                  ButtonSegment(
+                    value: false,
+                    label: Text('Crea lo spazio'),
+                    icon: Icon(Icons.add_home_rounded),
+                  ),
+                  ButtonSegment(
+                    value: true,
+                    label: Text('Unisciti'),
+                    icon: Icon(Icons.qr_code_scanner_rounded),
+                  ),
+                ],
+                selected: {_join},
+                showSelectedIcon: false,
+                onSelectionChanged: (s) => setState(() {
+                  _join = s.first;
+                  _error = null;
+                }),
+              ),
+              const SizedBox(height: 18),
+              AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Chi sei?', style: context.text.titleMedium),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      initialValue: draft.me.name,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: const InputDecoration(
+                        labelText: 'Il tuo nome',
+                        prefixIcon: Icon(Icons.person_rounded),
+                      ),
+                      onChanged: (v) => draft.me.name = v,
+                    ),
+                    const SizedBox(height: 12),
+                    EmojiPicker(
+                      selected: draft.me.emoji,
+                      onSelected: (e) {
+                        draft.me.emoji = e;
+                        ref
+                            .read(onboardingDraftHolderProvider.notifier)
+                            .touch();
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              if (!_join)
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      TextField(
+                        controller: _coupleName,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: const InputDecoration(
+                          labelText: 'Nome dello spazio (es. Casa Rossi)',
+                          prefixIcon: Icon(Icons.home_rounded),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton(
+                          onPressed: _busy ? null : _create,
+                          child: const Text('Crea e genera invito'),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      TextField(
+                        controller: _code,
+                        textCapitalization: TextCapitalization.characters,
+                        maxLength: 6,
+                        style: context.text.headlineSmall?.copyWith(
+                          letterSpacing: 6,
+                        ),
+                        decoration: const InputDecoration(
+                          labelText: 'Codice invito',
+                          counterText: '',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: _busy ? null : _scan,
+                              icon: const Icon(Icons.qr_code_scanner_rounded),
+                              label: const Text('Scansiona QR'),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: FilledButton(
+                              onPressed: _busy
+                                  ? null
+                                  : () => _joinCouple(_code.text),
+                              child: const Text('Unisciti'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+            ] else
+              _InviteView(code: _inviteCode!),
+            if (_busy)
+              const Padding(
+                padding: EdgeInsets.only(top: 20),
+                child: LoadingView(),
+              ),
+            if (_error != null) ...[
+              const SizedBox(height: 14),
+              MutedBox(
+                color: context.colors.errorContainer,
+                child: Text(
+                  _error!,
+                  style: TextStyle(color: context.colors.onErrorContainer),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Mostra il codice invito, il QR e attende in tempo reale il partner.
+class _InviteView extends ConsumerWidget {
+  const _InviteView({required this.code});
+
+  final String code;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final partners = ref.watch(partnersProvider).value ?? const [];
+    final joined = partners.length >= 2;
+    final partner = joined
+        ? partners.firstWhere((p) => p.role.name == 'b')
+        : null;
+    return Column(
+      children: [
+        AppCard(
+          child: Column(
+            children: [
+              Text('Invita il tuo partner', style: context.text.titleLarge),
+              const SizedBox(height: 6),
+              Text(
+                'Sul suo telefono: Sincronizza con il partner → Unisciti → scansiona il QR o digita il codice.',
+                style: context.text.bodySmall,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 18),
+              InviteQr(code: code),
+              const SizedBox(height: 16),
+              SelectableText(
+                code,
+                style: context.text.headlineMedium?.copyWith(
+                  letterSpacing: 8,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+        ).animate().fadeIn().scale(begin: const Offset(0.95, 0.95)),
+        const SizedBox(height: 16),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 400),
+          child: joined
+              ? MutedBox(
+                  key: const ValueKey('joined'),
+                  color: context.colors.primaryContainer,
+                  child: Row(
+                    children: [
+                      Text(
+                        partner?.emoji ?? '🎉',
+                        style: const TextStyle(fontSize: 24),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          '${partner?.displayName ?? 'Il partner'} si è unito! 🎉',
+                          style: context.text.titleSmall,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              : MutedBox(
+                  key: const ValueKey('waiting'),
+                  child: Row(
+                    children: [
+                      const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'In attesa del partner… puoi continuare intanto.',
+                          style: context.text.bodySmall,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+        ),
+        const SizedBox(height: 16),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            onPressed: () => context.push('/onboarding/setup?role=creator'),
+            child: const Text('Continua con la configurazione'),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// QR code dell'invito (contiene un deep link `fincouple://join?code=…`).
+class InviteQr extends StatelessWidget {
+  const InviteQr({super.key, required this.code, this.size = 200});
+
+  final String code;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: QrImageView(
+        data: 'fincouple://join?code=$code',
+        size: size,
+        eyeStyle: const QrEyeStyle(
+          eyeShape: QrEyeShape.circle,
+          color: Color(0xFF2B2B2B),
+        ),
+        dataModuleStyle: const QrDataModuleStyle(
+          dataModuleShape: QrDataModuleShape.circle,
+          color: Color(0xFF2B2B2B),
+        ),
+      ),
+    );
+  }
+}
+
+class _QrScannerPage extends StatefulWidget {
+  const _QrScannerPage();
+
+  @override
+  State<_QrScannerPage> createState() => _QrScannerPageState();
+}
+
+class _QrScannerPageState extends State<_QrScannerPage> {
+  final _controller = MobileScannerController(
+    formats: const [BarcodeFormat.qrCode],
+  );
+  bool _done = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
+        title: const Text('Scansiona il QR del partner'),
+      ),
+      body: Stack(
+        children: [
+          MobileScanner(
+            controller: _controller,
+            onDetect: (capture) {
+              if (_done) return;
+              final value = capture.barcodes
+                  .map((b) => b.rawValue)
+                  .whereType<String>()
+                  .firstOrNull;
+              if (value == null) return;
+              _done = true;
+              Haptics.success();
+              Navigator.of(context).pop(value);
+            },
+            errorBuilder: (context, error) => Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  'Fotocamera non disponibile (${error.errorCode.name}). Digita il codice a mano.',
+                  style: const TextStyle(color: Colors.white),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+          ),
+          Center(
+            child: Container(
+              width: 240,
+              height: 240,
+              decoration: BoxDecoration(
+                border: Border.all(color: Colors.white, width: 3),
+                borderRadius: BorderRadius.circular(28),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

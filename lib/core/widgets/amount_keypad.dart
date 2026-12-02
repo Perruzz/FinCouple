@@ -1,0 +1,175 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/app_theme.dart';
+import '../utils/haptics.dart';
+
+/// Stato dell'importo digitato sul tastierino (gestisce i centesimi).
+class AmountInput {
+  const AmountInput(this.text);
+
+  /// Testo grezzo, es. "12,5".
+  final String text;
+
+  static const empty = AmountInput('');
+
+  factory AmountInput.fromCents(int cents) {
+    if (cents <= 0) return empty;
+    final euros = cents ~/ 100;
+    final rest = cents % 100;
+    return AmountInput(
+      rest == 0 ? '$euros' : '$euros,${rest.toString().padLeft(2, '0')}',
+    );
+  }
+
+  int get cents {
+    if (text.isEmpty) return 0;
+    final parts = text.split(',');
+    final whole = int.tryParse(parts[0].isEmpty ? '0' : parts[0]) ?? 0;
+    var decimals = parts.length > 1 ? parts[1] : '';
+    decimals = decimals.padRight(2, '0').substring(0, 2);
+    return whole * 100 + (int.tryParse(decimals) ?? 0);
+  }
+
+  AmountInput press(String key) {
+    if (key == '⌫') {
+      return AmountInput(
+        text.isEmpty ? '' : text.substring(0, text.length - 1),
+      );
+    }
+    if (key == ',') {
+      if (text.contains(',')) return this;
+      return AmountInput(text.isEmpty ? '0,' : '$text,');
+    }
+    if (text.contains(',') && text.split(',')[1].length >= 2) return this;
+    if (!text.contains(',') && text.replaceAll(',', '').length >= 7) {
+      return this;
+    }
+    if (text == '0') return AmountInput(key);
+    return AmountInput('$text$key');
+  }
+
+  /// Visualizzazione in stile italiano con separatore delle migliaia.
+  String get display {
+    if (text.isEmpty) return '0';
+    final parts = text.split(',');
+    final whole = parts[0].isEmpty ? '0' : parts[0];
+    final buffer = StringBuffer();
+    for (var i = 0; i < whole.length; i++) {
+      if (i > 0 && (whole.length - i) % 3 == 0) buffer.write('.');
+      buffer.write(whole[i]);
+    }
+    return parts.length > 1 ? '$buffer,${parts[1]}' : buffer.toString();
+  }
+}
+
+/// Tastierino numerico per l'inserimento rapido (< 5 secondi).
+class AmountKeypad extends StatelessWidget {
+  const AmountKeypad({
+    super.key,
+    required this.onKey,
+    this.onSubmit,
+    this.submitEnabled = true,
+  });
+
+  final ValueChanged<String> onKey;
+  final VoidCallback? onSubmit;
+  final bool submitEnabled;
+
+  static const _rows = [
+    ['1', '2', '3'],
+    ['4', '5', '6'],
+    ['7', '8', '9'],
+    [',', '0', '⌫'],
+  ];
+
+  static const double keyHeight = 50;
+  static const double gap = 6;
+
+  /// Altezza totale del tastierino (4 righe di tasti).
+  static double get height =>
+      _rows.length * keyHeight + (_rows.length - 1) * gap;
+
+  @override
+  Widget build(BuildContext context) {
+    // Dimensioni esplicite: il tastierino vive dentro bottom sheet con
+    // altezza non vincolata, quindi niente GridView/stretch.
+    final grid = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var r = 0; r < _rows.length; r++)
+          Padding(
+            padding: EdgeInsets.only(bottom: r == _rows.length - 1 ? 0 : gap),
+            child: Row(
+              children: [
+                for (var c = 0; c < _rows[r].length; c++) ...[
+                  if (c > 0) const SizedBox(width: gap),
+                  Expanded(
+                    child: SizedBox(
+                      height: keyHeight,
+                      child: _Key(
+                        label: _rows[r][c],
+                        onTap: () => onKey(_rows[r][c]),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+      ],
+    );
+    if (onSubmit == null) return grid;
+    return Row(
+      children: [
+        Expanded(child: grid),
+        const SizedBox(width: 8),
+        SizedBox(
+          width: 72,
+          height: height,
+          child: FilledButton(
+            onPressed: submitEnabled ? onSubmit : null,
+            style: FilledButton.styleFrom(
+              padding: EdgeInsets.zero,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+              ),
+            ),
+            child: const Icon(Icons.check_rounded, size: 32),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Key extends StatelessWidget {
+  const _Key({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: context.fin.surfaceMuted,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () {
+          Haptics.selection();
+          onTap();
+        },
+        child: Center(
+          child: label == '⌫'
+              ? Icon(Icons.backspace_outlined, color: context.colors.onSurface)
+              : Text(
+                  label,
+                  style: context.text.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+}

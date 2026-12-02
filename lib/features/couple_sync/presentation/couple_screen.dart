@@ -1,0 +1,90 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/domain/finance_data.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/common.dart';
+import 'ledger_tab.dart';
+import 'shopping_tab.dart';
+import 'wishlist_tab.dart';
+
+/// Sezione di coppia: bilancio "chi deve cosa", wishlist e lista della spesa.
+class CoupleScreen extends ConsumerWidget {
+  const CoupleScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        body: FinanceDataBuilder(
+          builder: (context, data) => NestedScrollView(
+            headerSliverBuilder: (context, _) => [
+              SliverAppBar(
+                pinned: true,
+                title: Text(data.couple.name),
+                actions: [
+                  _Members(data: data),
+                  IconButton(
+                    tooltip: 'Invita / codice coppia',
+                    onPressed: () => context.push('/couple/invite'),
+                    icon: const Icon(Icons.qr_code_2_rounded),
+                  ),
+                ],
+                bottom: PreferredSize(
+                  preferredSize: const Size.fromHeight(56),
+                  child: Container(
+                    margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: context.fin.surfaceMuted,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const TabBar(
+                      tabs: [
+                        Tab(height: 38, text: 'Bilancio'),
+                        Tab(height: 38, text: 'Wishlist'),
+                        Tab(height: 38, text: 'Lista spesa'),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            body: TabBarView(
+              children: [
+                LedgerTab(data: data),
+                WishlistTab(data: data),
+                ShoppingTab(data: data),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Members extends StatelessWidget {
+  const _Members({required this.data});
+
+  final FinanceData data;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 64,
+      height: 34,
+      child: Stack(
+        children: [
+          for (final (i, p) in data.partners.indexed)
+            Positioned(
+              left: i * 22.0,
+              child: PartnerAvatar(partner: p, size: 34),
+            ),
+        ],
+      ),
+    );
+  }
+}
