@@ -76,7 +76,7 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
   void initState() {
     super.initState();
     if (!_isLocal) {
-      // In cloud l'identità arriva dal pairing (stessi UUID su Supabase).
+      // In cloud l'identità arriva dal pairing (stessi UUID su Firestore).
       final session = ref.read(sessionControllerProvider);
       final draft = _draft;
       if (session.coupleId != null) draft.coupleId = session.coupleId!;

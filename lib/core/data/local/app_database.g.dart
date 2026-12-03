@@ -7697,6 +7697,337 @@ class OutboxEntriesCompanion extends UpdateCompanion<OutboxEntry> {
   }
 }
 
+class $RemoteRefsTable extends RemoteRefs
+    with TableInfo<$RemoteRefsTable, RemoteRef> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RemoteRefsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _entityTableMeta = const VerificationMeta(
+    'entityTable',
+  );
+  @override
+  late final GeneratedColumn<String> entityTable = GeneratedColumn<String>(
+    'entity_table',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _rowIdMeta = const VerificationMeta('rowId');
+  @override
+  late final GeneratedColumn<String> rowId = GeneratedColumn<String>(
+    'row_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _partnerVisibleMeta = const VerificationMeta(
+    'partnerVisible',
+  );
+  @override
+  late final GeneratedColumn<bool> partnerVisible = GeneratedColumn<bool>(
+    'partner_visible',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("partner_visible" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    entityTable,
+    rowId,
+    accountId,
+    partnerVisible,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'remote_refs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<RemoteRef> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('entity_table')) {
+      context.handle(
+        _entityTableMeta,
+        entityTable.isAcceptableOrUnknown(
+          data['entity_table']!,
+          _entityTableMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_entityTableMeta);
+    }
+    if (data.containsKey('row_id')) {
+      context.handle(
+        _rowIdMeta,
+        rowId.isAcceptableOrUnknown(data['row_id']!, _rowIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_rowIdMeta);
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    }
+    if (data.containsKey('partner_visible')) {
+      context.handle(
+        _partnerVisibleMeta,
+        partnerVisible.isAcceptableOrUnknown(
+          data['partner_visible']!,
+          _partnerVisibleMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {entityTable, rowId};
+  @override
+  RemoteRef map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RemoteRef(
+      entityTable: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entity_table'],
+      )!,
+      rowId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}row_id'],
+      )!,
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      ),
+      partnerVisible: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}partner_visible'],
+      )!,
+    );
+  }
+
+  @override
+  $RemoteRefsTable createAlias(String alias) {
+    return $RemoteRefsTable(attachedDatabase, alias);
+  }
+}
+
+class RemoteRef extends DataClass implements Insertable<RemoteRef> {
+  final String entityTable;
+  final String rowId;
+  final String? accountId;
+  final bool partnerVisible;
+  const RemoteRef({
+    required this.entityTable,
+    required this.rowId,
+    this.accountId,
+    required this.partnerVisible,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['entity_table'] = Variable<String>(entityTable);
+    map['row_id'] = Variable<String>(rowId);
+    if (!nullToAbsent || accountId != null) {
+      map['account_id'] = Variable<String>(accountId);
+    }
+    map['partner_visible'] = Variable<bool>(partnerVisible);
+    return map;
+  }
+
+  RemoteRefsCompanion toCompanion(bool nullToAbsent) {
+    return RemoteRefsCompanion(
+      entityTable: Value(entityTable),
+      rowId: Value(rowId),
+      accountId: accountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(accountId),
+      partnerVisible: Value(partnerVisible),
+    );
+  }
+
+  factory RemoteRef.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RemoteRef(
+      entityTable: serializer.fromJson<String>(json['entityTable']),
+      rowId: serializer.fromJson<String>(json['rowId']),
+      accountId: serializer.fromJson<String?>(json['accountId']),
+      partnerVisible: serializer.fromJson<bool>(json['partnerVisible']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'entityTable': serializer.toJson<String>(entityTable),
+      'rowId': serializer.toJson<String>(rowId),
+      'accountId': serializer.toJson<String?>(accountId),
+      'partnerVisible': serializer.toJson<bool>(partnerVisible),
+    };
+  }
+
+  RemoteRef copyWith({
+    String? entityTable,
+    String? rowId,
+    Value<String?> accountId = const Value.absent(),
+    bool? partnerVisible,
+  }) => RemoteRef(
+    entityTable: entityTable ?? this.entityTable,
+    rowId: rowId ?? this.rowId,
+    accountId: accountId.present ? accountId.value : this.accountId,
+    partnerVisible: partnerVisible ?? this.partnerVisible,
+  );
+  RemoteRef copyWithCompanion(RemoteRefsCompanion data) {
+    return RemoteRef(
+      entityTable: data.entityTable.present
+          ? data.entityTable.value
+          : this.entityTable,
+      rowId: data.rowId.present ? data.rowId.value : this.rowId,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      partnerVisible: data.partnerVisible.present
+          ? data.partnerVisible.value
+          : this.partnerVisible,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RemoteRef(')
+          ..write('entityTable: $entityTable, ')
+          ..write('rowId: $rowId, ')
+          ..write('accountId: $accountId, ')
+          ..write('partnerVisible: $partnerVisible')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(entityTable, rowId, accountId, partnerVisible);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RemoteRef &&
+          other.entityTable == this.entityTable &&
+          other.rowId == this.rowId &&
+          other.accountId == this.accountId &&
+          other.partnerVisible == this.partnerVisible);
+}
+
+class RemoteRefsCompanion extends UpdateCompanion<RemoteRef> {
+  final Value<String> entityTable;
+  final Value<String> rowId;
+  final Value<String?> accountId;
+  final Value<bool> partnerVisible;
+  final Value<int> rowid;
+  const RemoteRefsCompanion({
+    this.entityTable = const Value.absent(),
+    this.rowId = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.partnerVisible = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RemoteRefsCompanion.insert({
+    required String entityTable,
+    required String rowId,
+    this.accountId = const Value.absent(),
+    this.partnerVisible = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : entityTable = Value(entityTable),
+       rowId = Value(rowId);
+  static Insertable<RemoteRef> custom({
+    Expression<String>? entityTable,
+    Expression<String>? rowId,
+    Expression<String>? accountId,
+    Expression<bool>? partnerVisible,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (entityTable != null) 'entity_table': entityTable,
+      if (rowId != null) 'row_id': rowId,
+      if (accountId != null) 'account_id': accountId,
+      if (partnerVisible != null) 'partner_visible': partnerVisible,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RemoteRefsCompanion copyWith({
+    Value<String>? entityTable,
+    Value<String>? rowId,
+    Value<String?>? accountId,
+    Value<bool>? partnerVisible,
+    Value<int>? rowid,
+  }) {
+    return RemoteRefsCompanion(
+      entityTable: entityTable ?? this.entityTable,
+      rowId: rowId ?? this.rowId,
+      accountId: accountId ?? this.accountId,
+      partnerVisible: partnerVisible ?? this.partnerVisible,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (entityTable.present) {
+      map['entity_table'] = Variable<String>(entityTable.value);
+    }
+    if (rowId.present) {
+      map['row_id'] = Variable<String>(rowId.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (partnerVisible.present) {
+      map['partner_visible'] = Variable<bool>(partnerVisible.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RemoteRefsCompanion(')
+          ..write('entityTable: $entityTable, ')
+          ..write('rowId: $rowId, ')
+          ..write('accountId: $accountId, ')
+          ..write('partnerVisible: $partnerVisible, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -7712,6 +8043,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ReceiptsTable receipts = $ReceiptsTable(this);
   late final $WishlistItemsTable wishlistItems = $WishlistItemsTable(this);
   late final $OutboxEntriesTable outboxEntries = $OutboxEntriesTable(this);
+  late final $RemoteRefsTable remoteRefs = $RemoteRefsTable(this);
   late final Index partnersCoupleIdx = Index(
     'partners_couple_idx',
     'CREATE INDEX partners_couple_idx ON partners (couple_id)',
@@ -7768,6 +8100,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     receipts,
     wishlistItems,
     outboxEntries,
+    remoteRefs,
     partnersCoupleIdx,
     accountsCoupleIdx,
     incomesCoupleIdx,
@@ -12564,6 +12897,195 @@ typedef $$OutboxEntriesTableProcessedTableManager =
       OutboxEntry,
       PrefetchHooks Function()
     >;
+typedef $$RemoteRefsTableCreateCompanionBuilder = RemoteRefsCompanion Function({
+  required String entityTable,
+  required String rowId,
+  Value<String?> accountId,
+  Value<bool> partnerVisible,
+  Value<int> rowid,
+});
+typedef $$RemoteRefsTableUpdateCompanionBuilder = RemoteRefsCompanion Function({
+  Value<String> entityTable,
+  Value<String> rowId,
+  Value<String?> accountId,
+  Value<bool> partnerVisible,
+  Value<int> rowid,
+});
+
+class $$RemoteRefsTableFilterComposer
+    extends Composer<_$AppDatabase, $RemoteRefsTable> {
+  $$RemoteRefsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get entityTable => $composableBuilder(
+    column: $table.entityTable,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get rowId => $composableBuilder(
+    column: $table.rowId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get partnerVisible => $composableBuilder(
+    column: $table.partnerVisible,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$RemoteRefsTableOrderingComposer
+    extends Composer<_$AppDatabase, $RemoteRefsTable> {
+  $$RemoteRefsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get entityTable => $composableBuilder(
+    column: $table.entityTable,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get rowId => $composableBuilder(
+    column: $table.rowId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get partnerVisible => $composableBuilder(
+    column: $table.partnerVisible,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$RemoteRefsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $RemoteRefsTable> {
+  $$RemoteRefsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get entityTable => $composableBuilder(
+    column: $table.entityTable,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get rowId =>
+      $composableBuilder(column: $table.rowId, builder: (column) => column);
+
+  GeneratedColumn<String> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+
+  GeneratedColumn<bool> get partnerVisible => $composableBuilder(
+    column: $table.partnerVisible,
+    builder: (column) => column,
+  );
+}
+
+class $$RemoteRefsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $RemoteRefsTable,
+          RemoteRef,
+          $$RemoteRefsTableFilterComposer,
+          $$RemoteRefsTableOrderingComposer,
+          $$RemoteRefsTableAnnotationComposer,
+          $$RemoteRefsTableCreateCompanionBuilder,
+          $$RemoteRefsTableUpdateCompanionBuilder,
+          (
+            RemoteRef,
+            BaseReferences<_$AppDatabase, $RemoteRefsTable, RemoteRef>,
+          ),
+          RemoteRef,
+          PrefetchHooks Function()
+        > {
+  $$RemoteRefsTableTableManager(_$AppDatabase db, $RemoteRefsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RemoteRefsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RemoteRefsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RemoteRefsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> entityTable = const Value.absent(),
+                Value<String> rowId = const Value.absent(),
+                Value<String?> accountId = const Value.absent(),
+                Value<bool> partnerVisible = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RemoteRefsCompanion(
+                entityTable: entityTable,
+                rowId: rowId,
+                accountId: accountId,
+                partnerVisible: partnerVisible,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String entityTable,
+                required String rowId,
+                Value<String?> accountId = const Value.absent(),
+                Value<bool> partnerVisible = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RemoteRefsCompanion.insert(
+                entityTable: entityTable,
+                rowId: rowId,
+                accountId: accountId,
+                partnerVisible: partnerVisible,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RemoteRefsTable, RemoteRef>(table),
+                  BaseReferences<_$AppDatabase, $RemoteRefsTable, RemoteRef>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$RemoteRefsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $RemoteRefsTable,
+      RemoteRef,
+      $$RemoteRefsTableFilterComposer,
+      $$RemoteRefsTableOrderingComposer,
+      $$RemoteRefsTableAnnotationComposer,
+      $$RemoteRefsTableCreateCompanionBuilder,
+      $$RemoteRefsTableUpdateCompanionBuilder,
+      (RemoteRef, BaseReferences<_$AppDatabase, $RemoteRefsTable, RemoteRef>),
+      RemoteRef,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -12590,4 +13112,6 @@ class $AppDatabaseManager {
       $$WishlistItemsTableTableManager(_db, _db.wishlistItems);
   $$OutboxEntriesTableTableManager get outboxEntries =>
       $$OutboxEntriesTableTableManager(_db, _db.outboxEntries);
+  $$RemoteRefsTableTableManager get remoteRefs =>
+      $$RemoteRefsTableTableManager(_db, _db.remoteRefs);
 }

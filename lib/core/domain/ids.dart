@@ -6,7 +6,7 @@ import '../utils/dates.dart';
 ///
 /// I movimenti generati automaticamente (ricorrenze, stipendi) usano UUID v5
 /// deterministici: se entrambi i telefoni registrano lo stesso addebito mentre
-/// sono offline, l'upsert su Supabase converge su un'unica riga.
+/// sono offline, la scrittura su Firestore converge su un unico documento.
 abstract final class Ids {
   static const Uuid _uuid = Uuid();
 

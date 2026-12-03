@@ -13,7 +13,7 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/sheets.dart';
 
-/// Configurazione di Supabase e accesso con email e password.
+/// Stato del progetto Firebase e accesso con email e password.
 class CloudConnectScreen extends ConsumerStatefulWidget {
   const CloudConnectScreen({super.key});
 
@@ -22,8 +22,6 @@ class CloudConnectScreen extends ConsumerStatefulWidget {
 }
 
 class _CloudConnectScreenState extends ConsumerState<CloudConnectScreen> {
-  late final TextEditingController _url;
-  late final TextEditingController _key;
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _signUp = false;
@@ -31,55 +29,10 @@ class _CloudConnectScreenState extends ConsumerState<CloudConnectScreen> {
   String? _error;
 
   @override
-  void initState() {
-    super.initState();
-    final config =
-        CloudService.instance.activeConfig ??
-        SupabaseConfig.resolve(ref.read(sharedPreferencesProvider));
-    _url = TextEditingController(text: config.url);
-    _key = TextEditingController(text: config.anonKey);
-  }
-
-  @override
   void dispose() {
-    _url.dispose();
-    _key.dispose();
     _email.dispose();
     _password.dispose();
     super.dispose();
-  }
-
-  Future<void> _connect() async {
-    final config = SupabaseConfig(
-      url: _url.text.trim(),
-      anonKey: _key.text.trim(),
-    );
-    if (!config.isValid) {
-      setState(
-        () => _error = 'Inserisci l\'URL del progetto (https://…supabase.co) e la chiave anon/publishable.',
-      );
-      return;
-    }
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      final ok = await CloudService.instance.initialize(config);
-      if (!ok) {
-        setState(
-          () => _error = 'È già attiva un\'altra configurazione: riavvia l\'app per usare le nuove chiavi.',
-        );
-        return;
-      }
-      await config.save(ref.read(sharedPreferencesProvider));
-      ref.invalidate(cloudUserProvider);
-      await Haptics.success();
-    } catch (e) {
-      setState(() => _error = CloudService.describeError(e));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
   }
 
   Future<void> _authenticate() async {
@@ -96,14 +49,7 @@ class _CloudConnectScreenState extends ConsumerState<CloudConnectScreen> {
     final cloud = CloudService.instance;
     try {
       if (_signUp) {
-        final res = await cloud.signUp(email, password);
-        if (res.session == null) {
-          setState(
-            () => _error = 'Ti abbiamo inviato un\'email di conferma: confermala e poi accedi.',
-          );
-          _signUp = false;
-          return;
-        }
+        await cloud.signUp(email, password);
       } else {
         await cloud.signIn(email, password);
       }
@@ -181,7 +127,7 @@ class _CloudConnectScreenState extends ConsumerState<CloudConnectScreen> {
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
           children: [
             Text(
-              'Ogni partner accede con il proprio account. Supabase tiene i dati in sincronia in tempo reale e la Row-Level Security garantisce la privacy di ciascun conto.',
+              'Ogni partner accede con il proprio account. Firebase tiene i dati in sincronia in tempo reale (anche offline) e le regole di sicurezza di Firestore garantiscono la privacy di ciascun conto.',
               style: context.text.bodyMedium?.copyWith(
                 color: context.fin.textSecondary,
               ),
@@ -194,54 +140,29 @@ class _CloudConnectScreenState extends ConsumerState<CloudConnectScreen> {
                   Row(
                     children: [
                       Icon(
-                        cloud.isInitialized
+                        cloud.isAvailable
                             ? Icons.cloud_done_rounded
-                            : Icons.cloud_outlined,
-                        color: context.colors.primary,
+                            : Icons.cloud_off_rounded,
+                        color: cloud.isAvailable
+                            ? context.colors.primary
+                            : context.fin.negative,
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          '1 · Progetto Supabase',
+                          '1 · Progetto Firebase',
                           style: context.text.titleMedium,
                         ),
                       ),
-                      if (cloud.isInitialized)
+                      if (cloud.isAvailable)
                         StatusPill('Collegato', color: context.fin.positive),
                     ],
                   ),
                   const SizedBox(height: 12),
-                  TextField(
-                    controller: _url,
-                    enabled: !cloud.isInitialized,
-                    keyboardType: TextInputType.url,
-                    decoration: const InputDecoration(
-                      labelText: 'SUPABASE_URL',
-                      hintText: 'https://xxxx.supabase.co',
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: _key,
-                    enabled: !cloud.isInitialized,
-                    obscureText: true,
-                    decoration: const InputDecoration(
-                      labelText: 'SUPABASE_ANON_KEY (anon o publishable)',
-                    ),
-                  ),
-                  if (!cloud.isInitialized) ...[
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.tonal(
-                        onPressed: _busy ? null : _connect,
-                        child: const Text('Collega progetto'),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 8),
                   Text(
-                    'Le chiavi si trovano in Project Settings → API. Esegui prima supabase/schema.sql (vedi README).',
+                    cloud.isAvailable
+                        ? 'Progetto ${cloud.projectId}: autenticazione, database Firestore e Storage sono configurati dai file google-services.json (Android) e GoogleService-Info.plist (iOS).'
+                        : 'Firebase non è configurato in questa build: aggiungi android/app/google-services.json e ios/Runner/GoogleService-Info.plist del tuo progetto e ricompila (vedi README). Nel frattempo puoi usare la demo o la modalità locale.',
                     style: context.text.bodySmall,
                   ),
                 ],
@@ -249,10 +170,10 @@ class _CloudConnectScreenState extends ConsumerState<CloudConnectScreen> {
             ),
             const SizedBox(height: 14),
             AnimatedOpacity(
-              opacity: cloud.isInitialized ? 1 : 0.4,
+              opacity: cloud.isAvailable ? 1 : 0.4,
               duration: const Duration(milliseconds: 250),
               child: IgnorePointer(
-                ignoring: !cloud.isInitialized,
+                ignoring: !cloud.isAvailable,
                 child: AppCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -286,7 +207,9 @@ class _CloudConnectScreenState extends ConsumerState<CloudConnectScreen> {
                             Expanded(
                               child: OutlinedButton(
                                 onPressed: () async {
-                                  await cloud.signOut();
+                                  await cloud.signOut(
+                                    ref.read(sharedPreferencesProvider),
+                                  );
                                   ref.invalidate(cloudUserProvider);
                                 },
                                 child: const Text('Esci'),
@@ -400,7 +323,7 @@ class _CloudConnectScreenState extends ConsumerState<CloudConnectScreen> {
                 'Puoi sempre iniziare con la demo e passare al cloud in seguito.',
               ),
               icon: const Icon(Icons.help_outline_rounded),
-              label: const Text('Non hai ancora un progetto Supabase?'),
+              label: const Text('Firebase non ancora configurato?'),
             ),
           ],
         ),

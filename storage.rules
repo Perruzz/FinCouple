@@ -1,0 +1,48 @@
+rules_version = '2';
+
+// =============================================================================
+//  FinCouple — Regole di sicurezza Cloud Storage (foto degli scontrini)
+// =============================================================================
+//  Firebase Console → Storage → Regole: incolla l'intero file e premi
+//  "Pubblica". Alla prima pubblicazione la console chiede di autorizzare
+//  Storage a leggere Firestore (regole cross-service): conferma.
+//
+//  Percorso: couples/{coupleId}/receipts/{receiptId}/photo.jpg
+//    * caricamento: solo i membri della coppia, solo immagini < 5 MB, e chi
+//      carica viene registrato nei metadati (owner_uid);
+//    * lettura: chi ha scattato la foto, oppure il partner se lo scontrino è
+//      visibile anche a lui (partner_visible sul documento Firestore, che
+//      segue la privacy del conto del movimento collegato).
+// =============================================================================
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /couples/{coupleId}/receipts/{receiptId}/{fileName} {
+      function isMember() {
+        return request.auth != null
+          && request.auth.uid in firestore.get(
+               /databases/(default)/documents/couples/$(coupleId)).data.members;
+      }
+
+      function receiptVisibleToPartner() {
+        return firestore.get(
+          /databases/(default)/documents/couples/$(coupleId)/receipts/$(receiptId)
+        ).data.partner_visible == true;
+      }
+
+      allow read: if isMember()
+        && (resource.metadata.owner_uid == request.auth.uid
+            || receiptVisibleToPartner());
+
+      allow create, update: if isMember()
+        && fileName == 'photo.jpg'
+        && (resource == null || resource.metadata.owner_uid == request.auth.uid)
+        && request.resource.metadata.owner_uid == request.auth.uid
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+
+      allow delete: if isMember()
+        && resource.metadata.owner_uid == request.auth.uid;
+    }
+  }
+}

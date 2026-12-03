@@ -35,7 +35,7 @@ class EntityBundle {
 
 /// Repository offline-first: il database locale (drift) è l'unica fonte di
 /// verità per la UI. In modalità cloud ogni scrittura viene anche accodata
-/// nell'outbox, che il SyncEngine invia a Supabase appena possibile.
+/// nell'outbox, che il SyncEngine invia a Firestore appena possibile.
 class FinanceRepository {
   FinanceRepository(
     this._db, {
@@ -153,6 +153,20 @@ class FinanceRepository {
 
   Future<bool> hasAnyCouple() async =>
       (await _db.select(_db.couples).get()).isNotEmpty;
+
+  /// Salva la coppia e i profili appena creati (o letti) dal pairing cloud.
+  /// Esistono già su Firestore, quindi non vengono accodati nell'outbox.
+  Future<void> storeRemoteProfiles(
+    Couple couple,
+    List<Partner> partners,
+  ) async {
+    await _db.transaction(() async {
+      await _db.into(_db.couples).insertOnConflictUpdate(couple.toInsertable());
+      for (final p in partners) {
+        await _db.into(_db.partners).insertOnConflictUpdate(p.toInsertable());
+      }
+    });
+  }
 
   // ------------------------------------------------------------------ write
   DateTime _stamp() => DateTime.now();

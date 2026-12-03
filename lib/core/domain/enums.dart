@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Conversione tra i nomi degli enum Dart (camelCase) e i valori salvati su
-/// PostgreSQL (snake_case), es. `AccountType.creditCard` ⇄ `credit_card`.
+/// Conversione tra i nomi degli enum Dart (camelCase) e i valori salvati nel
+/// database e su Firestore (snake_case), es. `AccountType.creditCard` ⇄
+/// `credit_card`.
 String enumToDb(Enum value) => value.name.replaceAllMapped(
   RegExp('[A-Z]'),
   (m) => '_${m.group(0)!.toLowerCase()}',
@@ -38,7 +39,7 @@ enum PartnerRole { a, b }
 enum DataMode {
   demo('Demo', 'Dati di esempio, tutto in locale'),
   local('Locale', 'Dati reali solo su questo telefono'),
-  cloud('Cloud', 'Sincronizzazione in tempo reale con Supabase');
+  cloud('Cloud', 'Sincronizzazione in tempo reale con Firebase');
 
   const DataMode(this.label, this.description);
   final String label;

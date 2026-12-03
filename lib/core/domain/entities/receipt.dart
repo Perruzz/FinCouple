@@ -42,7 +42,8 @@ class Receipt implements SyncEntity {
   /// Percorso del file sul dispositivo che ha scattato la foto.
   final String? localPath;
 
-  /// Percorso nel bucket Supabase Storage `receipts`.
+  /// Percorso della foto su Firebase Storage
+  /// (`couples/{coupleId}/receipts/{id}/photo.jpg`).
   final String? storagePath;
   final int? warrantyMonths;
   final DateTime? warrantyExpiresOn;

@@ -1,4 +1,4 @@
-package com.fincouple.fincouple
+package com.fincouple.app
 
 import io.flutter.embedding.android.FlutterFragmentActivity
 

@@ -12,8 +12,8 @@ enum AccountAccess { full, balanceOnly, hidden }
 /// matrice privacy "Mio, Tuo, Nostro" per il partner che sta guardando.
 ///
 /// In locale/demo il dispositivo possiede tutti i dati ed è questa classe a
-/// nascondere quelli privati; in cloud la RLS di Supabase filtra già a monte e
-/// questo filtro fa da seconda linea di difesa.
+/// nascondere quelli privati; in cloud le regole di sicurezza di Firestore
+/// filtrano già a monte e questo filtro fa da seconda linea di difesa.
 class FinanceData {
   FinanceData({
     required this.mode,
@@ -230,9 +230,17 @@ class FinanceData {
   }
 
   // --------------------------------------------------------------- saldi
-  late final Map<String, int> _computedBalances = () {
-    final map = {for (final a in allAccounts) a.id: a.openingBalanceCents};
-    for (final t in allTransactions) {
+  /// Saldo di ogni conto: apertura + effetto di tutti i movimenti.
+  ///
+  /// È la stessa formula con cui il SyncEngine pubblica su Firestore il saldo
+  /// attuale (`balance_cache_cents`) dei conti del proprietario: il partner
+  /// vede così, per i conti "Solo saldo", esattamente lo stesso totale.
+  static Map<String, int> computeBalances(
+    Iterable<Account> accounts,
+    Iterable<FinTransaction> transactions,
+  ) {
+    final map = {for (final a in accounts) a.id: a.openingBalanceCents};
+    for (final t in transactions) {
       if (map.containsKey(t.accountId)) {
         map[t.accountId] = map[t.accountId]! + t.effectOn(t.accountId);
       }
@@ -242,10 +250,16 @@ class FinanceData {
       }
     }
     return map;
-  }();
+  }
+
+  late final Map<String, int> _computedBalances = computeBalances(
+    allAccounts,
+    allTransactions,
+  );
 
   /// Saldo attuale. In cloud i conti "Solo saldo" del partner usano il saldo
-  /// calcolato dal server, perché i movimenti non arrivano al dispositivo.
+  /// pubblicato dal telefono del proprietario, perché i movimenti non
+  /// arrivano al dispositivo (le regole di Firestore li bloccano).
   int balanceOf(String accountId) {
     final account = accountById[accountId];
     if (account == null) return 0;

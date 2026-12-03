@@ -1,0 +1,559 @@
+rules_version = '2';
+
+// =============================================================================
+//  FinCouple — Regole di sicurezza Cloud Firestore
+// =============================================================================
+//  Firebase Console → Firestore Database → Regole: incolla l'intero file e
+//  premi "Pubblica".
+//
+//  Modello dati
+//    users/{uid}                          coppia e profilo dell'account
+//    invites/{codice}                     codice invito (6 caratteri) → coppia
+//    couples/{coupleId}                   spazio di coppia; members = {uid: partnerId}
+//      partners/{partnerId}               i due profili
+//      accounts/{accountId}               metadati del conto, privacy, saldo attuale
+//        transactions/{txId}              movimenti del conto
+//      shared_transactions/{txId}         movimenti visibili a entrambi
+//      incomes | goals | recurring_rules | scheduled_expenses
+//      receipts | wishlist_items
+//
+//  Privacy "Mio, Tuo, Nostro" (campo visibility del conto)
+//    * private       → il partner non legge né il conto né i suoi movimenti;
+//    * balance_only  → il partner legge il conto, compreso il saldo attuale
+//                      (balance_cache_cents), ma NON la sottocollezione
+//                      transactions;
+//    * transparent   → il partner legge conto e movimenti.
+//    Spese di coppia, pareggi, giroconti verso conti visibili e versamenti su
+//    obiettivi visibili restano leggibili da entrambi tramite
+//    shared_transactions: servono al ledger "Chi deve cosa".
+//
+//  Convenzioni
+//    * Cancellazioni "soft" (deleted_at): delete è sempre negato.
+//    * updated_at è il timestamp del server (orologio unico per il sync).
+//    * Importi in centesimi (int), date "AAAA-MM-GG", timestamp ISO-8601.
+// =============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ------------------------------------------------------------- utilità
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function couplePath(coupleId) {
+      return /databases/$(database)/documents/couples/$(coupleId);
+    }
+
+    function isMember(coupleId) {
+      return signedIn()
+        && request.auth.uid in get(couplePath(coupleId)).data.members;
+    }
+
+    // partnerId dell'utente corrente nella coppia.
+    function me(coupleId) {
+      return get(couplePath(coupleId)).data.members[request.auth.uid];
+    }
+
+    function accountData(coupleId, accountId) {
+      return get(/databases/$(database)/documents/couples/$(coupleId)/accounts/$(accountId)).data;
+    }
+
+    // Movimenti leggibili per intero: conto proprio, cointestato o trasparente.
+    function canViewDetails(coupleId, accountId) {
+      let a = accountData(coupleId, accountId);
+      return a.is_joint == true
+        || a.owner_id == me(coupleId)
+        || a.visibility == 'transparent';
+    }
+
+    // Conto su cui si può registrare: proprio o cointestato.
+    function canWriteAccount(coupleId, accountId) {
+      let a = accountData(coupleId, accountId);
+      return a.is_joint == true || a.owner_id == me(coupleId);
+    }
+
+    // Movimento modificabile: registrato da me oppure su un conto mio/cointestato.
+    function canWriteTx(coupleId, tx) {
+      return tx.partner_id == me(coupleId)
+        || canWriteAccount(coupleId, tx.account_id);
+    }
+
+    function hasMembership() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function serverStamped() {
+      return request.resource.data.updated_at == request.time;
+    }
+
+    function str(v, maxLen) {
+      return v is string && v.size() <= maxLen;
+    }
+
+    function optStr(v, maxLen) {
+      return v == null || str(v, maxLen);
+    }
+
+    function nonEmpty(v, maxLen) {
+      return str(v, maxLen) && v.size() > 0;
+    }
+
+    function optInt(v) {
+      return v == null || v is int;
+    }
+
+    function isDate(v) {
+      return v is string && v.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function optDate(v) {
+      return v == null || isDate(v);
+    }
+
+    function optTs(v) {
+      return v == null || str(v, 40);
+    }
+
+    function splitModeOk(v) {
+      return v == null
+        || v in ['equal', 'proportional', 'custom', 'exact', 'full_a', 'full_b'];
+    }
+
+    function inviteCodeOk(code) {
+      return code is string && code.matches('^[A-HJ-NP-Z2-9]{6}$');
+    }
+
+    // Campi comuni a tutte le entità della coppia.
+    function entityOk(d, coupleId, docId) {
+      return d.id == docId
+        && d.couple_id == coupleId
+        && str(d.created_at, 40)
+        && optTs(d.deleted_at)
+        && serverStamped();
+    }
+
+    // -------------------------------------------------------------- account
+    match /users/{userId} {
+      allow get: if signedIn() && request.auth.uid == userId;
+      // Scritto nel pairing insieme all'appartenenza alla coppia.
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['couple_id', 'partner_id', 'created_at'])
+        && request.resource.data.created_at == request.time
+        && getAfter(couplePath(request.resource.data.couple_id)).data.members[request.auth.uid]
+             == request.resource.data.partner_id;
+      allow list, update, delete: if false;
+    }
+
+    // ---------------------------------------------------------------- inviti
+    match /invites/{code} {
+      // Leggibile solo da chi conosce il codice (niente elenco).
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && inviteCodeOk(code)
+        && request.resource.data.keys().hasOnly(['couple_id', 'created_by', 'created_at'])
+        && request.resource.data.created_by == request.auth.uid
+        && request.resource.data.created_at == request.time
+        && request.auth.uid in getAfter(couplePath(request.resource.data.couple_id)).data.members;
+      // Consumato all'unione del partner o sostituito da un nuovo codice.
+      allow delete: if signedIn()
+        && request.auth.uid in getAfter(couplePath(resource.data.couple_id)).data.members;
+      allow list, update: if false;
+    }
+
+    // -------------------------------------------------------------- coppia
+    function coupleSettingsOk(d) {
+      return nonEmpty(d.name, 80)
+        && d.split_mode in ['equal', 'proportional', 'custom']
+        && d.split_ratio_a_bp is int
+        && d.split_ratio_a_bp >= 0 && d.split_ratio_a_bp <= 10000
+        && d.safety_buffer_bp is int
+        && d.safety_buffer_bp >= 0 && d.safety_buffer_bp <= 5000
+        && optTs(d.deleted_at);
+    }
+
+    // Il partner B si unisce: aggiunge solo se stesso e deve conoscere il
+    // codice invito attuale.
+    function joinOk() {
+      let before = resource.data;
+      let after = request.resource.data;
+      let added = after.members.diff(before.members);
+      return signedIn()
+        && !(request.auth.uid in before.members)
+        && before.members.size() < 2
+        && !hasMembership()
+        && after.diff(before).affectedKeys().hasOnly(['members', 'join_code', 'updated_at'])
+        && added.addedKeys().hasOnly([request.auth.uid])
+        && added.changedKeys().size() == 0
+        && added.removedKeys().size() == 0
+        && after.members[request.auth.uid] is string
+        && after.join_code == before.invite_code
+        && serverStamped();
+    }
+
+    match /couples/{coupleId} {
+      allow get: if isMember(coupleId);
+      allow list: if false;
+
+      // Partner A: crea lo spazio, di cui è l'unico membro.
+      allow create: if signedIn()
+        && !hasMembership()
+        && request.resource.data.id == coupleId
+        && request.resource.data.created_by == request.auth.uid
+        && request.resource.data.members.keys().hasOnly([request.auth.uid])
+        && request.resource.data.members[request.auth.uid] is string
+        && inviteCodeOk(request.resource.data.invite_code)
+        && coupleSettingsOk(request.resource.data)
+        && serverStamped();
+
+      // Membri: impostazioni di ripartizione e nuovo codice invito.
+      allow update: if (isMember(coupleId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+               'name', 'invite_code', 'split_mode', 'split_ratio_a_bp',
+               'safety_buffer_bp', 'created_at', 'deleted_at', 'updated_at'])
+          && inviteCodeOk(request.resource.data.invite_code)
+          && coupleSettingsOk(request.resource.data)
+          && serverStamped())
+        || joinOk();
+
+      allow delete: if false;
+    }
+
+    // ---------------------------------------------------------------- profili
+    function partnerOk(d, coupleId, partnerId) {
+      return entityOk(d, coupleId, partnerId)
+        && d.user_id == request.auth.uid
+        && nonEmpty(d.display_name, 40)
+        && str(d.emoji, 32)
+        && d.color_index is int
+        && d.role in ['a', 'b'];
+    }
+
+    match /couples/{coupleId}/partners/{partnerId} {
+      allow read: if isMember(coupleId);
+      // Creato nel pairing (batch) insieme all'appartenenza alla coppia.
+      allow create: if signedIn()
+        && getAfter(couplePath(coupleId)).data.members[request.auth.uid] == partnerId
+        && partnerOk(request.resource.data, coupleId, partnerId)
+        && request.resource.data.role
+             == (getAfter(couplePath(coupleId)).data.created_by == request.auth.uid ? 'a' : 'b');
+      // Ognuno modifica solo il proprio profilo.
+      allow update: if isMember(coupleId)
+        && resource.data.user_id == request.auth.uid
+        && partnerOk(request.resource.data, coupleId, partnerId)
+        && request.resource.data.role == resource.data.role;
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------------ conti
+    function accountOk(d, coupleId, accountId) {
+      return entityOk(d, coupleId, accountId)
+        && nonEmpty(d.name, 60)
+        && d.type in ['checking', 'prepaid', 'cash', 'savings', 'investment', 'credit_card', 'loan']
+        && d.visibility in ['private', 'balance_only', 'transparent']
+        && ((d.is_joint == true && d.owner_id == null && d.visibility == 'transparent')
+            || (d.is_joint == false && d.owner_id is string))
+        && d.opening_balance_cents is int
+        && isDate(d.opening_date)
+        && d.color_index is int
+        && d.sort_order is int
+        && optInt(d.balance_cache_cents)
+        && optTs(d.archived_at);
+    }
+
+    match /couples/{coupleId}/accounts/{accountId} {
+      // I conti "Privato" del partner non esistono per l'altro.
+      allow read: if isMember(coupleId)
+        && (resource.data.is_joint == true
+            || resource.data.owner_id == me(coupleId)
+            || resource.data.visibility != 'private');
+      allow create: if isMember(coupleId)
+        && accountOk(request.resource.data, coupleId, accountId)
+        && (request.resource.data.is_joint == true
+            || request.resource.data.owner_id == me(coupleId));
+      allow update: if isMember(coupleId)
+        && (resource.data.is_joint == true || resource.data.owner_id == me(coupleId))
+        && accountOk(request.resource.data, coupleId, accountId)
+        && request.resource.data.is_joint == resource.data.is_joint
+        && request.resource.data.owner_id == resource.data.owner_id;
+      allow delete: if false;
+
+      // ---------------------------------------------------- movimenti del conto
+      // "Solo saldo" e "Privato": il partner non può leggere i singoli
+      // movimenti (vede solo balance_cache_cents sul documento del conto).
+      match /transactions/{txId} {
+        allow read: if isMember(coupleId) && canViewDetails(coupleId, accountId);
+        allow create: if isMember(coupleId)
+          && ((txBodyOk(request.resource.data, coupleId, txId)
+               && request.resource.data.account_id == accountId
+               && canWriteTx(coupleId, request.resource.data))
+              || txTombstoneOk(request.resource.data, coupleId, accountId, txId));
+        allow update: if isMember(coupleId)
+          && canWriteTx(coupleId, resource.data)
+          && ((txBodyOk(request.resource.data, coupleId, txId)
+               && request.resource.data.account_id == accountId
+               && canWriteTx(coupleId, request.resource.data))
+              || txTombstoneOk(request.resource.data, coupleId, accountId, txId));
+        allow delete: if false;
+      }
+    }
+
+    // Corpo di un movimento (stessi vincoli dello schema originale).
+    function txBodyOk(d, coupleId, txId) {
+      return entityOk(d, coupleId, txId)
+        && d.kind in ['expense', 'income', 'transfer', 'settlement', 'adjustment', 'goal_deposit', 'goal_withdrawal']
+        && d.amount_cents is int
+        && ((d.kind == 'adjustment' && d.amount_cents != 0)
+            || (d.kind != 'adjustment' && d.amount_cents > 0))
+        && str(d.account_id, 64)
+        && optStr(d.to_account_id, 64)
+        && (d.kind != 'transfer' || (d.to_account_id != null && d.to_account_id != d.account_id))
+        && (d.kind != 'settlement' || d.to_account_id != d.account_id)
+        && str(d.partner_id, 64)
+        && isDate(d.occurred_on)
+        && optStr(d.category, 100) && optStr(d.subcategory, 100)
+        && optStr(d.merchant, 500) && optStr(d.note, 5000)
+        && d.is_shared is bool && d.is_fixed is bool
+        && d.share_a_cents is int && d.share_b_cents is int
+        && (d.is_shared == false || d.share_a_cents + d.share_b_cents == d.amount_cents)
+        && splitModeOk(d.split_mode)
+        && optStr(d.receipt_id, 64) && optStr(d.recurring_id, 64)
+        && optStr(d.scheduled_id, 64) && optStr(d.goal_id, 64)
+        && (!(d.kind in ['goal_deposit', 'goal_withdrawal']) || d.goal_id != null)
+        && d.updated_by == me(coupleId)
+        && !('tombstone' in d)
+        && !('revoked' in d);
+    }
+
+    // "Lapide" lasciata nel vecchio conto quando un movimento cambia conto.
+    function txTombstoneOk(d, coupleId, accountId, txId) {
+      return d.keys().hasOnly(['id', 'couple_id', 'account_id', 'partner_id', 'updated_by', 'updated_at', 'tombstone'])
+        && d.id == txId
+        && d.couple_id == coupleId
+        && d.account_id == accountId
+        && d.tombstone == true
+        && d.partner_id == me(coupleId)
+        && d.updated_by == me(coupleId)
+        && serverStamped();
+    }
+
+    // Copia condivisa revocata (il movimento non è più visibile al partner).
+    function sharedRevocationOk(d, coupleId, txId) {
+      return d.keys().hasOnly(['id', 'couple_id', 'partner_id', 'updated_by', 'updated_at', 'revoked'])
+        && d.id == txId
+        && d.couple_id == coupleId
+        && d.revoked == true
+        && d.partner_id == me(coupleId)
+        && d.updated_by == me(coupleId)
+        && serverStamped();
+    }
+
+    // -------------------------------------------- movimenti visibili a entrambi
+    match /couples/{coupleId}/shared_transactions/{txId} {
+      allow read: if isMember(coupleId);
+      allow create: if isMember(coupleId)
+        && ((txBodyOk(request.resource.data, coupleId, txId)
+             && canWriteTx(coupleId, request.resource.data))
+            || sharedRevocationOk(request.resource.data, coupleId, txId));
+      allow update: if isMember(coupleId)
+        && canWriteTx(coupleId, resource.data)
+        && ((txBodyOk(request.resource.data, coupleId, txId)
+             && canWriteTx(coupleId, request.resource.data))
+            || sharedRevocationOk(request.resource.data, coupleId, txId));
+      allow delete: if false;
+    }
+
+    // ---------------------------------------------------------------- entrate
+    function incomeOk(d, coupleId, incomeId) {
+      return entityOk(d, coupleId, incomeId)
+        && d.partner_id == me(coupleId)
+        && str(d.series_id, 64)
+        && nonEmpty(d.label, 60)
+        && d.kind in ['salary', 'variable', 'other']
+        && d.amount_cents is int && d.amount_cents >= 0
+        && d.pay_day is int && d.pay_day >= 1 && d.pay_day <= 31
+        && optStr(d.account_id, 64)
+        && d.has_thirteenth is bool && d.has_fourteenth is bool
+        && d.thirteenth_month is int && d.fourteenth_month is int
+        && d.amortize_extras is bool && d.auto_post is bool
+        && isDate(d.valid_from) && optDate(d.valid_to);
+    }
+
+    match /couples/{coupleId}/incomes/{incomeId} {
+      // Condivise: servono alla ripartizione proporzionale delle spese.
+      allow read: if isMember(coupleId);
+      allow create: if isMember(coupleId)
+        && incomeOk(request.resource.data, coupleId, incomeId);
+      allow update: if isMember(coupleId)
+        && resource.data.partner_id == me(coupleId)
+        && incomeOk(request.resource.data, coupleId, incomeId);
+      allow delete: if false;
+    }
+
+    // -------------------------------------------------------------- obiettivi
+    function goalOk(d, coupleId, goalId) {
+      return entityOk(d, coupleId, goalId)
+        && (d.owner_id == null || d.owner_id == me(coupleId))
+        && nonEmpty(d.name, 80) && str(d.emoji, 32)
+        && d.color_index is int
+        && d.kind in ['emergency', 'car', 'house', 'travel', 'tech', 'education', 'wedding', 'other']
+        && d.target_cents is int && d.target_cents > 0
+        && isDate(d.target_date)
+        && d.initial_saved_cents is int && d.initial_saved_cents >= 0
+        && optInt(d.monthly_plan_cents)
+        && d.priority is int && d.priority >= 1 && d.priority <= 3
+        && d.is_private is bool
+        && optTs(d.completed_at);
+    }
+
+    match /couples/{coupleId}/goals/{goalId} {
+      // Gli obiettivi individuali privati restano nascosti al partner.
+      allow read: if isMember(coupleId)
+        && (resource.data.owner_id == null
+            || resource.data.owner_id == me(coupleId)
+            || resource.data.is_private == false);
+      allow create: if isMember(coupleId)
+        && goalOk(request.resource.data, coupleId, goalId);
+      allow update: if isMember(coupleId)
+        && (resource.data.owner_id == null || resource.data.owner_id == me(coupleId))
+        && goalOk(request.resource.data, coupleId, goalId);
+      allow delete: if false;
+    }
+
+    // ----------------------------------------------- spese fisse e ricorrenti
+    function recurringOk(d, coupleId, ruleId) {
+      return entityOk(d, coupleId, ruleId)
+        && (d.owner_id == null || d.owner_id == me(coupleId))
+        && str(d.account_id, 64) && optStr(d.to_account_id, 64)
+        && d.kind in ['expense', 'transfer']
+        && (d.kind == 'expense' || d.to_account_id != null)
+        && nonEmpty(d.title, 80)
+        && d.amount_cents is int && d.amount_cents > 0
+        && optStr(d.category, 100) && optStr(d.subcategory, 100)
+        && d.frequency in ['weekly', 'monthly', 'bimonthly', 'quarterly', 'semiannual', 'yearly']
+        && d.day_of_month is int
+        && isDate(d.start_date) && optDate(d.end_date)
+        && d.is_shared is bool
+        && splitModeOk(d.split_mode) && optInt(d.split_ratio_a_bp)
+        && d.is_fixed is bool && d.auto_post is bool && d.is_paused is bool
+        && d.reminder_days_before is int;
+    }
+
+    match /couples/{coupleId}/recurring_rules/{ruleId} {
+      allow read: if isMember(coupleId)
+        && (resource.data.owner_id == null
+            || resource.data.owner_id == me(coupleId)
+            || resource.data.is_shared == true
+            || canViewDetails(coupleId, resource.data.account_id));
+      allow create: if isMember(coupleId)
+        && recurringOk(request.resource.data, coupleId, ruleId);
+      allow update: if isMember(coupleId)
+        && (resource.data.owner_id == null || resource.data.owner_id == me(coupleId))
+        && recurringOk(request.resource.data, coupleId, ruleId);
+      allow delete: if false;
+    }
+
+    // ------------------------------- spese programmate (anche range Min–Max)
+    function scheduledOk(d, coupleId, expenseId) {
+      return entityOk(d, coupleId, expenseId)
+        && (d.owner_id == null || d.owner_id == me(coupleId))
+        && optStr(d.account_id, 64)
+        && nonEmpty(d.title, 80)
+        && optStr(d.category, 100) && optStr(d.note, 5000)
+        && isDate(d.due_date) && optDate(d.period_end)
+        && d.is_uncertain is bool
+        && d.amount_cents is int && d.amount_cents >= 0
+        && optInt(d.min_amount_cents) && optInt(d.max_amount_cents)
+        && (d.is_uncertain == false
+            || (d.min_amount_cents != null && d.max_amount_cents != null
+                && d.min_amount_cents <= d.max_amount_cents))
+        && d.status in ['planned', 'converted', 'cancelled']
+        && optStr(d.converted_transaction_id, 64)
+        && d.reminder_days_before is int
+        && d.is_shared is bool
+        && splitModeOk(d.split_mode) && optInt(d.split_ratio_a_bp);
+    }
+
+    match /couples/{coupleId}/scheduled_expenses/{expenseId} {
+      allow read: if isMember(coupleId)
+        && (resource.data.owner_id == null
+            || resource.data.owner_id == me(coupleId)
+            || resource.data.is_shared == true
+            || (resource.data.account_id != null
+                && canViewDetails(coupleId, resource.data.account_id)));
+      allow create: if isMember(coupleId)
+        && scheduledOk(request.resource.data, coupleId, expenseId);
+      allow update: if isMember(coupleId)
+        && (resource.data.owner_id == null || resource.data.owner_id == me(coupleId))
+        && scheduledOk(request.resource.data, coupleId, expenseId);
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------- scontrini
+    function receiptOk(d, coupleId, receiptId) {
+      return entityOk(d, coupleId, receiptId)
+        && d.owner_id == me(coupleId)
+        && optStr(d.transaction_id, 64)
+        && optStr(d.merchant, 500)
+        && optInt(d.total_cents)
+        && optDate(d.purchase_date)
+        && optStr(d.category, 100)
+        && optStr(d.raw_text, 20000)
+        && d.local_path == null
+        && optStr(d.storage_path, 300)
+        && optInt(d.warranty_months)
+        && optDate(d.warranty_expires_on)
+        && optStr(d.note, 5000)
+        && d.partner_visible is bool;
+    }
+
+    match /couples/{coupleId}/receipts/{receiptId} {
+      // Visibili al proprietario o se il movimento collegato è visibile al
+      // partner (partner_visible, calcolato da chi pubblica lo scontrino).
+      allow read: if isMember(coupleId)
+        && (resource.data.owner_id == me(coupleId)
+            || resource.data.partner_visible == true);
+      allow create: if isMember(coupleId)
+        && receiptOk(request.resource.data, coupleId, receiptId);
+      allow update: if isMember(coupleId)
+        && resource.data.owner_id == me(coupleId)
+        && receiptOk(request.resource.data, coupleId, receiptId);
+      allow delete: if false;
+    }
+
+    // ------------------------------------- wishlist, lista spesa, idee regalo
+    function wishOk(d, coupleId, itemId) {
+      return entityOk(d, coupleId, itemId)
+        && str(d.added_by, 64)
+        && d.list_type in ['wishlist', 'shopping', 'gift']
+        && nonEmpty(d.title, 120)
+        && optStr(d.note, 5000) && optStr(d.url, 2000)
+        && optInt(d.estimated_cents)
+        && d.priority is int
+        && optStr(d.for_partner_id, 64)
+        && d.is_done is bool
+        && optStr(d.converted_goal_id, 64)
+        && optStr(d.converted_transaction_id, 64);
+    }
+
+    // Le idee regalo restano una sorpresa per il destinatario.
+    function wishVisible(d, coupleId) {
+      return d.for_partner_id == null
+        || d.for_partner_id != me(coupleId)
+        || d.added_by == me(coupleId);
+    }
+
+    match /couples/{coupleId}/wishlist_items/{itemId} {
+      allow read: if isMember(coupleId) && wishVisible(resource.data, coupleId);
+      allow create: if isMember(coupleId)
+        && wishOk(request.resource.data, coupleId, itemId)
+        && request.resource.data.added_by == me(coupleId);
+      allow update: if isMember(coupleId)
+        && wishVisible(resource.data, coupleId)
+        && wishOk(request.resource.data, coupleId, itemId)
+        && request.resource.data.added_by == resource.data.added_by;
+      allow delete: if false;
+    }
+  }
+}

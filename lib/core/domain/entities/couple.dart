@@ -31,7 +31,7 @@ class Couple implements SyncEntity {
   /// Cuscinetto di sicurezza (basis point) applicato alla capacità PAC.
   final int safetyBufferBp;
 
-  /// UUID dell'utente Supabase che ha creato lo spazio (null in locale).
+  /// UID dell'utente Firebase che ha creato lo spazio (null in locale).
   final String? createdBy;
   final DateTime createdAt;
   @override
@@ -122,7 +122,7 @@ class Partner implements SyncEntity {
   final String id;
   final String coupleId;
 
-  /// UUID dell'utente Supabase collegato (null in modalità locale/demo).
+  /// UID dell'utente Firebase collegato (null in modalità locale/demo).
   final String? userId;
   final String displayName;
   final String emoji;

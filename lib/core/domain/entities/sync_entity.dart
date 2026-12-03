@@ -1,4 +1,4 @@
-/// Contratto comune a tutte le entità sincronizzate con Supabase.
+/// Contratto comune a tutte le entità sincronizzate con Cloud Firestore.
 ///
 /// Ogni riga ha un UUID generato dal client (offline-first), un `updated_at`
 /// impostato dal server per il last-write-wins e un `deleted_at` per le
@@ -8,10 +8,10 @@ abstract interface class SyncEntity {
   DateTime get updatedAt;
   DateTime? get deletedAt;
 
-  /// Nome della tabella PostgreSQL.
+  /// Nome della tabella locale (e della collezione Firestore).
   String get tableName;
 
-  /// Serializzazione snake_case compatibile con PostgREST.
+  /// Serializzazione snake_case usata dal database e dai documenti Firestore.
   Map<String, dynamic> toJson();
 }
 
@@ -22,8 +22,8 @@ class _Unset {
   const _Unset();
 }
 
-/// Helper di parsing tolleranti (PostgREST restituisce `bigint` come numero,
-/// ma alcuni client/proxy li serializzano come stringa).
+/// Helper di parsing tolleranti (i numeri possono arrivare come int, double
+/// o stringa a seconda della sorgente: Firestore, import, backup).
 abstract final class Json {
   static int toInt(Object? raw, [int fallback = 0]) {
     if (raw is int) return raw;

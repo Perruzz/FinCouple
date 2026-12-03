@@ -8,17 +8,20 @@ part of 'sync_providers.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Utente Supabase corrente (null se non autenticato o cloud non configurato).
+/// Utente Firebase corrente (null se non autenticato o Firebase non
+/// configurato in questa build).
 
 @ProviderFor(cloudUser)
 final cloudUserProvider = CloudUserProvider._();
 
-/// Utente Supabase corrente (null se non autenticato o cloud non configurato).
+/// Utente Firebase corrente (null se non autenticato o Firebase non
+/// configurato in questa build).
 
 final class CloudUserProvider
     extends $FunctionalProvider<AsyncValue<User?>, User?, Stream<User?>>
     with $FutureModifier<User?>, $StreamProvider<User?> {
-  /// Utente Supabase corrente (null se non autenticato o cloud non configurato).
+  /// Utente Firebase corrente (null se non autenticato o Firebase non
+  /// configurato in questa build).
   CloudUserProvider._()
     : super(
         from: null,
@@ -44,7 +47,7 @@ final class CloudUserProvider
   }
 }
 
-String _$cloudUserHash() => r'ba9fdfd184ba03a82cf89f94df571d8f998a510d';
+String _$cloudUserHash() => r'4b38f0411df53d91d5d25bc2898a736cc3f21859';
 
 /// Avvia e gestisce il SyncEngine quando la sessione è in modalità cloud.
 
@@ -82,7 +85,7 @@ final class SyncControllerProvider
   }
 }
 
-String _$syncControllerHash() => r'661b66bc45919cd49d941ed62aa1fc8c535a5d2a';
+String _$syncControllerHash() => r'ac2961234267730dc08479d956e955cc020026de';
 
 /// Avvia e gestisce il SyncEngine quando la sessione è in modalità cloud.
 

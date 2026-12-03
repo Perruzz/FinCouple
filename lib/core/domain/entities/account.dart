@@ -41,7 +41,8 @@ class Account implements SyncEntity {
   final DateTime? archivedAt;
   final int sortOrder;
 
-  /// Saldo calcolato dal server (serve per i conti "Solo saldo" del partner).
+  /// Saldo attuale pubblicato dal telefono del proprietario (serve per i
+  /// conti "Solo saldo" del partner, di cui non si leggono i movimenti).
   final int? balanceCacheCents;
   final DateTime createdAt;
   @override

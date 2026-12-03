@@ -115,8 +115,8 @@ class SettingsScreen extends ConsumerWidget {
                         'Offline · ${sync.pending} modifiche in coda',
                       (DataMode.cloud, _) =>
                         sync.realtimeConnected
-                            ? 'Supabase · tempo reale attivo'
-                            : 'Supabase collegato',
+                            ? 'Firebase · tempo reale attivo'
+                            : 'Firebase collegato',
                       _ => 'Non attiva (${data.mode.label.toLowerCase()})',
                     },
                     route: '/settings/cloud',

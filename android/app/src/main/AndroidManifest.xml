@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Sincronizzazione Supabase (in release Flutter non aggiunge INTERNET da solo) -->
+    <!-- Sincronizzazione Firebase (in release Flutter non aggiunge INTERNET da solo) -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Scanner scontrini e QR code di coppia -->
     <uses-permission android:name="android.permission.CAMERA" />

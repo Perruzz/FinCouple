@@ -1,0 +1,13 @@
+{
+  "name": "fincouple-firebase-rules-tests",
+  "private": true,
+  "type": "module",
+  "description": "Test delle regole di sicurezza Firestore e Storage di FinCouple sugli emulatori Firebase",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 --test-reporter=spec rules.test.mjs"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.4.0"
+  }
+}

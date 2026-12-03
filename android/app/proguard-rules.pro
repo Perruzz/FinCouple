@@ -1,4 +1,8 @@
 # FinCouple — regole R8 per le build release.
+#
+# Firebase (Auth, Firestore, Storage) e i plugin FlutterFire includono le
+# proprie regole "consumer": la build release con Firebase + ML Kit è stata
+# verificata (compilazione R8 e avvio su emulatore) senza regole aggiuntive.
 
 # google_mlkit_text_recognition referenzia i riconoscitori opzionali per altri
 # alfabeti (cinese, devanagari, giapponese, coreano). FinCouple usa solo quello

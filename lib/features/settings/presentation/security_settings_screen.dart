@@ -133,7 +133,7 @@ class _SecuritySettingsScreenState
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'I dati sono salvati nel database locale del telefono. In modalità cloud la Row-Level Security di Supabase impedisce al partner di leggere i conti privati anche lato server.',
+                    'I dati sono salvati nel database locale del telefono. In modalità cloud le regole di sicurezza di Firestore impediscono al partner di leggere i conti privati e i movimenti dei conti "Solo saldo" anche lato server.',
                     style: context.text.bodySmall,
                   ),
                 ),

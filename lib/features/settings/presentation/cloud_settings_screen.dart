@@ -13,7 +13,7 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/sheets.dart';
 
-/// Stato della sincronizzazione Supabase e passaggio alla modalità cloud.
+/// Stato della sincronizzazione Firebase e passaggio alla modalità cloud.
 class CloudSettingsScreen extends ConsumerWidget {
   const CloudSettingsScreen({super.key});
 
@@ -100,7 +100,7 @@ class CloudSettingsScreen extends ConsumerWidget {
                         child: FilledButton.tonalIcon(
                           onPressed: () => ref
                               .read(syncControllerProvider.notifier)
-                              .syncNow(),
+                              .syncNow(full: true),
                           icon: const Icon(Icons.sync_rounded),
                           label: const Text('Sincronizza ora'),
                         ),
@@ -117,8 +117,8 @@ class CloudSettingsScreen extends ConsumerWidget {
                 children: [
                   ListTile(
                     leading: const Icon(Icons.dns_rounded),
-                    title: const Text('Progetto'),
-                    subtitle: Text(cloud.activeConfig?.url ?? '—'),
+                    title: const Text('Progetto Firebase'),
+                    subtitle: Text(cloud.projectId ?? '—'),
                   ),
                   ListTile(
                     leading: const Icon(Icons.qr_code_2_rounded),
@@ -136,7 +136,7 @@ class CloudSettingsScreen extends ConsumerWidget {
                       style: TextStyle(color: context.colors.error),
                     ),
                     subtitle: const Text(
-                      'I dati restano su Supabase; questo telefono viene svuotato',
+                      'I dati restano su Firebase; questo telefono viene svuotato',
                     ),
                     onTap: () async {
                       final ok = await confirmAction(
@@ -147,7 +147,9 @@ class CloudSettingsScreen extends ConsumerWidget {
                         destructive: true,
                       );
                       if (!ok) return;
-                      await cloud.signOut();
+                      await cloud.signOut(
+                        ref.read(sharedPreferencesProvider),
+                      );
                       await ref.read(financeRepositoryProvider).wipeAll();
                       ref.invalidate(cloudUserProvider);
                       await ref
@@ -169,7 +171,7 @@ class CloudSettingsScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Per sincronizzare due telefoni (Android + iPhone) in tempo reale servono un progetto Supabase gratuito e lo schema SQL del repository. '
+                    'Per sincronizzare due telefoni (Android + iPhone) in tempo reale serve il progetto Firebase configurato nell\'app, con accesso Email/Password, Firestore e le regole di sicurezza del repository. '
                     'Il passaggio al cloud crea un nuovo spazio di coppia: i dati ${session.mode == DataMode.demo ? 'demo' : 'locali'} di questo telefono verranno sostituiti.',
                     style: context.text.bodySmall,
                   ),
@@ -181,7 +183,7 @@ class CloudSettingsScreen extends ConsumerWidget {
                         final ok = await confirmAction(
                           context,
                           title: 'Passare al cloud?',
-                          message: 'Tornerai alla configurazione iniziale per collegare Supabase e il partner.',
+                          message: 'Tornerai alla configurazione iniziale per accedere a Firebase e collegare il partner.',
                           confirmLabel: 'Continua',
                         );
                         if (!ok) return;
@@ -200,7 +202,9 @@ class CloudSettingsScreen extends ConsumerWidget {
             const SizedBox(height: 14),
             MutedBox(
               child: Text(
-                'Le chiavi possono anche essere fornite in fase di build con --dart-define-from-file=.env (vedi README).',
+                cloud.isAvailable
+                    ? 'Firebase è configurato in questa build (progetto ${cloud.projectId}).'
+                    : 'Firebase non è configurato in questa build: servono android/app/google-services.json e ios/Runner/GoogleService-Info.plist del tuo progetto (vedi README).',
                 style: context.text.bodySmall,
               ),
             ),

@@ -18,15 +18,9 @@ Future<void> main() async {
 
   final prefs = await SharedPreferences.getInstance();
 
-  // Supabase è opzionale: senza chiavi l'app funziona in modalità Demo/Locale.
-  final config = SupabaseConfig.resolve(prefs);
-  if (config.isValid) {
-    try {
-      await CloudService.instance.initialize(config);
-    } catch (e) {
-      debugPrint('Supabase non inizializzato: $e');
-    }
-  }
+  // Firebase è opzionale: senza google-services.json / GoogleService-Info.plist
+  // l'app funziona comunque in modalità Demo e Locale.
+  await CloudService.instance.initialize(prefs);
 
   await NotificationService.instance.init();
 

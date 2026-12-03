@@ -52,7 +52,8 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
       _error = null;
     });
     try {
-      await ref.read(financeRepositoryProvider).wipeAll();
+      final repo = ref.read(financeRepositoryProvider);
+      await repo.wipeAll();
       final result = await CloudService.instance.createCouple(
         coupleName: _coupleName.text.trim(),
         displayName: draft.me.name.trim(),
@@ -60,6 +61,8 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
         coupleId: draft.coupleId,
         partnerId: draft.me.id,
       );
+      // Coppia e profilo esistono già su Firestore: subito disponibili al wizard.
+      await repo.storeRemoteProfiles(result.couple!, result.partners);
       draft.coupleName = _coupleName.text.trim();
       await ref
           .read(sessionControllerProvider.notifier)
@@ -92,7 +95,8 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
       _error = null;
     });
     try {
-      await ref.read(financeRepositoryProvider).wipeAll();
+      final repo = ref.read(financeRepositoryProvider);
+      await repo.wipeAll();
       final partnerId = Ids.newId();
       final result = await CloudService.instance.joinCouple(
         inviteCode: code,
@@ -100,6 +104,7 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
         emoji: draft.me.emoji,
         partnerId: partnerId,
       );
+      await repo.storeRemoteProfiles(result.couple!, result.partners);
       draft
         ..coupleId = result.coupleId
         ..me.id = result.partnerId;

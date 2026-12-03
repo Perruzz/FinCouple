@@ -201,7 +201,7 @@ Future<File?> resolveReceiptImage(Receipt receipt) async {
   final cached = File(p.join(dir.path, '${receipt.id}.jpg'));
   if (cached.existsSync()) return cached;
   final storagePath = receipt.storagePath;
-  if (storagePath == null || !CloudService.instance.isInitialized) return null;
+  if (storagePath == null || !CloudService.instance.isAvailable) return null;
   try {
     final bytes = await CloudService.instance.downloadReceipt(storagePath);
     await cached.writeAsBytes(bytes, flush: true);

@@ -374,7 +374,7 @@ final class AnalyticsMonthProvider
   }
 }
 
-String _$analyticsMonthHash() => r'acdb600d794b973782d3859b3c62c96788053cb1';
+String _$analyticsMonthHash() => r'752fa8a4c7b70512ca5362789a284495bbd62c43';
 
 /// Mese selezionato nella schermata Analisi.
 

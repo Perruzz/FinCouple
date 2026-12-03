@@ -77,7 +77,7 @@ class _ModeChoiceScreenState extends ConsumerState<ModeChoiceScreen> {
             _ModeCard(
               emoji: '☁️',
               title: 'Sincronizza con il partner',
-              body: 'Ognuno usa il proprio telefono (Android o iPhone): Supabase sincronizza tutto in tempo reale con la Row-Level Security.',
+              body: 'Ognuno usa il proprio telefono (Android o iPhone): Firebase sincronizza tutto in tempo reale, anche offline, e le regole di sicurezza proteggono i conti privati.',
               onTap: () {
                 ref.read(onboardingDraftHolderProvider.notifier).reset();
                 context.push('/onboarding/cloud');

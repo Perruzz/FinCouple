@@ -384,7 +384,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
-              'La foto verrà caricata nel bucket privato "receipts" di Supabase.',
+              'La foto compressa verrà caricata su Firebase Storage, nella cartella privata della coppia.',
               style: context.text.labelSmall,
               textAlign: TextAlign.center,
             ),

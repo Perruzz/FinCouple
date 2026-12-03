@@ -10,11 +10,11 @@ reale tra Android e iPhone.
 ![Flutter](https://img.shields.io/badge/Flutter-3.50-02569B?logo=flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Dart-3.14-0175C2?logo=dart&logoColor=white)
 ![Riverpod](https://img.shields.io/badge/Riverpod-3.5%20%2B%20codegen-5A67D8)
-![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%C2%B7%20RLS%20%C2%B7%20Realtime-3ECF8E?logo=supabase&logoColor=white)
+![Firebase](https://img.shields.io/badge/Firebase-Auth%20%C2%B7%20Firestore%20%C2%B7%20Storage-FFCA28?logo=firebase&logoColor=black)
 ![Drift](https://img.shields.io/badge/Drift-SQLite%20offline--first-4B8BBE)
 ![ML Kit](https://img.shields.io/badge/ML%20Kit-OCR%20on--device-FF6F00?logo=google&logoColor=white)
 ![Platforms](https://img.shields.io/badge/piattaforme-Android%20%7C%20iOS-lightgrey)
-![Tests](https://img.shields.io/badge/test-42%20passati-success)
+![Tests](https://img.shields.io/badge/test-55%20Flutter%20%2B%2025%20regole-success)
 
 </div>
 
@@ -29,7 +29,7 @@ reale tra Android e iPhone.
 5. [Architettura tecnica](#-architettura-tecnica)
 6. [Struttura del repository](#-struttura-del-repository)
 7. [Avvio rapido (modalità Demo)](#-avvio-rapido-modalità-demo)
-8. [Configurazione di Supabase](#-configurazione-di-supabase)
+8. [Configurazione di Firebase](#-configurazione-di-firebase)
 9. [Installazione sui due telefoni senza store](#-installazione-sui-due-telefoni-senza-store)
 10. [Qualità del codice e test](#-qualità-del-codice-e-test)
 11. [Scelte progettuali e limiti noti](#-scelte-progettuali-e-limiti-noti)
@@ -40,9 +40,10 @@ reale tra Android e iPhone.
 
 FinCouple è un'app **Flutter** (un'unica codebase per Android e iOS) pensata per
 l'uso privato di una coppia: ognuno installa l'app sul proprio telefono e i dati
-restano sincronizzati in tempo reale tramite **Supabase**. Non è destinata agli
-store pubblici: il repository mostra come si costruisce un'app fintech completa,
-con architettura pulita, motori di calcolo testati e sicurezza lato database.
+restano sincronizzati in tempo reale tramite **Firebase** (Authentication, Cloud
+Firestore e Cloud Storage). Non è destinata agli store pubblici: il repository
+mostra come si costruisce un'app fintech completa, con architettura pulita, motori
+di calcolo testati e privacy garantita lato server dalle regole di sicurezza.
 
 L'app funziona in tre modalità, scelte al primo avvio:
 
@@ -50,7 +51,7 @@ L'app funziona in tre modalità, scelte al primo avvio:
 |---|---|---|
 | 🧪 **Demo** | Esplorare subito l'app: una coppia di esempio con **12 mesi** di stipendi, spese, obiettivi, scontrini e spese "da definire" | SQLite locale (Drift) |
 | 📱 **Locale** | Usare l'app su un solo telefono, configurando entrambi i partner | SQLite locale (Drift) |
-| ☁️ **Cloud** | Due telefoni, due account, sincronizzazione in tempo reale | SQLite locale **+** Supabase (offline‑first) |
+| ☁️ **Cloud** | Due telefoni, due account, sincronizzazione in tempo reale | SQLite locale **+** Cloud Firestore (offline‑first) |
 
 Interfaccia, macroaree, messaggi e formati sono interamente in **italiano**, con
 importi in euro formattati come `€ 1.250,50`.
@@ -106,10 +107,11 @@ importi in euro formattati come `€ 1.250,50`.
 ## 🔐 L'architettura "Mio, Tuo, Nostro"
 
 Ogni conto ha un **proprietario** (o è cointestato) e un **livello di visibilità**
-deciso dal proprietario. La stessa regola è applicata due volte: dalla
-**Row‑Level Security di PostgreSQL** (il server non invia ciò che il partner non
-deve vedere) e dal livello di dominio dell'app (`FinanceData`), che fa da seconda
-linea di difesa e rende possibile la modalità locale/demo.
+deciso dal proprietario. La stessa regola è applicata due volte: dalle **regole di
+sicurezza di Cloud Firestore** ([`firestore.rules`](firestore.rules): il server non
+consegna ciò che il partner non deve vedere) e dal livello di dominio dell'app
+(`FinanceData`), che fa da seconda linea di difesa e rende possibile la modalità
+locale/demo.
 
 | Cosa vede il partner | 🔒 Privato | 👁️ Solo saldo | 🔍 Trasparente | 🏠 Cointestato |
 |---|:---:|:---:|:---:|:---:|
@@ -118,13 +120,36 @@ linea di difesa e rende possibile la modalità locale/demo.
 | Movimenti personali | ❌ | ❌ | ✅ | ✅ |
 | Spese **di coppia** pagate da quel conto | ✅ *(conto anonimo)* | ✅ | ✅ | ✅ |
 | Pareggi ("Salda il conto") | ✅ | ✅ | ✅ | ✅ |
+| Giroconti verso un conto che vede / versamenti su obiettivi visibili | ✅ | ✅ | ✅ | ✅ |
+
+### Modello dati su Firestore
+
+I **metadati del conto** sono separati dalla **sottocollezione dei movimenti**: le
+regole possono così consegnare al partner il saldo di un conto *Solo saldo* e,
+nello stesso tempo, bloccare la lettura dei singoli movimenti.
+
+```text
+users/{uid}                              coppia e profilo collegati all'account
+invites/{codice}                         codice invito (6 caratteri) → coppia
+couples/{coupleId}                       spazio di coppia + members {uid: partnerId}
+├── partners/{partnerId}                 i due profili
+├── accounts/{accountId}                 nome, proprietario, privacy, saldo attuale (balance_cache_cents)
+│   └── transactions/{txId}              movimenti del conto → leggibili solo se il conto è
+│                                        proprio, cointestato o "Trasparente"
+├── shared_transactions/{txId}           copie dei movimenti visibili a entrambi
+│                                        (spese di coppia, pareggi, giroconti, obiettivi)
+├── incomes · goals · recurring_rules · scheduled_expenses
+└── receipts · wishlist_items            (+ foto su Storage: couples/{id}/receipts/{id}/photo.jpg)
+```
 
 Altre regole:
 
-- Il saldo dei conti *Solo saldo* viene calcolato **dal server** (colonna `balance_cache_cents` mantenuta da trigger), così il partner vede il totale senza ricevere i movimenti.
-- Gli **obiettivi personali privati** e le **idee regalo** destinate al partner non gli arrivano proprio.
+- Il **saldo attuale** dei conti viene pubblicato dal telefono del **proprietario** (`balance_cache_cents`, calcolato con la stessa formula di `FinanceData`): il partner vede il totale di un conto *Solo saldo* senza ricevere i movimenti.
+- Le spese che devono restare visibili a entrambi (ledger "Chi deve cosa") vengono copiate in `shared_transactions`; se un movimento smette di esserlo, la copia viene **revocata** (documento senza dati) e il telefono del partner la elimina.
+- Se un movimento cambia conto, nel vecchio percorso resta una **lapide** senza dati: nessuna informazione resta leggibile dove non deve.
+- Gli **obiettivi personali privati** e le **idee regalo** destinate al partner non gli arrivano proprio; le **foto degli scontrini** seguono la visibilità del movimento collegato ([`storage.rules`](storage.rules)).
 - Gli **stipendi** sono condivisi, perché servono alla ripartizione proporzionale.
-- Se un conto diventa privato, la **riconciliazione** del motore di sync rimuove dal telefono del partner le copie locali non più visibili.
+- Se un conto diventa privato o *Solo saldo*, la **riconciliazione** del motore di sync rimuove dal telefono del partner le copie locali non più visibili.
 - In modalità Demo/Locale il pulsante **"vista di…"** in Home permette di guardare l'app con gli occhi dell'altro partner e verificare la matrice privacy.
 
 ---
@@ -166,8 +191,8 @@ basato sulle quote congelate di ogni spesa condivisa e sui pareggi.
 
 **Registrazione automatica idempotente**: stipendi e ricorrenze maturati vengono
 registrati con **UUID v5 deterministici** (`id = uuid5(regola + data)`): se entrambi
-i telefoni registrano lo stesso addebito mentre sono offline, l'upsert su Supabase
-converge su un'unica riga.
+i telefoni registrano lo stesso addebito mentre sono offline, la scrittura su
+Firestore converge su un unico documento.
 
 ---
 
@@ -194,7 +219,7 @@ flowchart TB
         Repo["FinanceRepository"]
         Drift[("Drift / SQLite<br/>fonte di verità della UI")]
         Outbox[("Outbox")]
-        Sync["SyncEngine<br/>push · pull · realtime · riconciliazione"]
+        Sync["SyncEngine<br/>push · listener in tempo reale · riconciliazione"]
     end
 
     subgraph Device["Servizi del dispositivo"]
@@ -204,11 +229,10 @@ flowchart TB
         Export["CSV · XLSX · PDF"]
     end
 
-    subgraph Cloud["Supabase"]
-        Auth["Auth"]
-        PG[("PostgreSQL<br/>RLS · trigger · RPC")]
-        RT["Realtime<br/>postgres_changes"]
-        Storage[("Storage<br/>bucket receipts")]
+    subgraph Cloud["Firebase"]
+        Auth["Authentication<br/>Email/Password"]
+        FS[("Cloud Firestore<br/>regole di sicurezza · persistenza offline")]
+        Storage[("Cloud Storage<br/>foto scontrini")]
     end
 
     Screens --> Session & FD & EngineProviders
@@ -218,12 +242,11 @@ flowchart TB
     Repo --> Drift
     Repo --> Outbox
     Outbox --> Sync
-    Sync -- "upsert ordinati per FK" --> PG
-    RT -- "modifiche del partner" --> Sync
+    Sync -- "set / batch (conti prima dei movimenti)" --> FS
+    FS -- "snapshot in tempo reale (cursore updated_at)" --> Sync
     Sync -- "applyRemote (LWW)" --> Drift
     Sync --> Storage
     Sync --> Auth
-    PG --> RT
     Screens --> MLKit & Bio & Export
     EngineProviders --> Notif
 ```
@@ -232,23 +255,25 @@ flowchart TB
 sequenceDiagram
     autonumber
     participant A as 📱 Telefono di A
-    participant S as ☁️ Supabase
+    participant S as ☁️ Firestore
     participant B as 📱 Telefono di B
-    A->>S: create_couple() (RPC)
+    A->>S: batch: coppia + profilo + invito + users/{uid}
     S-->>A: codice invito + QR
-    B->>S: join_couple(codice) (RPC)
-    S-->>A: Realtime: nuovo partner 🎉
-    A->>A: spesa di coppia salvata in SQLite + outbox
-    A->>S: upsert transactions (RLS)
-    S->>S: trigger: saldo cache del conto
-    S-->>B: Realtime: nuova spesa
+    B->>S: legge invites/{codice}, batch: si aggiunge a members (regole)
+    S-->>A: listener: nuovo partner 🎉
+    A->>A: spesa di coppia da conto privato → SQLite + outbox
+    A->>S: batch: accounts/{id}/transactions + shared_transactions
+    A->>S: saldo attuale del conto (balance_cache_cents)
+    S-->>B: listener: shared_transactions e conti visibili
     B->>B: applyRemote → UI aggiornata
 ```
 
 **Punti chiave**
 
-- **Offline‑first**: la UI legge solo dal database locale tramite stream Drift; in cloud ogni scrittura finisce anche nell'**outbox** e il `SyncEngine` la invia con upsert a blocchi nell'ordine richiesto dalle foreign key. Le righe con modifiche locali non ancora inviate non vengono sovrascritte dal pull o dal realtime.
-- **Conflitti**: last‑write‑wins con `updated_at` impostato **dal server** (un solo orologio di riferimento); cancellazioni *soft* con `deleted_at` per propagarle all'altro telefono.
+- **Offline‑first**: la UI legge solo dal database locale tramite stream Drift; in cloud ogni scrittura finisce anche nell'**outbox** e il `SyncEngine` la pubblica su Firestore senza bloccare l'app. La **persistenza offline nativa** di Firestore tiene in coda le scritture senza rete (anche dopo un riavvio) e le invia appena il telefono torna online.
+- **Tempo reale, a costo contenuto**: listener Firestore su ogni collezione; movimenti, profili ed entrate si leggono in modo **incrementale** con un cursore su `updated_at`, quindi un nuovo avvio scarica solo le modifiche. Le collezioni piccole (conti, obiettivi, ricorrenze…) usano query complete e vengono **riconciliate** con il database locale.
+- **Conflitti**: last‑write‑wins con `updated_at` impostato **dal server** (un solo orologio di riferimento); cancellazioni *soft* con `deleted_at` per propagarle all'altro telefono. Le righe con modifiche locali non ancora inviate non vengono sovrascritte.
+- **Integrità**: le regole verificano chi scrive (`updated_by`), cosa può modificare e la forma dei dati (importi interi, quote di coppia che sommano al totale, enum, date); un movimento arrivato da un altro percorso sostituisce la copia locale solo se l'autore poteva modificarla.
 - **Generazione del codice**: `riverpod_generator` per i provider e `drift_dev` per il database (le entità di dominio sono usate come *custom row class*, quindi il dominio non dipende da Drift).
 - **Material decoupled**: il progetto usa già `package:material_ui` introdotto con Flutter 3.47+.
 
@@ -259,15 +284,15 @@ sequenceDiagram
 ```text
 fincouple/
 ├── lib/
-│   ├── main.dart                     # bootstrap: locale it_IT, Supabase opzionale, notifiche
+│   ├── main.dart                     # bootstrap: locale it_IT, Firebase opzionale, notifiche
 │   ├── app.dart                      # MaterialApp.router, temi, blocco biometrico, manutenzione
 │   ├── core/
 │   │   ├── data/                     # Drift (tabelle, database) + FinanceRepository
 │   │   ├── domain/                   # entità, enum, macroaree, FinanceData (privacy), ripartizioni
 │   │   ├── providers/                # sessione, impostazioni, flussi di dati
 │   │   ├── router/                   # go_router + transizioni animate
-│   │   ├── services/                 # Supabase, biometria, notifiche, blocco app
-│   │   ├── sync/                     # SyncEngine (outbox, pull, realtime, riconciliazione)
+│   │   ├── services/                 # Firebase (Auth, pairing, Storage), biometria, notifiche
+│   │   ├── sync/                     # SyncEngine Firestore, percorsi/codec, visibilità "Mio, Tuo, Nostro"
 │   │   ├── theme/                    # Pastel Theme Engine (5 palette × light/dark)
 │   │   ├── utils/                    # euro, date, haptics
 │   │   └── widgets/                  # card, importi animati, grafici, tastierino, celebrazioni…
@@ -281,9 +306,13 @@ fincouple/
 │       ├── couple_sync/              # ledger, salda il conto, wishlist, lista spesa, invito
 │       ├── analytics/                # report ed export CSV/XLSX/PDF
 │       └── settings/                 # conti, stipendi, ricorrenze, tema, sicurezza, cloud, dati
-├── supabase/schema.sql               # tabelle, indici, trigger, RLS, RPC, storage, realtime
-├── test/                             # test dei motori, privacy, parser, demo e smoke test E2E
-├── .env.example
+├── android/app/google-services.json  # config Firebase Android (NON versionato, vedi sotto)
+├── ios/Runner/GoogleService-Info.plist  # config Firebase iOS (NON versionato, vedi sotto)
+├── firestore.rules                   # regole di sicurezza Firestore ("Mio, Tuo, Nostro")
+├── storage.rules                     # regole di sicurezza Storage (foto scontrini)
+├── firebase.json                     # regole + emulatori per i test (Firebase CLI)
+├── firebase/rules.test.mjs           # 25 test delle regole sugli emulatori
+├── test/                             # test dei motori, privacy, sync Firestore, parser, demo e smoke test E2E
 └── README.md
 ```
 
@@ -326,31 +355,43 @@ con un anno di movimenti, tre conti con privacy diverse, un conto cointestato,
 sei obiettivi (uno raggiunto, uno in ritardo, uno privato), scontrini con
 garanzia in scadenza e un viaggio estivo "da definire".
 
+> **La Demo non richiede Firebase.** I file di configurazione Firebase non sono
+> nel repository: su **Android** l'app compila comunque (solo Demo/Locale); su
+> **iOS** il progetto Xcode li referenzia, quindi serve un
+> `ios/Runner/GoogleService-Info.plist` (quello del tuo progetto, vedi sotto).
+
 ---
 
-## ☁️ Configurazione di Supabase
+## ☁️ Configurazione di Firebase
 
-1. **Crea il progetto** su [supabase.com](https://supabase.com) (il piano gratuito è più che sufficiente per una coppia).
-2. **Esegui lo schema**: *SQL Editor → New query*, incolla l'intero contenuto di [`supabase/schema.sql`](supabase/schema.sql) e premi **Run**. Lo script è idempotente e crea:
-   - 10 tabelle con vincoli, indici e `updated_at` gestito da trigger;
-   - il trigger che mantiene il **saldo cache** dei conti (per la visibilità *Solo saldo*);
-   - le **policy RLS** della matrice "Mio, Tuo, Nostro";
-   - le RPC `create_couple`, `join_couple` e `regenerate_invite_code`;
-   - il bucket privato **`receipts`** con le policy di Storage (una cartella per coppia);
-   - l'aggiunta delle tabelle alla pubblicazione **Realtime**.
-3. **Verifica Storage**: in *Storage* deve comparire il bucket `receipts` (privato). Se il tuo progetto non consente di crearlo via SQL, crealo a mano con nome `receipts`, *Public* disattivato, e riesegui solo la sezione 8 dello script.
-4. **Verifica Realtime**: in *Database → Publications → supabase_realtime* devono essere elencate le tabelle di FinCouple.
-5. **Autenticazione**: in *Authentication → Providers* lascia attivo *Email*. Per un uso privato puoi disattivare *Confirm email* (*Authentication → Sign In / Providers → Email*), così l'accesso è immediato.
-6. **Chiavi**: in *Project Settings → API* copia **Project URL** e la chiave **anon/publishable**:
-   ```bash
-   cp .env.example .env
-   # modifica .env con i tuoi valori
-   flutter run --dart-define-from-file=.env
-   ```
-   In alternativa puoi incollare URL e chiave direttamente nell'app, nella schermata *Sincronizza con il partner*.
-7. **Pairing**: sul primo telefono *Sincronizza con il partner → Registrati → Crea lo spazio* (compare codice + QR); sul secondo *Registrati → Unisciti → Scansiona QR*. Ognuno configura poi solo i propri stipendi e conti.
+FinCouple usa un progetto Firebase personale (sviluppato su `fincouple-bdb66`).
+Il pacchetto delle app registrate deve essere **`com.fincouple.app`** sia per
+Android (`applicationId`) sia per iOS (`PRODUCT_BUNDLE_IDENTIFIER`).
 
-> ⚠️ Non usare mai la `service_role` key nell'app: bypasserebbe la Row‑Level Security.
+1. **App e file di configurazione** — in *Firebase Console → Impostazioni progetto → Le tue app* registra l'app Android e l'app iOS con `com.fincouple.app`, poi copia:
+   - `google-services.json` in `android/app/google-services.json`;
+   - `GoogleService-Info.plist` in `ios/Runner/GoogleService-Info.plist` (è già referenziato nel progetto Xcode e incluso nel bundle).
+
+   Entrambi sono esclusi da Git (contengono le API key del progetto): ognuno usa i propri. Il plugin Gradle `com.google.gms.google-services` viene applicato solo se il file Android è presente.
+2. **Authentication** — *Build → Authentication → Sign-in method*: abilita **Email/Password** (nessuna impronta SHA‑1 necessaria). Ogni partner si registra dall'app con la propria email.
+3. **Cloud Firestore** — *Build → Firestore Database → Crea database* in **modalità produzione** (scegli una località europea, es. `eur3` o `europe-west8` Milano). Poi apri la scheda **Regole**, incolla l'intero contenuto di [`firestore.rules`](firestore.rules) e premi **Pubblica**. Non servono indici personalizzati.
+4. **Cloud Storage** (foto degli scontrini) — *Build → Storage → Inizia*; apri **Regole**, incolla [`storage.rules`](storage.rules) e **Pubblica**. Alla prima pubblicazione la console chiede di autorizzare Storage a leggere Firestore (le regole verificano che l'utente sia membro della coppia): conferma.
+   > Per i progetti nuovi Google richiede il piano **Blaze** per attivare Storage (con una quota gratuita ampiamente sufficiente per una coppia). Senza Storage l'app funziona lo stesso: i dati degli scontrini si sincronizzano e la foto resta sul telefono che l'ha scattata.
+5. **Pairing** — sul primo telefono *Sincronizza con il partner → Registrati → Crea lo spazio* (compaiono codice e QR); sul secondo *Registrati → Unisciti → Scansiona QR*. Ognuno configura poi solo i propri stipendi e conti. Su un telefono nuovo basta accedere: lo spazio di coppia viene ritrovato e riscaricato.
+
+**In alternativa alla console**, con la [Firebase CLI](https://firebase.google.com/docs/cli):
+
+```bash
+firebase deploy --only firestore:rules,storage --project <id-progetto>
+```
+
+**Test delle regole sugli emulatori locali** (Node.js 20+ e JDK 21; nessun dato
+inviato al progetto reale grazie al progetto `demo-`):
+
+```bash
+npm --prefix firebase install
+firebase emulators:exec --project demo-fincouple --only firestore,storage "npm --prefix firebase test"
+```
 
 ---
 
@@ -359,7 +400,7 @@ garanzia in scadenza e un viaggio estivo "da definire".
 ### 🤖 Android (APK)
 
 ```bash
-flutter build apk --release --dart-define-from-file=.env
+flutter build apk --release
 ```
 
 L'APK si trova in `build/app/outputs/flutter-apk/app-release.apk`. Per installarlo:
@@ -377,19 +418,21 @@ descrivila in `android/key.properties` (escluso da Git) e configura un
 
 ### 🍎 iOS
 
-Il Bundle ID predefinito è `com.fincouple.fincouple`: con un account gratuito
-cambialo in qualcosa di univoco (es. `com.<tuonome>.fincouple`) in Xcode.
+Il Bundle ID è `com.fincouple.app`, lo stesso registrato in Firebase. Se Xcode
+lo segnala come già in uso dal tuo Apple ID gratuito, scegline uno univoco (es.
+`com.<tuonome>.fincouple`), **registra in Firebase una nuova app iOS** con quel
+Bundle ID e sostituisci `ios/Runner/GoogleService-Info.plist`.
 
 **Opzione A · Xcode + Apple ID gratuito** (consigliata per iniziare)
 1. Collega l'iPhone al Mac, attiva *Impostazioni → Privacy e sicurezza → Modalità sviluppatore*.
-2. `open ios/Runner.xcworkspace` → target **Runner** → *Signing & Capabilities* → seleziona il tuo *Team* (Personal Team) e un Bundle ID univoco.
-3. Dalla cartella del progetto: `flutter run --release --dart-define-from-file=.env` (oppure *Product → Run* in Xcode dopo `flutter build ios --release`).
+2. `open ios/Runner.xcworkspace` → target **Runner** → *Signing & Capabilities* → seleziona il tuo *Team* (Personal Team).
+3. Dalla cartella del progetto: `flutter run --release` (oppure *Product → Run* in Xcode dopo `flutter build ios --release`).
 4. Sul telefono: *Impostazioni → Generali → VPN e gestione dispositivi* → autorizza il tuo profilo sviluppatore.
 5. Con un Apple ID gratuito il certificato **scade dopo 7 giorni**: basta ricollegare il telefono e ripetere il punto 3 (i dati restano).
 
 **Opzione B · AltStore / SideStore** (rinnovo automatico dei 7 giorni)
 ```bash
-flutter build ios --release --no-codesign --dart-define-from-file=.env
+flutter build ios --release --no-codesign
 mkdir -p Payload && cp -r build/ios/iphoneos/Runner.app Payload/
 zip -r FinCouple.ipa Payload && rm -rf Payload
 ```
@@ -398,7 +441,7 @@ tuo Apple ID e la rinnova in background ogni settimana.
 
 **Opzione C · TestFlight interno** (richiede Apple Developer Program, 99 €/anno)
 ```bash
-flutter build ipa --release --dart-define-from-file=.env
+flutter build ipa --release
 ```
 Carica `build/ios/ipa/*.ipa` con l'app *Transporter* (o da Xcode → *Organizer*),
 aggiungi il partner come tester interno in App Store Connect: niente scadenze
@@ -410,7 +453,7 @@ settimanali e aggiornamenti con un tocco.
 
 ```bash
 flutter analyze        # nessun problema con le regole di flutter_lints + regole aggiuntive
-flutter test           # 42 test
+flutter test           # 55 test (motori, privacy, sync Firestore, parser, demo, 3 flussi E2E)
 ```
 
 L'app è stata inoltre compilata ed eseguita su **emulatore Android 16 (API 36)**
@@ -419,8 +462,10 @@ Movimenti, Calendario con previsione, Obiettivi e Coppia.
 
 | Suite | Cosa verifica |
 |---|---|
-| `test/core/money_and_dates_test.dart` | formattazione e parsing degli euro, date con fine mese e ora legale, ripartizioni, mapping enum ⇄ PostgreSQL, round‑trip JSON |
-| `test/core/privacy_and_balances_test.dart` | matrice privacy, saldo server per i conti *Solo saldo*, idee regalo e obiettivi privati, saldi e salvadanai, stipendi versionati |
+| `test/core/money_and_dates_test.dart` | formattazione e parsing degli euro, date con fine mese e ora legale, ripartizioni, mapping enum ⇄ snake_case, round‑trip JSON |
+| `test/core/privacy_and_balances_test.dart` | matrice privacy, saldo pubblicato per i conti *Solo saldo*, idee regalo e obiettivi privati, saldi e salvadanai, stipendi versionati |
+| `test/core/firestore_sync_test.dart` | visibilità "Mio, Tuo, Nostro" delle copie condivise, codec Firestore e **due telefoni** su un Firestore simulato (`fake_cloud_firestore`): pubblicazione sotto il conto, `shared_transactions`, saldo attuale, lapidi e revoche, conto reso privato, idee regalo, conflitti con modifiche offline |
+| `firebase/rules.test.mjs` | **25 test delle regole** sugli emulatori Firebase: pairing con codice invito, conti *Privato / Solo saldo / Trasparente*, lettura dei movimenti, copie condivise, lapidi, vincoli sugli importi, obiettivi, ricorrenze, scontrini, idee regalo, foto su Storage |
 | `test/features/engines_test.dart` | reverse budgeting voce per voce, capacità PAC, ledger e pareggi, ricorrenze, liquidità reale, proiezioni, What‑If |
 | `test/features/receipt_parser_test.dart` | scontrini reali italiani: supermercato, ristorante, elettronica, carburante |
 | `test/features/demo_seed_test.dart` | coerenza dei 12 mesi demo e privacy tra i due punti di vista |
@@ -436,10 +481,11 @@ Movimenti, Calendario con previsione, Obiettivi e Coppia.
 - **Animazioni** realizzate con `flutter_animate` e animazioni esplicite (`CustomPainter`), senza file Lottie esterni: nessun asset da scaricare, 60/120 fps.
 - **Fuso orario** delle notifiche fissato su `Europe/Rome`, coerente con un'app pensata per una coppia in Italia.
 - **Avvisi di build noti** (non bloccanti oggi): il plugin `printing` non supporta ancora Swift Package Manager e passa da CocoaPods; `flutter_image_compress_common` applica ancora il Kotlin Gradle Plugin, che le future versioni di Flutter rifiuteranno. Conviene aggiornarli appena gli autori pubblicano versioni compatibili.
-- **Limiti noti**: il passaggio da modalità Locale a Cloud crea un nuovo spazio (i dati locali non vengono migrati); in cloud ognuno può modificare solo i propri conti, entrate e obiettivi personali; per i conti *Solo saldo* del partner lo storico del patrimonio è stimato con il saldo attuale.
+- **Niente Cloud Functions**: tutto funziona con il piano gratuito di Firestore; il saldo attuale dei conti *Solo saldo* è calcolato e pubblicato dal telefono del proprietario, quindi il partner lo vede aggiornato quando quel telefono si sincronizza.
+- **Limiti noti**: il passaggio da modalità Locale a Cloud crea un nuovo spazio (i dati locali non vengono migrati); in cloud ognuno può modificare solo i propri conti, entrate e obiettivi personali; per i conti *Solo saldo* del partner lo storico del patrimonio è stimato con il saldo attuale; il caricamento delle foto richiede Cloud Storage attivo (piano Blaze).
 
 ---
 
 <div align="center">
-Fatto con 💚 in Flutter · i dati restano vostri: on‑device, oppure nel vostro progetto Supabase.
+Fatto con 💚 in Flutter · i dati restano vostri: on‑device, oppure nel vostro progetto Firebase.
 </div>

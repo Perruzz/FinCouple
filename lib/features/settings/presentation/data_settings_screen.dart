@@ -91,7 +91,7 @@ class DataSettingsScreen extends ConsumerWidget {
                       ),
                       subtitle: Text(
                         data.mode == DataMode.cloud
-                            ? 'Svuota questo telefono (i dati su Supabase restano)'
+                            ? 'Svuota questo telefono (i dati su Firebase restano)'
                             : 'Torna alla configurazione iniziale',
                       ),
                       onTap: () async {

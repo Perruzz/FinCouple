@@ -210,7 +210,7 @@ class WishlistItems extends Table with SyncColumns {
   TextColumn get convertedTransactionId => text().nullable()();
 }
 
-/// Coda delle modifiche locali da inviare a Supabase (pattern "outbox").
+/// Coda delle modifiche locali da inviare a Firestore (pattern "outbox").
 @DataClassName('OutboxEntry')
 class OutboxEntries extends Table {
   IntColumn get id => integer().autoIncrement()();
@@ -218,6 +218,27 @@ class OutboxEntries extends Table {
   TextColumn get rowId => text()();
   DateTimeColumn get enqueuedAt => dateTime()();
   IntColumn get attempts => integer().withDefault(const Constant(0))();
+}
+
+/// Stato remoto (Firestore) delle righe la cui posizione o visibilità dipende
+/// da altri dati.
+///
+/// * Movimenti: [accountId] è il conto nel cui percorso vive il documento
+///   (`accounts/{accountId}/transactions`) e [partnerVisible] indica se esiste
+///   la copia in `shared_transactions`. Servono a lasciare una "lapide" nel
+///   vecchio percorso quando il movimento cambia conto o smette di essere
+///   visibile al partner.
+/// * Scontrini: [partnerVisible] è il valore pubblicato di `partner_visible`.
+@DataClassName('RemoteRef')
+class RemoteRefs extends Table {
+  TextColumn get entityTable => text()();
+  TextColumn get rowId => text()();
+  TextColumn get accountId => text().nullable()();
+  BoolColumn get partnerVisible =>
+      boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column<Object>> get primaryKey => {entityTable, rowId};
 }
 
 @DriftDatabase(
@@ -233,17 +254,22 @@ class OutboxEntries extends Table {
     Receipts,
     WishlistItems,
     OutboxEntries,
+    RemoteRefs,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
+  /// v2: tabella `remote_refs` per il sync con Firestore.
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      if (from < 2) await m.createTable(remoteRefs);
+    },
     beforeOpen: (details) async {
       await customStatement('PRAGMA journal_mode = WAL');
     },
