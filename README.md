@@ -398,6 +398,19 @@ avvisi) e pulsanti rispettano il rapporto **WCAG AA di 4,5:1**, come il testo
 sulle card a gradiente in Soft Dark; lo controlla
 `test/core/theme_contrast_test.dart`.
 
+### Icona dell'app
+Due **anelli intrecciati**, crema e oro, su fondo salvia *Matcha Sage*: *Mio* e
+*Tuo* passano uno sopra e uno sotto l'altro, come la gestione condivisa del
+*Nostro*. Niente testo, quindi resta leggibile anche a 29 px.
+
+- [`tool/generate_app_icon.py`](tool/generate_app_icon.py) (Python + Pillow, disegno a 4096 px ridotto con Lanczos) crea le PNG 1024×1024 in `assets/icon/`: l'icona **opaca** per iOS (senza canale alfa), sfondo e primo piano delle **Adaptive Icons** Android (simbolo dentro la safe zone di 66 dp su 108 dp) e la versione **monocromatica** per le icone a tema **Material You**.
+- [`flutter_launcher_icons`](https://pub.dev/packages/flutter_launcher_icons), configurato in `pubspec.yaml`, genera le `mipmap-*` e `mipmap-anydpi-v26/ic_launcher.xml` su Android e l'`AppIcon` di iOS: del logo Flutter non resta traccia.
+
+```bash
+python3 tool/generate_app_icon.py   # ridisegna le PNG in assets/icon/
+dart run flutter_launcher_icons     # aggiorna le icone Android e iOS
+```
+
 ### Icone vettoriali, zero emoji
 - Un unico set, **[Phosphor Icons](https://phosphoricons.com)** negli stili *Regular* (UI di servizio), *Fill* (stati attivi), *Bold* (glifi piccoli) e *Duotone* (soggetti: macroaree, conti, obiettivi, azioni rapide, stati vuoti).
 - Registro semantico unico in [`app_icons.dart`](lib/core/theme/app_icons.dart): nessuna icona Material e **nessuna emoji** nel codice dell'app, verificato da un test automatico (`\p{Extended_Pictographic}` su tutto `lib/`).
@@ -556,6 +569,8 @@ fincouple/
 │       ├── app_update/               # GitHub Releases: servizio, task workmanager, card, banner
 │       └── settings/                 # conti, stipendi, ricorrenze, tema, lingua, sicurezza, cloud, dati
 ├── assets/fonts/phosphor/            # font Phosphor Icons (MIT) Regular · Fill · Bold · Duotone
+├── assets/icon/                      # icona dell'app: iOS, Adaptive Icon Android, monocromatica
+├── tool/generate_app_icon.py         # disegna l'icona (Pillow)
 ├── android/app/google-services.json  # config Firebase Android (NON versionato)
 ├── ios/Runner/GoogleService-Info.plist  # config Firebase iOS (NON versionato)
 ├── firestore.rules · storage.rules   # regole di sicurezza ("Mio, Tuo, Nostro")
@@ -619,10 +634,11 @@ estivo "da definire".
 ## Configurazione di Firebase
 
 FinCouple usa un progetto Firebase personale (sviluppato su `fincouple-bdb66`).
-Il pacchetto delle app registrate deve essere **`com.fincouple.app`** sia per
-Android (`applicationId`) sia per iOS (`PRODUCT_BUNDLE_IDENTIFIER`).
+Le app registrate sono **`com.fincouple.app`** su Android (`applicationId`) e
+**`com.perruzz.fincouple`** su iOS (`PRODUCT_BUNDLE_IDENTIFIER`): sul portale
+Apple l'identificativo `com.fincouple.app` non è disponibile.
 
-1. **App e file di configurazione**: in *Firebase Console → Impostazioni progetto → Le tue app* registra l'app Android e l'app iOS con `com.fincouple.app`, poi copia `google-services.json` in `android/app/` e `GoogleService-Info.plist` in `ios/Runner/`. Entrambi sono esclusi da Git: ognuno usa i propri. Il plugin Gradle `com.google.gms.google-services` viene applicato solo se il file Android è presente.
+1. **App e file di configurazione**: in *Firebase Console → Impostazioni progetto → Le tue app* registra l'app Android con `com.fincouple.app` e l'app iOS con `com.perruzz.fincouple`, poi copia `google-services.json` in `android/app/` e `GoogleService-Info.plist` in `ios/Runner/`. Entrambi sono esclusi da Git: ognuno usa i propri. Il plugin Gradle `com.google.gms.google-services` viene applicato solo se il file Android è presente.
 2. **Authentication**: *Build → Authentication → Sign-in method* → abilita **Email/Password**. Ogni partner si registra dall'app con la propria email.
 3. **Cloud Firestore**: *Build → Firestore Database → Crea database* in **modalità produzione** (località europea, es. `eur3` o `europe-west8` Milano). Nella scheda **Regole** incolla l'intero [`firestore.rules`](firestore.rules) e premi **Pubblica**. Non servono indici personalizzati.
 4. **Cloud Storage** *(opzionale, foto degli scontrini)*: *Build → Storage → Inizia*; nelle **Regole** incolla [`storage.rules`](storage.rules) e **Pubblica**, autorizzando Storage a leggere Firestore quando richiesto.
@@ -670,8 +686,9 @@ descrivila in `android/key.properties` (escluso da Git) e configura un
 
 ### iPhone (Xcode e rinnovo della firma)
 
-Il Bundle ID è `com.fincouple.app`, lo stesso registrato in Firebase. Se Xcode
-lo segnala come già in uso dal tuo Apple ID gratuito, scegline uno univoco (es.
+Il Bundle ID iOS è `com.perruzz.fincouple`, lo stesso registrato in Firebase
+(`com.fincouple.app` non è disponibile sul portale Apple). Se compili con un
+altro Apple ID e Xcode lo segnala come già in uso, scegline uno univoco (es.
 `com.<tuonome>.fincouple`), **registra in Firebase una nuova app iOS** con quel
 Bundle ID e sostituisci `ios/Runner/GoogleService-Info.plist`.
 
