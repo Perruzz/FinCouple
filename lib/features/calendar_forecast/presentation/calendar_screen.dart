@@ -5,6 +5,7 @@ import 'package:table_calendar/table_calendar.dart';
 
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/haptics.dart';
@@ -48,7 +49,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           context,
           initialDate: _selected.isBefore(Dates.today()) ? null : _selected,
         ),
-        icon: const Icon(Icons.event_note_rounded),
+        icon: const Icon(AppIcons.eventPlan),
         label: const Text('Pianifica'),
       ),
       body: FinanceDataBuilder(
@@ -64,7 +65,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 actions: [
                   IconButton(
                     tooltip: 'Oggi',
-                    icon: const Icon(Icons.today_rounded),
+                    icon: const Icon(AppIcons.today),
                     onPressed: () => setState(() {
                       _focused = Dates.today();
                       _selected = Dates.today();
@@ -76,8 +77,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                         : 'Vista mensile',
                     icon: Icon(
                       _format == CalendarFormat.month
-                          ? Icons.view_week_rounded
-                          : Icons.calendar_view_month_rounded,
+                          ? AppIcons.viewWeek
+                          : AppIcons.viewMonth,
                     ),
                     onPressed: () => setState(() {
                       _format = _format == CalendarFormat.month
@@ -207,7 +208,7 @@ class _MonthHeader extends StatelessWidget {
       children: [
         IconButton(
           onPressed: onPrevious,
-          icon: const Icon(Icons.chevron_left_rounded),
+          icon: const Icon(AppIcons.chevronLeft),
         ),
         Expanded(
           child: Text(
@@ -216,10 +217,7 @@ class _MonthHeader extends StatelessWidget {
             textAlign: TextAlign.center,
           ),
         ),
-        IconButton(
-          onPressed: onNext,
-          icon: const Icon(Icons.chevron_right_rounded),
-        ),
+        IconButton(onPressed: onNext, icon: const Icon(AppIcons.chevronRight)),
       ],
     );
   }
@@ -437,7 +435,7 @@ class _DayView extends StatelessWidget {
         const SizedBox(height: 10),
         if (events.isEmpty && transactions.isEmpty)
           const EmptyState(
-            emoji: '🌤️',
+            icon: AppIcons.duoSun,
             title: 'Giornata tranquilla',
             message: 'Nessuna scadenza né movimento.',
             compact: true,
@@ -481,7 +479,7 @@ class _TimelineView extends ConsumerWidget {
         .toList();
     if (events.isEmpty) {
       return const EmptyState(
-        emoji: '🗓️',
+        icon: AppIcons.duoCalendar,
         title: 'Nessun evento nei prossimi 90 giorni',
         compact: true,
       );
@@ -611,8 +609,8 @@ class _ForecastView extends ConsumerWidget {
                     children: [
                       Icon(
                         lowest.prudential < 0
-                            ? Icons.warning_amber_rounded
-                            : Icons.south_rounded,
+                            ? AppIcons.warning
+                            : AppIcons.arrowDown,
                       ),
                       const SizedBox(width: 10),
                       Expanded(

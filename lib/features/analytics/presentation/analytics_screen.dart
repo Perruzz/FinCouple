@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/haptics.dart';
@@ -41,7 +42,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
           FinanceDataBuilder(
             builder: (context, data) => IconButton(
               tooltip: 'Esporta',
-              icon: const Icon(Icons.ios_share_rounded),
+              icon: const Icon(AppIcons.share),
               onPressed: () => showExportSheet(context, data, _scope),
             ),
           ),
@@ -70,7 +71,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                   IconButton.filledTonal(
                     onPressed: () =>
                         ref.read(analyticsMonthProvider.notifier).previous(),
-                    icon: const Icon(Icons.chevron_left_rounded),
+                    icon: const Icon(AppIcons.chevronLeft),
                   ),
                   Expanded(
                     child: Text(
@@ -84,7 +85,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                         ? null
                         : () =>
                               ref.read(analyticsMonthProvider.notifier).next(),
-                    icon: const Icon(Icons.chevron_right_rounded),
+                    icon: const Icon(AppIcons.chevronRight),
                   ),
                 ],
               ),
@@ -100,7 +101,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                 children: [
                   _Kpi(
                     label: 'Entrate',
-                    icon: Icons.south_west_rounded,
+                    icon: AppIcons.arrowDownLeft,
                     color: fin.positive,
                     child: MoneyText(
                       report.income,
@@ -110,7 +111,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                   ),
                   _Kpi(
                     label: 'Uscite',
-                    icon: Icons.north_east_rounded,
+                    icon: AppIcons.arrowUpRight,
                     color: fin.negative,
                     child: MoneyText(
                       report.expenses,
@@ -120,7 +121,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                   ),
                   _Kpi(
                     label: 'Risparmio',
-                    icon: Icons.savings_rounded,
+                    icon: AppIcons.duoSavings,
                     color: context.colors.primary,
                     child: MoneyText(
                       report.net,
@@ -131,7 +132,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                   ),
                   _Kpi(
                     label: 'Tasso di risparmio',
-                    icon: Icons.percent_rounded,
+                    icon: AppIcons.percent,
                     color: fin.info,
                     child: Text(
                       report.income == 0
@@ -218,49 +219,55 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                     const SizedBox(height: 12),
                     if (report.byMacroarea.isEmpty)
                       const EmptyState(
-                        emoji: '🍃',
+                        icon: AppIcons.duoLeaf,
                         title: 'Nessuna spesa in questo mese',
                         compact: true,
                       )
                     else ...[
                       SizedBox(
                         height: 220,
-                        child: PieChart(
-                          PieChartData(
-                            sectionsSpace: 3,
-                            centerSpaceRadius: 58,
-                            startDegreeOffset: -90,
-                            pieTouchData: PieTouchData(
-                              touchCallback: (event, response) {
-                                final index =
-                                    response
-                                        ?.touchedSection
-                                        ?.touchedSectionIndex ??
-                                    -1;
-                                if (event.isInterestedForInteractions &&
-                                    index != _touched) {
-                                  Haptics.selection();
-                                  setState(() => _touched = index);
-                                }
-                              },
-                            ),
-                            sections: [
-                              for (final (i, t) in report.byMacroarea.indexed)
-                                PieChartSectionData(
-                                  value: t.amountCents.toDouble(),
-                                  color: t.macroarea.colorFor(brightness),
-                                  radius: i == _touched ? 46 : 36,
-                                  title: t.shareOfExpenses >= 0.08
-                                      ? Money.percent(t.shareOfExpenses)
-                                      : '',
-                                  titleStyle: context.text.labelSmall?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    color: Colors.black87,
+                        child: ChartReveal(
+                          builder: (context, revealed) => PieChart(
+                            PieChartData(
+                              sectionsSpace: 3,
+                              centerSpaceRadius: 58,
+                              startDegreeOffset: revealed ? -90 : -200,
+                              pieTouchData: PieTouchData(
+                                touchCallback: (event, response) {
+                                  final index =
+                                      response
+                                          ?.touchedSection
+                                          ?.touchedSectionIndex ??
+                                      -1;
+                                  if (event.isInterestedForInteractions &&
+                                      index != _touched) {
+                                    Haptics.selection();
+                                    setState(() => _touched = index);
+                                  }
+                                },
+                              ),
+                              sections: [
+                                for (final (i, t) in report.byMacroarea.indexed)
+                                  PieChartSectionData(
+                                    value: t.amountCents.toDouble(),
+                                    color: t.macroarea.colorFor(brightness),
+                                    radius: revealed
+                                        ? (i == _touched ? 46 : 36)
+                                        : 4,
+                                    title: t.shareOfExpenses >= 0.08
+                                        ? Money.percent(t.shareOfExpenses)
+                                        : '',
+                                    titleStyle: context.text.labelSmall
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                          color: Colors.black87,
+                                        ),
                                   ),
-                                ),
-                            ],
+                              ],
+                            ),
+                            duration: const Duration(milliseconds: 600),
+                            curve: Curves.easeOutCubic,
                           ),
-                          duration: const Duration(milliseconds: 500),
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -335,7 +342,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
               const SizedBox(height: 18),
               FilledButton.tonalIcon(
                 onPressed: () => showExportSheet(context, data, _scope),
-                icon: const Icon(Icons.file_download_rounded),
+                icon: const Icon(AppIcons.download),
                 label: const Text('Esporta CSV, Excel o PDF'),
               ),
             ],
@@ -490,14 +497,18 @@ class _DeltaRow extends StatelessWidget {
           const SizedBox(width: 10),
           SizedBox(
             width: 78,
-            child: Text(
-              pct == null
-                  ? 'nuova'
-                  : '${up ? '▲' : '▼'} ${Money.percent(pct.abs())}',
-              textAlign: TextAlign.end,
-              style: context.text.labelMedium?.copyWith(
-                color: delta.delta == 0 ? null : color,
-              ),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: pct == null
+                  ? Text('nuova', style: context.text.labelMedium)
+                  : TrendText(
+                      up: up,
+                      text: Money.percent(pct.abs()),
+                      color: delta.delta == 0
+                          ? context.colors.onSurface
+                          : color,
+                      style: context.text.labelMedium,
+                    ),
             ),
           ),
         ],
@@ -584,7 +595,10 @@ class _ExportSheetState extends State<_ExportSheet> {
                   ChoiceChip(
                     label: Text(p.label),
                     selected: _period == p,
-                    onSelected: (_) => setState(() => _period = p),
+                    onSelected: (_) {
+                      Haptics.selection();
+                      setState(() => _period = p);
+                    },
                   ),
               ],
             ),
@@ -595,7 +609,7 @@ class _ExportSheetState extends State<_ExportSheet> {
                 onTap: _busy == null ? _print : null,
                 child: Row(
                   children: [
-                    Icon(Icons.print_rounded, color: context.colors.primary),
+                    Icon(AppIcons.print, color: context.colors.primary),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
@@ -612,7 +626,7 @@ class _ExportSheetState extends State<_ExportSheet> {
                         ],
                       ),
                     ),
-                    const Icon(Icons.chevron_right_rounded),
+                    const Icon(AppIcons.chevronRight),
                   ],
                 ),
               ),
@@ -620,17 +634,17 @@ class _ExportSheetState extends State<_ExportSheet> {
             for (final (format, icon, description) in [
               (
                 ExportFormat.csv,
-                Icons.table_rows_rounded,
+                AppIcons.exportCsv,
                 'Separatore ";" compatibile con Excel e Numbers',
               ),
               (
                 ExportFormat.xlsx,
-                Icons.grid_on_rounded,
+                AppIcons.exportExcel,
                 'Fogli: Movimenti, Mensile, Macroaree, Obiettivi, Conti',
               ),
               (
                 ExportFormat.pdf,
-                Icons.picture_as_pdf_rounded,
+                AppIcons.exportPdf,
                 'Report impaginato con KPI, macroaree e movimenti',
               ),
             ])
@@ -657,7 +671,7 @@ class _ExportSheetState extends State<_ExportSheet> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       else
-                        const Icon(Icons.ios_share_rounded),
+                        const Icon(AppIcons.share),
                     ],
                   ),
                 ),

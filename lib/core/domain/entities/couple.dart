@@ -1,5 +1,6 @@
 import '../../utils/dates.dart';
 import '../enums.dart';
+import '../icon_keys.dart';
 import 'sync_entity.dart';
 
 /// Spazio di coppia con le regole di ripartizione predefinite.
@@ -110,7 +111,7 @@ class Partner implements SyncEntity {
     required this.coupleId,
     this.userId,
     required this.displayName,
-    required this.emoji,
+    required this.iconKey,
     required this.colorIndex,
     required this.role,
     required this.createdAt,
@@ -125,7 +126,10 @@ class Partner implements SyncEntity {
   /// UID dell'utente Firebase collegato (null in modalità locale/demo).
   final String? userId;
   final String displayName;
-  final String emoji;
+
+  /// Avatar vettoriale scelto dal partner (chiave di `IconKeys`). Su database
+  /// e Firestore resta nel campo storico `emoji`.
+  final String iconKey;
   final int colorIndex;
   final PartnerRole role;
   final DateTime createdAt;
@@ -144,7 +148,7 @@ class Partner implements SyncEntity {
 
   Partner copyWith({
     String? displayName,
-    String? emoji,
+    String? iconKey,
     int? colorIndex,
     Object? userId = unset,
     DateTime? updatedAt,
@@ -155,7 +159,7 @@ class Partner implements SyncEntity {
       coupleId: coupleId,
       userId: identical(userId, unset) ? this.userId : userId as String?,
       displayName: displayName ?? this.displayName,
-      emoji: emoji ?? this.emoji,
+      iconKey: iconKey ?? this.iconKey,
       colorIndex: colorIndex ?? this.colorIndex,
       role: role,
       createdAt: createdAt,
@@ -172,7 +176,7 @@ class Partner implements SyncEntity {
     'couple_id': coupleId,
     'user_id': userId,
     'display_name': displayName,
-    'emoji': emoji,
+    'emoji': iconKey,
     'color_index': colorIndex,
     'role': enumToDb(role),
     'created_at': createdAt.toUtc().toIso8601String(),
@@ -185,7 +189,7 @@ class Partner implements SyncEntity {
     coupleId: json['couple_id'] as String,
     userId: json['user_id'] as String?,
     displayName: json['display_name'] as String? ?? 'Partner',
-    emoji: json['emoji'] as String? ?? '🙂',
+    iconKey: json['emoji'] as String? ?? IconKeys.smiley,
     colorIndex: Json.toInt(json['color_index']),
     role: enumFromDb(PartnerRole.values, json['role'] as String? ?? 'a'),
     createdAt: Dates.parseTimestamp(json['created_at']) ?? DateTime.now(),

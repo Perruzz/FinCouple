@@ -37,7 +37,8 @@ class Partners extends Table with SyncColumns {
   TextColumn get coupleId => text()();
   TextColumn get userId => text().nullable()();
   TextColumn get displayName => text()();
-  TextColumn get emoji => text()();
+  // Colonna storica `emoji`: contiene la chiave dell'avatar vettoriale.
+  TextColumn get iconKey => text().named('emoji')();
   IntColumn get colorIndex => integer()();
   TextColumn get role => textEnum<PartnerRole>()();
 }
@@ -86,7 +87,8 @@ class Goals extends Table with SyncColumns {
   TextColumn get coupleId => text()();
   TextColumn get ownerId => text().nullable()();
   TextColumn get name => text()();
-  TextColumn get emoji => text()();
+  // Colonna storica `emoji`: contiene la chiave dell'icona dell'obiettivo.
+  TextColumn get iconKey => text().named('emoji')();
   IntColumn get colorIndex => integer()();
   TextColumn get kind => textEnum<GoalKind>()();
   IntColumn get targetCents => integer()();

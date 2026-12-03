@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/domain/finance_data.dart';
 import '../../../../core/domain/macroarea.dart';
+import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/dates.dart';
 import '../../../../core/utils/money.dart';
@@ -13,20 +14,17 @@ import '../../domain/forecast_engine.dart';
 (Color, IconData) eventStyle(BuildContext context, CalendarEventType type) {
   final fin = context.fin;
   return switch (type) {
-    CalendarEventType.salary => (fin.positive, Icons.payments_rounded),
-    CalendarEventType.extraSalary => (
-      fin.positive,
-      Icons.card_giftcard_rounded,
-    ),
+    CalendarEventType.salary => (fin.positive, AppIcons.duoCash),
+    CalendarEventType.extraSalary => (fin.positive, AppIcons.duoGift),
     CalendarEventType.recurring => (
       Macroarea.abbonamenti.colorFor(Theme.of(context).brightness),
-      Icons.autorenew_rounded,
+      AppIcons.duoRecurring,
     ),
-    CalendarEventType.transfer => (fin.info, Icons.swap_horiz_rounded),
-    CalendarEventType.scheduled => (fin.warning, Icons.event_rounded),
-    CalendarEventType.uncertain => (fin.warning, Icons.help_outline_rounded),
-    CalendarEventType.goalDeadline => (fin.joint, Icons.flag_rounded),
-    CalendarEventType.warranty => (fin.partnerB, Icons.verified_user_rounded),
+    CalendarEventType.transfer => (fin.info, AppIcons.swap),
+    CalendarEventType.scheduled => (fin.warning, AppIcons.duoCalendar),
+    CalendarEventType.uncertain => (fin.warning, AppIcons.help),
+    CalendarEventType.goalDeadline => (fin.joint, AppIcons.flag),
+    CalendarEventType.warranty => (fin.partnerB, AppIcons.duoWarranty),
   };
 }
 
@@ -142,7 +140,7 @@ class EventTile extends StatelessWidget {
                   StatusPill(
                     'Registrato',
                     color: context.fin.positive,
-                    icon: Icons.check_rounded,
+                    icon: AppIcons.check,
                   ),
                 if (event.isUncertain) StatusPill('Da definire', color: color),
               ],

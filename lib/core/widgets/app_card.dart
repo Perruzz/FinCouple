@@ -1,8 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
+import '../utils/haptics.dart';
+import 'bouncy_tap.dart';
 
 /// Card morbida con angoli arrotondati e ombra leggera.
+///
+/// Se è toccabile ([onTap] / [onLongPress]) risponde con la micro-interazione
+/// elastica di [BouncyTap] e con un leggero feedback aptico.
 class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
@@ -15,6 +20,8 @@ class AppCard extends StatelessWidget {
     this.radius,
     this.border,
     this.margin,
+    this.haptic = true,
+    this.pressedScale = 0.975,
   });
 
   final Widget child;
@@ -27,10 +34,17 @@ class AppCard extends StatelessWidget {
   final BoxBorder? border;
   final EdgeInsetsGeometry? margin;
 
+  /// Feedback aptico leggero al tocco.
+  final bool haptic;
+
+  /// Scala raggiunta durante la pressione.
+  final double pressedScale;
+
   @override
   Widget build(BuildContext context) {
     final r = BorderRadius.circular(radius ?? AppTheme.radius);
-    return Container(
+    final interactive = onTap != null || onLongPress != null;
+    final card = Container(
       margin: margin,
       decoration: BoxDecoration(
         color: gradient == null ? (color ?? context.colors.surface) : null,
@@ -50,13 +64,25 @@ class AppCard extends StatelessWidget {
         borderRadius: r,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: onTap,
-          onLongPress: onLongPress,
+          onTap: onTap == null
+              ? null
+              : () {
+                  if (haptic) Haptics.light();
+                  onTap!();
+                },
+          onLongPress: onLongPress == null
+              ? null
+              : () {
+                  if (haptic) Haptics.medium();
+                  onLongPress!();
+                },
           borderRadius: r,
           child: Padding(padding: padding, child: child),
         ),
       ),
     );
+    if (!interactive) return card;
+    return BouncyTap(pressedScale: pressedScale, child: card);
   }
 }
 

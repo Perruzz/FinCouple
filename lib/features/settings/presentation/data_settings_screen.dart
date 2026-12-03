@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/domain/enums.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/services/notification_service.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
@@ -29,10 +30,7 @@ class DataSettingsScreen extends ConsumerWidget {
                 onTap: () => showExportSheet(context, data, BudgetScope.couple),
                 child: Row(
                   children: [
-                    Icon(
-                      Icons.ios_share_rounded,
-                      color: context.colors.primary,
-                    ),
+                    Icon(AppIcons.share, color: context.colors.primary),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
@@ -49,7 +47,7 @@ class DataSettingsScreen extends ConsumerWidget {
                         ],
                       ),
                     ),
-                    const Icon(Icons.chevron_right_rounded),
+                    const Icon(AppIcons.chevronRight),
                   ],
                 ),
               ),
@@ -60,7 +58,7 @@ class DataSettingsScreen extends ConsumerWidget {
                   children: [
                     if (isDemo)
                       ListTile(
-                        leading: const Icon(Icons.refresh_rounded),
+                        leading: const Icon(AppIcons.refresh),
                         title: const Text('Rigenera i dati demo'),
                         subtitle: const Text(
                           'Ricrea 12 mesi di dati di esempio aggiornati a oggi',
@@ -80,7 +78,7 @@ class DataSettingsScreen extends ConsumerWidget {
                       ),
                     ListTile(
                       leading: Icon(
-                        Icons.restart_alt_rounded,
+                        AppIcons.restart,
                         color: context.colors.error,
                       ),
                       title: Text(

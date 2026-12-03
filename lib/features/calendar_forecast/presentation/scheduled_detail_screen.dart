@@ -6,6 +6,7 @@ import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/money.dart';
@@ -34,7 +35,7 @@ class ScheduledDetailScreen extends ConsumerWidget {
               .firstOrNull;
           if (s == null) {
             return const EmptyState(
-              emoji: '📭',
+              icon: AppIcons.duoArchive,
               title: 'Spesa non disponibile',
             );
           }
@@ -69,7 +70,7 @@ class _Body extends ConsumerWidget {
               MacroareaIcon(
                 macroarea: s.macroarea,
                 size: 58,
-                icon: s.isUncertain ? Icons.help_outline_rounded : null,
+                icon: s.isUncertain ? AppIcons.help : null,
               ),
               const SizedBox(height: 10),
               Text(
@@ -111,7 +112,7 @@ class _Body extends ConsumerWidget {
             children: [
               InfoRow(
                 label: 'Tipo',
-                icon: Icons.tune_rounded,
+                icon: AppIcons.filters,
                 value: Text(
                   s.isUncertain ? 'Importo da definire' : 'Importo certo',
                 ),
@@ -119,12 +120,12 @@ class _Body extends ConsumerWidget {
               if (s.isUncertain)
                 InfoRow(
                   label: 'Stima prudenziale',
-                  icon: Icons.shield_rounded,
+                  icon: AppIcons.shield,
                   value: Text(Money.format(s.prudentialCents)),
                 ),
               InfoRow(
                 label: 'Conto',
-                icon: Icons.account_balance_wallet_rounded,
+                icon: AppIcons.duoWallet,
                 value: Text(
                   s.accountId == null
                       ? 'Da decidere'
@@ -133,7 +134,7 @@ class _Body extends ConsumerWidget {
               ),
               InfoRow(
                 label: 'A carico di',
-                icon: Icons.people_alt_rounded,
+                icon: AppIcons.users,
                 value: Text(
                   s.isShared
                       ? 'Coppia · ${data.splitModeLabel(s.splitMode ?? data.couple.splitMode)}'
@@ -142,13 +143,13 @@ class _Body extends ConsumerWidget {
               ),
               InfoRow(
                 label: 'Promemoria',
-                icon: Icons.notifications_active_rounded,
+                icon: AppIcons.bell,
                 value: Text('${s.reminderDaysBefore} giorni prima'),
               ),
               if (s.note != null)
                 InfoRow(
                   label: 'Note',
-                  icon: Icons.notes_rounded,
+                  icon: AppIcons.notes,
                   value: Text(s.note!),
                 ),
             ],
@@ -179,13 +180,13 @@ class _Body extends ConsumerWidget {
                   context,
                   title: 'Spesa registrata',
                   message: diff <= 0
-                      ? 'Hai speso ${Money.formatRounded(-diff)} in meno della stima prudenziale. 👏'
+                      ? 'Hai speso ${Money.formatRounded(-diff)} in meno della stima prudenziale.'
                       : 'Hai superato la stima di ${Money.formatRounded(diff)}: il budget è già aggiornato.',
-                  emoji: diff <= 0 ? '🎯' : '🧾',
+                  icon: diff <= 0 ? AppIcons.duoTarget : AppIcons.duoReceipt,
                 );
               }
             },
-            icon: const Icon(Icons.check_circle_rounded),
+            icon: const Icon(AppIcons.checkCircle),
             label: Text(
               s.isUncertain
                   ? 'Converti la stima nella spesa reale'
@@ -199,7 +200,7 @@ class _Body extends ConsumerWidget {
                 child: OutlinedButton.icon(
                   onPressed: () =>
                       showScheduledExpenseSheet(context, expense: s),
-                  icon: const Icon(Icons.edit_rounded),
+                  icon: const Icon(AppIcons.edit),
                   label: const Text('Modifica'),
                 ),
               ),
@@ -218,7 +219,7 @@ class _Body extends ConsumerWidget {
                     );
                     if (context.mounted) context.pop();
                   },
-                  icon: const Icon(Icons.event_busy_rounded),
+                  icon: const Icon(AppIcons.eventCancelled),
                   label: const Text('Annulla'),
                 ),
               ),
@@ -229,14 +230,14 @@ class _Body extends ConsumerWidget {
             onTap: () => context.push('/transactions/${converted.id}'),
             child: Row(
               children: [
-                const Icon(Icons.receipt_long_rounded),
+                const Icon(AppIcons.duoReceipt),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     'Registrata il ${Dates.dayYear(converted.occurredOn)} per ${Money.format(converted.amountCents)}',
                   ),
                 ),
-                const Icon(Icons.chevron_right_rounded),
+                const Icon(AppIcons.chevronRight),
               ],
             ),
           ),
@@ -255,7 +256,7 @@ class _Body extends ConsumerWidget {
             await repo.deleteScheduled(s);
             if (context.mounted) context.pop();
           },
-          icon: const Icon(Icons.delete_outline_rounded),
+          icon: const Icon(AppIcons.delete),
           label: const Text('Elimina'),
         ),
       ],

@@ -8,6 +8,7 @@ import '../../../core/domain/finance_data.dart';
 import '../../../core/domain/ids.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/providers/data_providers.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/haptics.dart';
@@ -33,7 +34,8 @@ class IncomesSettingsScreen extends ConsumerWidget {
             children: [
               for (final p in data.partners) ...[
                 SectionHeader(
-                  '${p.emoji} ${p.displayName}',
+                  p.displayName,
+                  leading: PartnerAvatar(partner: p, size: 30, ring: false),
                   action: _canEdit(data, p.id) ? 'Aggiungi' : null,
                   onAction: () => showIncomeForm(context, partnerId: p.id),
                 ),
@@ -115,8 +117,8 @@ class _SeriesCard extends ConsumerWidget {
             children: [
               Icon(
                 current.kind == IncomeKind.salary
-                    ? Icons.work_rounded
-                    : Icons.auto_graph_rounded,
+                    ? AppIcons.work
+                    : AppIcons.chartUp,
                 color: context.colors.primary,
               ),
               const SizedBox(width: 10),
@@ -307,19 +309,19 @@ class _IncomeFormState extends ConsumerState<_IncomeForm> {
                     onChanged: (d) => setState(() => _payDay = d),
                   ),
                   if (_kind == IncomeKind.salary) ...[
-                    SwitchListTile.adaptive(
+                    AppSwitchTile(
                       contentPadding: EdgeInsets.zero,
                       title: const Text('13ª mensilità'),
                       value: _thirteenth,
                       onChanged: (v) => setState(() => _thirteenth = v),
                     ),
-                    SwitchListTile.adaptive(
+                    AppSwitchTile(
                       contentPadding: EdgeInsets.zero,
                       title: const Text('14ª mensilità'),
                       value: _fourteenth,
                       onChanged: (v) => setState(() => _fourteenth = v),
                     ),
-                    SwitchListTile.adaptive(
+                    AppSwitchTile(
                       contentPadding: EdgeInsets.zero,
                       title: const Text('Spalma le mensilità extra nel budget'),
                       subtitle: const Text(
@@ -329,7 +331,7 @@ class _IncomeFormState extends ConsumerState<_IncomeForm> {
                       onChanged: (v) => setState(() => _amortize = v),
                     ),
                   ],
-                  SwitchListTile.adaptive(
+                  AppSwitchTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Registra automaticamente l\'accredito'),
                     value: _autoPost,
@@ -366,7 +368,7 @@ class _IncomeFormState extends ConsumerState<_IncomeForm> {
                           ),
                           const SizedBox(height: 8),
                           ActionChip(
-                            avatar: const Icon(Icons.event_rounded, size: 18),
+                            avatar: const Icon(AppIcons.duoCalendar, size: 18),
                             label: Text(Dates.month(_effective)),
                             onPressed: () async {
                               final picked = await pickMonth(
@@ -407,7 +409,7 @@ class _IncomeFormState extends ConsumerState<_IncomeForm> {
                         }
                         if (context.mounted) Navigator.of(context).pop();
                       },
-                      icon: const Icon(Icons.stop_circle_outlined),
+                      icon: const Icon(AppIcons.stopCircle),
                       label: const Text('Interrompi entrata (cambio lavoro)'),
                     ),
                   ],

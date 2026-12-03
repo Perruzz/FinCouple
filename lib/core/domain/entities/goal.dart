@@ -1,5 +1,6 @@
 import '../../utils/dates.dart';
 import '../enums.dart';
+import '../icon_keys.dart';
 import 'sync_entity.dart';
 
 /// Obiettivo di risparmio (salvadanaio) individuale o di coppia.
@@ -12,7 +13,7 @@ class Goal implements SyncEntity {
     required this.coupleId,
     this.ownerId,
     required this.name,
-    required this.emoji,
+    required this.iconKey,
     required this.colorIndex,
     required this.kind,
     required this.targetCents,
@@ -34,7 +35,10 @@ class Goal implements SyncEntity {
   /// `null` = obiettivo di coppia.
   final String? ownerId;
   final String name;
-  final String emoji;
+
+  /// Icona vettoriale dell'obiettivo (chiave di `IconKeys`). Su database e
+  /// Firestore resta nel campo storico `emoji`.
+  final String iconKey;
   final int colorIndex;
   final GoalKind kind;
   final int targetCents;
@@ -64,7 +68,7 @@ class Goal implements SyncEntity {
 
   Goal copyWith({
     String? name,
-    String? emoji,
+    String? iconKey,
     int? colorIndex,
     GoalKind? kind,
     int? targetCents,
@@ -82,7 +86,7 @@ class Goal implements SyncEntity {
       coupleId: coupleId,
       ownerId: ownerId,
       name: name ?? this.name,
-      emoji: emoji ?? this.emoji,
+      iconKey: iconKey ?? this.iconKey,
       colorIndex: colorIndex ?? this.colorIndex,
       kind: kind ?? this.kind,
       targetCents: targetCents ?? this.targetCents,
@@ -110,7 +114,7 @@ class Goal implements SyncEntity {
     'couple_id': coupleId,
     'owner_id': ownerId,
     'name': name,
-    'emoji': emoji,
+    'emoji': iconKey,
     'color_index': colorIndex,
     'kind': enumToDb(kind),
     'target_cents': targetCents,
@@ -130,7 +134,7 @@ class Goal implements SyncEntity {
     coupleId: json['couple_id'] as String,
     ownerId: json['owner_id'] as String?,
     name: json['name'] as String? ?? 'Obiettivo',
-    emoji: json['emoji'] as String? ?? '🎯',
+    iconKey: json['emoji'] as String? ?? IconKeys.target,
     colorIndex: Json.toInt(json['color_index']),
     kind: enumFromDb(
       GoalKind.values,

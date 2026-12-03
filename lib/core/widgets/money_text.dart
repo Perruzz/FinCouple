@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../providers/core_providers.dart';
+import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
 import '../utils/haptics.dart';
 import '../utils/money.dart';
@@ -123,7 +124,7 @@ class PrivacyEyeButton extends ConsumerWidget {
         transitionBuilder: (child, anim) =>
             ScaleTransition(scale: anim, child: child),
         child: Icon(
-          hidden ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+          hidden ? AppIcons.eyeSlash : AppIcons.eye,
           key: ValueKey(hidden),
         ),
       ),

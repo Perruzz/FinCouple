@@ -195,7 +195,7 @@ class BudgetEngine {
       if (share == 0) continue;
       goalLines.add(
         BudgetLine(
-          '${goal.emoji} ${goal.name}',
+          goal.name,
           share,
           detail: 'Entro ${Dates.monthShort(goal.targetDate)}',
           refId: goal.id,

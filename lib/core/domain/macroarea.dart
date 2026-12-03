@@ -1,12 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_icons.dart';
+
 /// Sistema di macroaree strutturato con sottocategorie.
 ///
 /// Il valore salvato su database è [name] (es. `alimentari`).
 enum Macroarea {
   casa(
     'Casa & Utenze',
-    Icons.home_rounded,
+    AppIcons.duoHouse,
     Color(0xFF8FB8A8),
     Color(0xFFA9D4C3),
     [
@@ -23,7 +25,7 @@ enum Macroarea {
   ),
   alimentari(
     'Alimentari & Supermercato',
-    Icons.shopping_cart_rounded,
+    AppIcons.duoCart,
     Color(0xFF9CC58A),
     Color(0xFFB8DDA8),
     [
@@ -37,7 +39,7 @@ enum Macroarea {
   ),
   ristoranti(
     'Ristoranti & Svago',
-    Icons.restaurant_rounded,
+    AppIcons.duoRestaurant,
     Color(0xFFE8A27C),
     Color(0xFFF5BE9F),
     [
@@ -52,7 +54,7 @@ enum Macroarea {
   ),
   trasporti(
     'Trasporti & Auto',
-    Icons.directions_car_rounded,
+    AppIcons.duoCar,
     Color(0xFF7FA7C9),
     Color(0xFFA3C3DF),
     [
@@ -69,14 +71,14 @@ enum Macroarea {
   ),
   viaggi(
     'Viaggi & Vacanze',
-    Icons.flight_takeoff_rounded,
+    AppIcons.duoTravel,
     Color(0xFF6FBFC4),
     Color(0xFF97D7DB),
     ['Voli', 'Hotel & Alloggi', 'Esperienze', 'Pasti in viaggio', 'Souvenir'],
   ),
   salute(
     'Salute & Benessere',
-    Icons.favorite_rounded,
+    AppIcons.duoHealth,
     Color(0xFFE59AA8),
     Color(0xFFF2B8C2),
     [
@@ -90,7 +92,7 @@ enum Macroarea {
   ),
   abbonamenti(
     'Abbonamenti & Servizi',
-    Icons.subscriptions_rounded,
+    AppIcons.duoSubscriptions,
     Color(0xFFA996D6),
     Color(0xFFC3B4EA),
     [
@@ -104,7 +106,7 @@ enum Macroarea {
   ),
   shopping(
     'Shopping & Personale',
-    Icons.shopping_bag_rounded,
+    AppIcons.duoShopping,
     Color(0xFFD9B26F),
     Color(0xFFEBCB92),
     [
@@ -119,7 +121,7 @@ enum Macroarea {
   ),
   risparmio(
     'Risparmio & Investimenti (PAC)',
-    Icons.trending_up_rounded,
+    AppIcons.duoInvestment,
     Color(0xFF6FAF8C),
     Color(0xFF94CBAD),
     ['PAC / ETF', 'Fondo pensione', 'Conto deposito', 'Obiettivi'],

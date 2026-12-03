@@ -7,6 +7,7 @@ import '../../../core/domain/finance_data.dart';
 import '../../../core/domain/ids.dart';
 import '../../../core/domain/macroarea.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/utils/money.dart';
@@ -41,7 +42,7 @@ class WishlistTab extends ConsumerWidget {
           children: [
             if (items.isEmpty)
               const EmptyState(
-                emoji: '🛍️',
+                icon: AppIcons.duoShopping,
                 title: 'La vostra wishlist è vuota',
                 message: 'Annotate acquisti per la casa o idee regalo: si trasformano in un obiettivo o in una spesa con un tocco.',
               )
@@ -49,7 +50,7 @@ class WishlistTab extends ConsumerWidget {
               MutedBox(
                 child: Row(
                   children: [
-                    const Icon(Icons.favorite_rounded),
+                    const Icon(AppIcons.duoHeart),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -81,7 +82,7 @@ class WishlistTab extends ConsumerWidget {
           child: FloatingActionButton.extended(
             heroTag: 'fab-wishlist',
             onPressed: () => showWishlistForm(context, data),
-            icon: const Icon(Icons.add_rounded),
+            icon: const Icon(AppIcons.add),
             label: const Text('Desiderio'),
           ),
         ),
@@ -143,7 +144,7 @@ class _WishCard extends ConsumerWidget {
                     Text(
                       [
                         if (forPartner != null)
-                          'Regalo per ${forPartner.displayName} 🤫',
+                          'Regalo a sorpresa per ${forPartner.displayName}',
                         if (addedBy != null)
                           'Aggiunto da ${addedBy.displayName}',
                         if (item.convertedGoalId != null) 'Diventato obiettivo',
@@ -328,13 +329,13 @@ class _WishlistFormState extends ConsumerState<_WishlistForm> {
                 const ButtonSegment(
                   value: WishlistType.wishlist,
                   label: Text('Per noi'),
-                  icon: Icon(Icons.home_rounded),
+                  icon: Icon(AppIcons.duoHouse),
                 ),
                 if (widget.data.other != null)
                   ButtonSegment(
                     value: WishlistType.gift,
                     label: Text('Regalo per ${widget.data.other!.displayName}'),
-                    icon: const Icon(Icons.card_giftcard_rounded),
+                    icon: const Icon(AppIcons.duoGift),
                   ),
               ],
               selected: {_type},
@@ -343,9 +344,21 @@ class _WishlistFormState extends ConsumerState<_WishlistForm> {
             ),
             if (_type == WishlistType.gift) ...[
               const SizedBox(height: 8),
-              Text(
-                '🤫 ${widget.data.other?.displayName} non vedrà questo elemento.',
-                style: context.text.bodySmall,
+              Row(
+                children: [
+                  Icon(
+                    AppIcons.eyeSlash,
+                    size: 16,
+                    color: context.fin.textSecondary,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      '${widget.data.other?.displayName} non vedrà questo elemento.',
+                      style: context.text.bodySmall,
+                    ),
+                  ),
+                ],
               ),
             ],
             const SizedBox(height: 14),

@@ -82,7 +82,7 @@ class LiquidityIndicator {
   const LiquidityIndicator({
     required this.kind,
     required this.label,
-    required this.emoji,
+    required this.partner,
     required this.balance,
     required this.upcoming,
     required this.upcomingOptimistic,
@@ -95,7 +95,9 @@ class LiquidityIndicator {
 
   final LiquidityScopeKind kind;
   final String label;
-  final String emoji;
+
+  /// Partner dell'ambito (null per il conto cointestato, "Nostro").
+  final Partner? partner;
 
   /// Saldo attuale dei conti liquidi dell'ambito.
   final int balance;
@@ -287,7 +289,7 @@ class ForecastEngine {
       yield CalendarEvent(
         date: g.targetDate,
         type: CalendarEventType.goalDeadline,
-        title: '${g.emoji} ${g.name}',
+        title: g.name,
         amountCents: g.targetCents,
         refId: g.id,
         ownerId: g.ownerId,
@@ -373,18 +375,18 @@ class ForecastEngine {
       }
       return false;
     });
-    final (label, emoji) = switch (kind) {
-      LiquidityScopeKind.me => (data.me.displayName, data.me.emoji),
+    final (label, partner) = switch (kind) {
+      LiquidityScopeKind.me => (data.me.displayName, data.me),
       LiquidityScopeKind.partner => (
         data.other?.displayName ?? 'Partner',
-        data.other?.emoji ?? '🙂',
+        data.other,
       ),
-      LiquidityScopeKind.joint => ('Conto cointestato', '🏠'),
+      LiquidityScopeKind.joint => ('Conto cointestato', null),
     };
     return LiquidityIndicator(
       kind: kind,
       label: label,
-      emoji: emoji,
+      partner: partner,
       balance: balance,
       upcoming: outflows.fold(0, (s, e) => s + e.amountCents),
       upcomingOptimistic: outflows.fold(0, (s, e) => s + e.optimisticCents),

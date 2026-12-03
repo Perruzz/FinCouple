@@ -6,9 +6,12 @@ import '../../../core/domain/enums.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/sync/sync_engine.dart';
 import '../../../core/sync/sync_providers.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/icon_badge.dart';
+import '../../app_update/presentation/update_settings_card.dart';
 
 /// Impostazioni: tutto ciò che è stato configurato nell'onboarding resta
 /// modificabile senza alterare lo storico.
@@ -47,7 +50,7 @@ class SettingsScreen extends ConsumerWidget {
                         ],
                       ),
                     ),
-                    const Icon(Icons.chevron_right_rounded),
+                    const Icon(AppIcons.chevronRight),
                   ],
                 ),
               ),
@@ -55,25 +58,25 @@ class SettingsScreen extends ConsumerWidget {
               _Group(
                 children: [
                   const _Tile(
-                    icon: Icons.account_balance_rounded,
+                    icon: AppIcons.duoBank,
                     title: 'Conti e privacy',
                     subtitle: 'Mio, Tuo, Nostro · visibilità per il partner',
                     route: '/settings/accounts',
                   ),
                   const _Tile(
-                    icon: Icons.payments_rounded,
+                    icon: AppIcons.duoCash,
                     title: 'Stipendi ed entrate',
                     subtitle: 'Netto, giorno di accredito, 13ª/14ª, aumenti',
                     route: '/settings/incomes',
                   ),
                   const _Tile(
-                    icon: Icons.autorenew_rounded,
+                    icon: AppIcons.duoRecurring,
                     title: 'Spese fisse e ricorrenti',
                     subtitle: 'Affitto, bollette, abbonamenti, PAC automatici',
                     route: '/settings/recurring',
                   ),
                   _Tile(
-                    icon: Icons.pie_chart_rounded,
+                    icon: AppIcons.pie,
                     title: 'Ripartizione spese di coppia',
                     subtitle: data.splitModeLabel(data.couple.splitMode),
                     route: '/settings/split',
@@ -84,14 +87,13 @@ class SettingsScreen extends ConsumerWidget {
               _Group(
                 children: [
                   _Tile(
-                    icon: Icons.palette_rounded,
+                    icon: AppIcons.palette,
                     title: 'Tema pastello',
-                    subtitle:
-                        '${settings.palette.emoji} ${settings.palette.label}',
+                    subtitle: settings.palette.label,
                     route: '/settings/theme',
                   ),
                   _Tile(
-                    icon: Icons.fingerprint_rounded,
+                    icon: AppIcons.fingerprint,
                     title: 'Sicurezza e privacy',
                     subtitle: settings.biometricLock
                         ? 'Sblocco biometrico attivo'
@@ -105,8 +107,8 @@ class SettingsScreen extends ConsumerWidget {
                 children: [
                   _Tile(
                     icon: data.mode == DataMode.cloud
-                        ? Icons.cloud_done_rounded
-                        : Icons.cloud_outlined,
+                        ? AppIcons.cloudCheck
+                        : AppIcons.cloud,
                     title: 'Sincronizzazione cloud',
                     subtitle: switch ((data.mode, sync.phase)) {
                       (DataMode.cloud, SyncPhase.error) =>
@@ -122,19 +124,21 @@ class SettingsScreen extends ConsumerWidget {
                     route: '/settings/cloud',
                   ),
                   const _Tile(
-                    icon: Icons.ios_share_rounded,
+                    icon: AppIcons.share,
                     title: 'Esporta e gestisci i dati',
                     subtitle: 'CSV, Excel, PDF · reset della demo',
                     route: '/settings/data',
                   ),
                   _Tile(
-                    icon: Icons.qr_code_2_rounded,
+                    icon: AppIcons.qrCode,
                     title: 'Codice di coppia',
                     subtitle: data.couple.inviteCode ?? '—',
                     route: '/couple/invite',
                   ),
                 ],
               ),
+              const SectionHeader('App'),
+              const UpdateSettingsCard(),
               const SizedBox(height: 24),
               Center(
                 child: Column(
@@ -192,17 +196,10 @@ class _Tile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      leading: Container(
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: context.colors.primaryContainer,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Icon(icon, color: context.colors.onPrimaryContainer, size: 20),
-      ),
+      leading: IconBadge(icon: icon, size: 38),
       title: Text(title),
       subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
-      trailing: const Icon(Icons.chevron_right_rounded),
+      trailing: const Icon(AppIcons.chevronRight),
       onTap: () => context.push(route),
     );
   }

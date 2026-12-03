@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/providers/core_providers.dart';
+import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/dates.dart';
 import '../../../../core/utils/money.dart';
@@ -80,7 +81,7 @@ class _HorizonChip extends ConsumerWidget {
       child: StatusPill(
         '$days giorni',
         color: context.colors.primary,
-        icon: Icons.schedule_rounded,
+        icon: AppIcons.clock,
       ),
     );
   }
@@ -114,8 +115,8 @@ class _IndicatorRow extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text(indicator.emoji, style: const TextStyle(fontSize: 20)),
-              const SizedBox(width: 8),
+              PartnerAvatar(partner: indicator.partner, size: 32, ring: false),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -136,6 +137,7 @@ class _IndicatorRow extends StatelessWidget {
                   MoneyText(
                     indicator.available,
                     decimals: false,
+                    countUp: true,
                     style: context.text.titleMedium?.copyWith(
                       color: indicator.available < 0 ? fin.negative : null,
                     ),
@@ -188,7 +190,7 @@ class _IndicatorRow extends StatelessWidget {
                       leading: MacroareaIcon(
                         macroarea: e.category,
                         size: 38,
-                        icon: e.isUncertain ? Icons.help_outline_rounded : null,
+                        icon: e.isUncertain ? AppIcons.help : null,
                       ),
                       title: Text(e.title),
                       subtitle: Text(Dates.relative(e.date)),

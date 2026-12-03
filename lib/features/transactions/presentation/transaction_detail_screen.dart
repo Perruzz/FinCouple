@@ -5,10 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/icon_badge.dart';
 import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/sheets.dart';
 import '../application/transaction_service.dart';
@@ -31,7 +33,7 @@ class TransactionDetailScreen extends ConsumerWidget {
               .firstOrNull;
           if (tx == null) {
             return const EmptyState(
-              emoji: '🗂️',
+              icon: AppIcons.duoArchive,
               title: 'Movimento non disponibile',
               message: 'Potrebbe essere stato eliminato o non è visibile.',
             );
@@ -80,9 +82,7 @@ class _Body extends ConsumerWidget {
               MacroareaIcon(
                 macroarea: tx.macroarea,
                 size: 60,
-                icon: tx.kind == TxKind.expense
-                    ? null
-                    : Icons.swap_vert_rounded,
+                icon: tx.kind == TxKind.expense ? null : AppIcons.swapVertical,
               ),
               const SizedBox(height: 12),
               Text(
@@ -113,18 +113,18 @@ class _Body extends ConsumerWidget {
             children: [
               InfoRow(
                 label: 'Data',
-                icon: Icons.event_rounded,
+                icon: AppIcons.duoCalendar,
                 value: Text(Dates.full(tx.occurredOn)),
               ),
               InfoRow(
                 label: tx.kind == TxKind.income ? 'Su conto' : 'Conto',
-                icon: Icons.account_balance_wallet_rounded,
+                icon: AppIcons.duoWallet,
                 value: Text(data.accountLabel(tx.accountId)),
               ),
               if (tx.kind.hasTarget)
                 InfoRow(
                   label: 'Verso',
-                  icon: Icons.call_made_rounded,
+                  icon: AppIcons.arrowUpRight,
                   value: Text(
                     tx.toAccountId == null
                         ? 'Conto del partner'
@@ -133,7 +133,7 @@ class _Body extends ConsumerWidget {
                 ),
               InfoRow(
                 label: tx.kind == TxKind.income ? 'Ricevuto da' : 'Pagato da',
-                icon: Icons.person_rounded,
+                icon: AppIcons.user,
                 value: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -156,13 +156,13 @@ class _Body extends ConsumerWidget {
               if (tx.kind == TxKind.expense)
                 InfoRow(
                   label: 'Tipo',
-                  icon: Icons.push_pin_rounded,
+                  icon: AppIcons.pin,
                   value: Text(tx.isFixed ? 'Spesa fissa' : 'Spesa variabile'),
                 ),
               if (tx.note != null)
                 InfoRow(
                   label: 'Nota',
-                  icon: Icons.notes_rounded,
+                  icon: AppIcons.notes,
                   value: Text(tx.note!),
                 ),
             ],
@@ -207,38 +207,42 @@ class _Body extends ConsumerWidget {
               children: [
                 if (receipt != null)
                   ListTile(
-                    leading: const Icon(Icons.receipt_long_rounded),
+                    leading: const Icon(AppIcons.duoReceipt),
                     title: const Text('Scontrino allegato'),
                     subtitle: Text(
                       receipt.warrantyExpiresOn == null
                           ? receipt.displayTitle
                           : 'Garanzia fino al ${Dates.dayYear(receipt.warrantyExpiresOn!)}',
                     ),
-                    trailing: const Icon(Icons.chevron_right_rounded),
+                    trailing: const Icon(AppIcons.chevronRight),
                     onTap: () => context.push('/receipts/${receipt.id}'),
                   ),
                 if (rule != null)
                   ListTile(
-                    leading: const Icon(Icons.autorenew_rounded),
+                    leading: const Icon(AppIcons.duoRecurring),
                     title: const Text('Generato da una spesa ricorrente'),
                     subtitle: Text('${rule.title} · ${rule.frequency.label}'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
+                    trailing: const Icon(AppIcons.chevronRight),
                     onTap: () => context.push('/settings/recurring'),
                   ),
                 if (goal != null)
                   ListTile(
-                    leading: Text(
-                      goal.emoji,
-                      style: const TextStyle(fontSize: 22),
+                    leading: IconBadge(
+                      icon: AppIcons.goal(
+                        goal.iconKey,
+                        fallbackKey: goal.kind.iconKey,
+                      ),
+                      tint: goalColor(goal),
+                      size: 36,
                     ),
                     title: Text(goal.name),
                     subtitle: const Text('Obiettivo collegato'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
+                    trailing: const Icon(AppIcons.chevronRight),
                     onTap: () => context.push('/goals/${goal.id}'),
                   ),
                 if (tx.scheduledId != null)
                   const ListTile(
-                    leading: Icon(Icons.event_available_rounded),
+                    leading: Icon(AppIcons.eventDone),
                     title: Text('Convertita da una spesa programmata'),
                   ),
               ],
@@ -255,7 +259,7 @@ class _Body extends ConsumerWidget {
                     context,
                     initial: TransactionDraft.fromTransaction(tx),
                   ),
-                  icon: const Icon(Icons.edit_rounded),
+                  icon: const Icon(AppIcons.edit),
                   label: const Text('Modifica'),
                 ),
               ),
@@ -280,7 +284,7 @@ class _Body extends ConsumerWidget {
                     showSnack(context, 'Movimento eliminato');
                   }
                 },
-                icon: const Icon(Icons.delete_outline_rounded),
+                icon: const Icon(AppIcons.delete),
                 label: const Text('Elimina'),
               ),
             ),

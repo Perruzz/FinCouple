@@ -2,8 +2,10 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
+import '../../../core/widgets/icon_badge.dart';
 
 /// Benvenuto con tre slide animate sui pilastri dell'app.
 class WelcomeScreen extends StatefulWidget {
@@ -19,17 +21,17 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
 
   static const _slides = [
     (
-      '💑',
+      AppIcons.duoUsers,
       'Mio, Tuo, Nostro',
       'Conti personali e cointestati con una matrice privacy su misura: privato, solo saldo o trasparente.',
     ),
     (
-      '🎯',
+      AppIcons.duoTarget,
       'Obiettivi e reverse budgeting',
       'Scopri quanto potete spendere oggi senza intaccare l\'auto, la casa o il fondo emergenza — e quanto investire nel PAC.',
     ),
     (
-      '🧾',
+      AppIcons.duoReceipt,
       'Scontrini, calendario, previsioni',
       'Scansiona gli scontrini sul telefono, pianifica le spese "da definire" e guarda la liquidità reale dei prossimi giorni.',
     ),
@@ -83,7 +85,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   itemCount: _slides.length,
                   onPageChanged: (p) => setState(() => _page = p),
                   itemBuilder: (context, i) {
-                    final (emoji, title, body) = _slides[i];
+                    final (icon, title, body) = _slides[i];
                     return Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 32),
                       child: Column(
@@ -106,9 +108,15 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                                   ],
                                 ),
                                 alignment: Alignment.center,
-                                child: Text(
-                                  emoji,
-                                  style: const TextStyle(fontSize: 84),
+                                child: AppIcon(
+                                  icon,
+                                  size: 88,
+                                  color: BadgeTint.foreground(
+                                    context,
+                                    context.colors.primary,
+                                  ),
+                                  secondaryColor: context.colors.primary,
+                                  secondaryOpacity: 0.45,
                                 ),
                               )
                               .animate(key: ValueKey(i))

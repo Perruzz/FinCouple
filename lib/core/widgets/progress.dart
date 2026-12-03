@@ -142,44 +142,162 @@ class _RingPainter extends CustomPainter {
 }
 
 /// Barra segmentata (es. ripartizione fisse / variabili / risparmio).
-class SegmentedBar extends StatelessWidget {
-  const SegmentedBar({super.key, required this.segments, this.height = 12});
+///
+/// Alla prima comparsa le porzioni crescono da sinistra; quando i valori
+/// cambiano si ridistribuiscono in modo fluido (interpolazione delle quote).
+class SegmentedBar extends StatefulWidget {
+  const SegmentedBar({
+    super.key,
+    required this.segments,
+    this.height = 12,
+    this.duration = const Duration(milliseconds: 950),
+  });
 
   final List<(double, Color)> segments;
   final double height;
+  final Duration duration;
+
+  @override
+  State<SegmentedBar> createState() => _SegmentedBarState();
+}
+
+class _SegmentedBarState extends State<SegmentedBar>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: widget.duration,
+  );
+  late final CurvedAnimation _curve = CurvedAnimation(
+    parent: _controller,
+    curve: Curves.easeOutCubic,
+  );
+  late List<double> _to = _fractions(widget.segments);
+  late List<double> _from = List.filled(_to.length, 0);
+
+  static List<double> _fractions(List<(double, Color)> segments) {
+    final total = segments.fold<double>(0, (s, e) => s + math.max(0, e.$1));
+    if (total <= 0) return List.filled(segments.length, 0);
+    return [for (final s in segments) math.max(0, s.$1) / total];
+  }
+
+  static bool _same(List<double> a, List<double> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if ((a[i] - b[i]).abs() > 0.0005) return false;
+    }
+    return true;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.forward();
+  }
+
+  @override
+  void didUpdateWidget(SegmentedBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final next = _fractions(widget.segments);
+    if (_same(next, _to)) return;
+    final t = _curve.value;
+    _from = [
+      for (var i = 0; i < next.length; i++)
+        i < _to.length ? _lerp(i < _from.length ? _from[i] : 0, _to[i], t) : 0,
+    ];
+    _to = next;
+    _controller.forward(from: 0);
+  }
+
+  static double _lerp(double a, double b, double t) => a + (b - a) * t;
+
+  @override
+  void dispose() {
+    _curve.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final total = segments.fold<double>(0, (s, e) => s + math.max(0, e.$1));
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(height),
-      child: SizedBox(
-        height: height,
-        child: total <= 0
-            ? SizedBox.expand(
-                child: ColoredBox(color: context.fin.surfaceMuted),
-              )
-            : Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final s in segments)
-                    if (s.$1 > 0)
-                      Expanded(
-                        flex: math.max(1, (s.$1 / total * 1000).round()),
-                        child: TweenAnimationBuilder<double>(
-                          tween: Tween(begin: 0, end: 1),
-                          duration: const Duration(milliseconds: 700),
-                          builder: (context, v, _) => Opacity(
-                            opacity: v,
-                            child: SizedBox.expand(
-                              child: ColoredBox(color: s.$2),
-                            ),
-                          ),
-                        ),
-                      ),
-                ],
-              ),
+    return SizedBox(
+      height: widget.height,
+      width: double.infinity,
+      child: CustomPaint(
+        painter: _SegmentsPainter(
+          progress: _curve,
+          from: _from,
+          to: _to,
+          colors: [for (final s in widget.segments) s.$2],
+          track: context.fin.surfaceMuted,
+        ),
       ),
     );
+  }
+}
+
+class _SegmentsPainter extends CustomPainter {
+  _SegmentsPainter({
+    required this.progress,
+    required this.from,
+    required this.to,
+    required this.colors,
+    required this.track,
+  }) : super(repaint: progress);
+
+  final Animation<double> progress;
+  final List<double> from;
+  final List<double> to;
+  final List<Color> colors;
+  final Color track;
+
+  static const _gap = 2.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bounds = Offset.zero & size;
+    canvas
+      ..save()
+      ..clipRRect(
+        RRect.fromRectAndRadius(bounds, Radius.circular(size.height / 2)),
+      )
+      ..drawRect(bounds, Paint()..color = track);
+    final t = progress.value;
+    final widths = [
+      for (var i = 0; i < to.length; i++)
+        ((i < from.length ? from[i] : 0) +
+                (to[i] - (i < from.length ? from[i] : 0)) * t) *
+            size.width,
+    ];
+    final last = widths.lastIndexWhere((w) => w > 0.5);
+    var x = 0.0;
+    for (var i = 0; i < widths.length; i++) {
+      final w = widths[i];
+      if (w <= 0.5) continue;
+      final left = x == 0 ? x : x + _gap / 2;
+      final right = i == last ? x + w : x + w - _gap / 2;
+      if (right > left) {
+        canvas.drawRect(
+          Rect.fromLTRB(left, 0, right, size.height),
+          Paint()..color = colors[i % colors.length],
+        );
+      }
+      x += w;
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_SegmentsPainter old) =>
+      old.from != from ||
+      old.to != to ||
+      old.track != track ||
+      !_sameColors(old.colors, colors);
+
+  static bool _sameColors(List<Color> a, List<Color> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
   }
 }

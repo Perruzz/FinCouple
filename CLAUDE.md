@@ -7,10 +7,12 @@
 
 ## Stack Tecnologico e Vincoli di Codice
 - **Flutter 3.50+:** Il progetto usa `material_ui` al posto del vecchio `flutter/material.dart`. Rispetta sempre gli import e le API già presenti nel codebase.
-- **Architettura:** Clean Architecture feature-first (`lib/core/`, `lib/features/onboarding/`, `dashboard/`, `transactions/`, `ocr_scanner/`, `calendar_forecast/`, `goals_pac/`, `couple_sync/`, `settings/`).
+- **Architettura:** Clean Architecture feature-first (`lib/core/`, `lib/features/onboarding/`, `dashboard/`, `transactions/`, `ocr_scanner/`, `calendar_forecast/`, `goals_pac/`, `couple_sync/`, `analytics/`, `app_update/`, `settings/`).
 - **Pacchetti principali:** `flutter_riverpod` (con code generation), `go_router`, `drift` (database locale offline-first), `firebase_core` / `firebase_auth` / `cloud_firestore` / `firebase_storage`, `google_mlkit_text_recognition` (OCR scontrini on-device), `fl_chart`, `table_calendar`, `flutter_animate`, `local_auth`, `printing` / `pdf` / `excel` / `csv`.
 - **Backend attuale:** Firebase (progetto `fincouple-bdb66`, app `com.fincouple.app` su Android e iOS): Authentication Email/Password, Cloud Firestore con persistenza offline nativa, Cloud Storage per le foto compresse degli scontrini. La Modalità Demo locale ("Esplora la demo") e la modalità Locale funzionano senza Firebase.
 - **Config Firebase non versionata:** `android/app/google-services.json` e `ios/Runner/GoogleService-Info.plist` sono esclusi da Git (repo pubblico) e restano solo in locale. Non committarli; se cambia il package/bundle ID va registrata una nuova app in Firebase.
+- **Icone (zero emoji):** tutte le icone passano da `AppIcons` (`lib/core/theme/app_icons.dart`), set Phosphor con font in `assets/fonts/phosphor` e glifi `const` in `phosphor_glyphs.dart` (il pacchetto `phosphor_flutter` non compila con Flutter 3.50: `IconData` è `final`). Niente `Icons.*` Material né emoji in `lib/` (lo verifica `test/core/icons_and_emoji_test.dart`); avatar e obiettivi salvano chiavi di `IconKeys` nel campo storico `emoji`.
+- **Aggiornamenti (`lib/features/app_update/`):** l'app confronta la propria versione (`pubspec.yaml`) con `releases/latest` di `Perruzz/FinCouple`. Per una nuova versione: incrementa `version` in `pubspec.yaml`, crea il tag `vX.Y.Z` e la GitHub Release (vedi README).
 - **Sync (`lib/core/sync/`):** Drift resta la fonte di verità della UI; `SyncEngine` pubblica l'outbox su Firestore e ascolta le collezioni in tempo reale. I movimenti vivono in `couples/{id}/accounts/{accountId}/transactions`, quelli visibili a entrambi anche in `shared_transactions` (regole in `SyncVisibility`); il saldo attuale (`balance_cache_cents`) lo pubblica il telefono del proprietario.
 
 ## Regole di Dominio da Preservare Sempre

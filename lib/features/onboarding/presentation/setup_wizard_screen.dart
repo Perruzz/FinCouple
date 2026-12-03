@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/split_calculator.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/pastel_palette.dart';
 import '../../../core/utils/haptics.dart';
@@ -14,6 +15,7 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/celebration.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
+import '../../../core/widgets/icon_badge.dart';
 import '../../../core/widgets/progress.dart';
 import '../../../core/widgets/sheets.dart';
 import '../application/onboarding_draft.dart';
@@ -143,7 +145,7 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
           context,
           title: 'Tutto pronto!',
           message: 'Il vostro spazio di coppia è configurato. Potete modificare tutto dalle Impostazioni.',
-          emoji: '🥂',
+          icon: AppIcons.duoConfetti,
         );
       }
 
@@ -187,10 +189,7 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
     }
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: _back,
-        ),
+        leading: IconButton(icon: const Icon(AppIcons.back), onPressed: _back),
         title: Text('Passo ${_index + 1} di ${_steps.length}'),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(8),
@@ -333,7 +332,7 @@ class _ProfilesStep extends StatelessWidget {
   Widget build(BuildContext context) {
     return _StepScaffold(
       title: 'Chi siete?',
-      subtitle: 'Nome ed emoji vi identificano in tutta l\'app ("Mio", "Tuo", "Nostro").',
+      subtitle: 'Nome e avatar vi identificano in tutta l\'app ("Mio", "Tuo", "Nostro").',
       children: [
         AppCard(
           child: Column(
@@ -344,7 +343,7 @@ class _ProfilesStep extends StatelessWidget {
                 textCapitalization: TextCapitalization.words,
                 decoration: const InputDecoration(
                   labelText: 'Il tuo nome',
-                  prefixIcon: Icon(Icons.person_rounded),
+                  prefixIcon: Icon(AppIcons.user),
                 ),
                 onChanged: (v) {
                   draft.me.name = v;
@@ -352,10 +351,11 @@ class _ProfilesStep extends StatelessWidget {
                 },
               ),
               const SizedBox(height: 12),
-              EmojiPicker(
-                selected: draft.me.emoji,
-                onSelected: (e) {
-                  draft.me.emoji = e;
+              IconChoicePicker.avatar(
+                selected: draft.me.iconKey,
+                tint: context.fin.partnerA,
+                onSelected: (key) {
+                  draft.me.iconKey = key;
                   onChanged();
                 },
               ),
@@ -373,7 +373,7 @@ class _ProfilesStep extends StatelessWidget {
                   textCapitalization: TextCapitalization.words,
                   decoration: const InputDecoration(
                     labelText: 'Nome del partner',
-                    prefixIcon: Icon(Icons.favorite_rounded),
+                    prefixIcon: Icon(AppIcons.duoHeart),
                   ),
                   onChanged: (v) {
                     draft.partner.name = v;
@@ -381,10 +381,11 @@ class _ProfilesStep extends StatelessWidget {
                   },
                 ),
                 const SizedBox(height: 12),
-                EmojiPicker(
-                  selected: draft.partner.emoji,
-                  onSelected: (e) {
-                    draft.partner.emoji = e;
+                IconChoicePicker.avatar(
+                  selected: draft.partner.iconKey,
+                  tint: context.fin.partnerB,
+                  onSelected: (key) {
+                    draft.partner.iconKey = key;
                     onChanged();
                   },
                 ),
@@ -399,7 +400,7 @@ class _ProfilesStep extends StatelessWidget {
             textCapitalization: TextCapitalization.words,
             decoration: const InputDecoration(
               labelText: 'Nome dello spazio di coppia (opzionale)',
-              prefixIcon: Icon(Icons.home_rounded),
+              prefixIcon: Icon(AppIcons.duoHouse),
             ),
             onChanged: (v) {
               draft.coupleName = v;
@@ -452,7 +453,7 @@ class _SalaryStep extends StatelessWidget {
                   onChanged();
                 },
               ),
-              SwitchListTile.adaptive(
+              AppSwitchTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('13ª mensilità (dicembre)'),
                 value: partner.thirteenth,
@@ -461,7 +462,7 @@ class _SalaryStep extends StatelessWidget {
                   onChanged();
                 },
               ),
-              SwitchListTile.adaptive(
+              AppSwitchTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('14ª mensilità (luglio)'),
                 value: partner.fourteenth,
@@ -488,7 +489,7 @@ class _SalaryStep extends StatelessWidget {
           MutedBox(
             child: Row(
               children: [
-                const Icon(Icons.calculate_rounded),
+                const Icon(AppIcons.duoCalculator),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -592,7 +593,7 @@ class _AccountsEditorState extends State<_AccountsEditor> {
                             widget.accounts.removeAt(i);
                             _changed();
                           },
-                          icon: const Icon(Icons.delete_outline_rounded),
+                          icon: const Icon(AppIcons.delete),
                         ),
                     ],
                   ),
@@ -648,7 +649,7 @@ class _AccountsEditorState extends State<_AccountsEditor> {
           runSpacing: 8,
           children: [
             ActionChip(
-              avatar: const Icon(Icons.add_rounded),
+              avatar: const Icon(AppIcons.add),
               label: const Text('Altro conto'),
               onPressed: () {
                 widget.accounts.add(
@@ -705,7 +706,7 @@ class _JointStepState extends State<_JointStep> {
       children: [
         AppCard(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          child: SwitchListTile.adaptive(
+          child: AppSwitchTile(
             title: const Text('Abbiamo un conto cointestato'),
             value: d.hasJoint,
             onChanged: (v) => setState(() {
@@ -777,9 +778,9 @@ class _SplitStepState extends State<_SplitStep> {
               child: Row(
                 children: [
                   Icon(switch (mode) {
-                    SplitMode.equal => Icons.balance_rounded,
-                    SplitMode.proportional => Icons.pie_chart_rounded,
-                    _ => Icons.tune_rounded,
+                    SplitMode.equal => AppIcons.scales,
+                    SplitMode.proportional => AppIcons.pie,
+                    _ => AppIcons.filters,
                   }, color: context.colors.primary),
                   const SizedBox(width: 14),
                   Expanded(
@@ -797,10 +798,7 @@ class _SplitStepState extends State<_SplitStep> {
                     ),
                   ),
                   if (d.splitMode == mode)
-                    Icon(
-                      Icons.check_circle_rounded,
-                      color: context.colors.primary,
-                    ),
+                    Icon(AppIcons.checkCircle, color: context.colors.primary),
                 ],
               ),
             ),
@@ -859,17 +857,17 @@ class _ThemeStep extends ConsumerWidget {
             ButtonSegment(
               value: ThemeMode.light,
               label: Text('Chiaro'),
-              icon: Icon(Icons.light_mode_rounded),
+              icon: Icon(AppIcons.lightMode),
             ),
             ButtonSegment(
               value: ThemeMode.system,
               label: Text('Auto'),
-              icon: Icon(Icons.brightness_auto_rounded),
+              icon: Icon(AppIcons.autoMode),
             ),
             ButtonSegment(
               value: ThemeMode.dark,
               label: Text('Scuro'),
-              icon: Icon(Icons.dark_mode_rounded),
+              icon: Icon(AppIcons.darkMode),
             ),
           ],
           selected: {draft.themeMode},
@@ -901,17 +899,14 @@ class PaletteTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = palette.colors(Theme.of(context).brightness);
     return AppCard(
-      onTap: () {
-        Haptics.selection();
-        onTap();
-      },
+      onTap: onTap,
       border: Border.all(
         color: selected ? context.colors.primary : Colors.transparent,
         width: 2,
       ),
       child: Row(
         children: [
-          Text(palette.emoji, style: const TextStyle(fontSize: 26)),
+          IconBadge(icon: palette.icon, tint: colors.primary, size: 42),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -948,7 +943,7 @@ class PaletteTile extends StatelessWidget {
             duration: const Duration(milliseconds: 200),
             child: selected
                 ? Icon(
-                    Icons.check_circle_rounded,
+                    AppIcons.checkCircle,
                     key: const ValueKey('on'),
                     color: context.colors.primary,
                   )

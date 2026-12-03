@@ -8,17 +8,22 @@ import '../../../../core/domain/finance_data.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../../../core/sync/sync_engine.dart';
 import '../../../../core/sync/sync_providers.dart';
+import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/dates.dart';
 import '../../../../core/utils/haptics.dart';
 import '../../../../core/utils/money.dart';
 import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/charts.dart';
 import '../../../../core/widgets/common.dart';
+import '../../../../core/widgets/icon_badge.dart';
 import '../../../../core/widgets/money_text.dart';
 import '../../../../core/widgets/progress.dart';
 import '../../../analytics/application/analytics_providers.dart';
 import '../../../couple_sync/application/ledger_providers.dart';
 import '../../../goals_pac/domain/goal_math.dart';
+import '../../../goals_pac/presentation/goal_form_sheet.dart';
+import '../../../transactions/presentation/quick_add_sheet.dart';
 import '../../../transactions/presentation/transaction_tile.dart';
 import '../../application/reminder_providers.dart';
 import '../../domain/reminder_engine.dart';
@@ -41,7 +46,7 @@ class DemoBanner extends ConsumerWidget {
       child: Row(
         children: [
           Icon(
-            isDemo ? Icons.science_rounded : Icons.phone_iphone_rounded,
+            isDemo ? AppIcons.flask : AppIcons.phone,
             size: 18,
             color: context.colors.onSecondaryContainer,
           ),
@@ -65,7 +70,7 @@ class DemoBanner extends ConsumerWidget {
                 'Ora vedi l\'app come ${data.other!.displayName}: i conti privati spariscono.',
               );
             },
-            icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+            icon: const Icon(AppIcons.swap, size: 18),
             label: Text(data.other!.displayName),
           ),
         ],
@@ -92,21 +97,21 @@ class SyncBanner extends ConsumerWidget {
     final status = ref.watch(syncControllerProvider);
     final (icon, color, text) = switch (status.phase) {
       SyncPhase.error => (
-        Icons.cloud_off_rounded,
+        AppIcons.cloudOff,
         context.fin.negative,
         status.message ?? 'Errore di sincronizzazione',
       ),
       SyncPhase.offline => (
-        Icons.wifi_off_rounded,
+        AppIcons.wifiOff,
         context.fin.warning,
         status.message ?? 'Sei offline',
       ),
       SyncPhase.syncing => (
-        Icons.cloud_sync_rounded,
+        AppIcons.sync,
         context.colors.primary,
         status.message ?? 'Sincronizzazione…',
       ),
-      SyncPhase.idle => (Icons.cloud_done_rounded, context.fin.positive, ''),
+      SyncPhase.idle => (AppIcons.cloudCheck, context.fin.positive, ''),
     };
     if (status.phase == SyncPhase.idle) return const SizedBox.shrink();
     return Padding(
@@ -180,14 +185,14 @@ class _ReminderCard extends StatelessWidget {
       ReminderSeverity.info => fin.info,
     };
     final icon = switch (reminder.kind) {
-      ReminderKind.convertEstimate => Icons.edit_calendar_rounded,
-      ReminderKind.scheduledDue => Icons.event_rounded,
-      ReminderKind.recurringDue => Icons.autorenew_rounded,
-      ReminderKind.warranty => Icons.verified_user_rounded,
-      ReminderKind.settlement => Icons.handshake_rounded,
-      ReminderKind.goalBehind => Icons.flag_rounded,
-      ReminderKind.lowLiquidity => Icons.warning_amber_rounded,
-      ReminderKind.salary => Icons.payments_rounded,
+      ReminderKind.convertEstimate => AppIcons.duoCalendarCheck,
+      ReminderKind.scheduledDue => AppIcons.duoCalendar,
+      ReminderKind.recurringDue => AppIcons.duoRecurring,
+      ReminderKind.warranty => AppIcons.duoWarranty,
+      ReminderKind.settlement => AppIcons.duoHandshake,
+      ReminderKind.goalBehind => AppIcons.duoTarget,
+      ReminderKind.lowLiquidity => AppIcons.duoWarning,
+      ReminderKind.salary => AppIcons.duoCash,
     };
     return SizedBox(
       width: 250,
@@ -202,15 +207,8 @@ class _ReminderCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(icon, size: 18, color: color),
-                ),
-                const SizedBox(width: 8),
+                IconBadge(icon: icon, tint: color, size: 32),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     reminder.title,
@@ -244,12 +242,12 @@ class QuickActionsGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final actions = <(IconData, String, String)>[
-      (Icons.document_scanner_rounded, 'Scansiona', '/scanner'),
-      (Icons.handshake_rounded, 'Salda conto', '/couple'),
-      (Icons.insights_rounded, 'Report', '/analytics'),
-      (Icons.account_balance_rounded, 'Patrimonio', '/net-worth'),
-      (Icons.receipt_long_rounded, 'Scontrini', '/receipts'),
-      (Icons.tune_rounded, 'What-If', '/goals/simulator'),
+      (AppIcons.duoScan, 'Scansiona', '/scanner'),
+      (AppIcons.duoHandshake, 'Salda conto', '/couple'),
+      (AppIcons.duoReport, 'Report', '/analytics'),
+      (AppIcons.duoVault, 'Patrimonio', '/net-worth'),
+      (AppIcons.duoReceipt, 'Scontrini', '/receipts'),
+      (AppIcons.duoWhatIf, 'What-If', '/goals/simulator'),
     ];
     return GridView.count(
       padding: EdgeInsets.zero,
@@ -258,13 +256,13 @@ class QuickActionsGrid extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       mainAxisSpacing: 10,
       crossAxisSpacing: 10,
-      childAspectRatio: 1.35,
+      childAspectRatio: 1.18,
       children: [
         for (final (i, a) in actions.indexed)
           AppCard(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+            pressedScale: 0.94,
             onTap: () {
-              Haptics.light();
               if (a.$3 == '/couple') {
                 context.go(a.$3);
               } else {
@@ -274,12 +272,14 @@ class QuickActionsGrid extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(a.$1, color: context.colors.primary, size: 26),
+                IconBadge(icon: a.$1, size: 38),
                 const SizedBox(height: 6),
                 Text(
                   a.$2,
                   style: context.text.labelMedium,
                   textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
@@ -300,11 +300,12 @@ class GoalsPreview extends StatelessWidget {
     final goals = data.goals.where((g) => !g.isCompleted).take(6).toList();
     if (goals.isEmpty) {
       return AppCard(
-        onTap: () => context.go('/goals'),
-        child: const EmptyState(
-          emoji: '🎯',
+        child: EmptyState(
+          icon: AppIcons.duoTarget,
           title: 'Nessun obiettivo',
           message: 'Crea un salvadanaio per auto, casa o viaggi.',
+          actionLabel: 'Crea obiettivo',
+          onAction: () => showGoalForm(context),
           compact: true,
         ),
       );
@@ -332,17 +333,24 @@ class GoalsPreview extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Text(g.emoji, style: const TextStyle(fontSize: 22)),
+                      IconBadge(
+                        icon: AppIcons.goal(
+                          g.iconKey,
+                          fallbackKey: g.kind.iconKey,
+                        ),
+                        tint: color,
+                        size: 34,
+                      ),
                       const Spacer(),
                       if (g.isCouple)
                         Icon(
-                          Icons.people_alt_rounded,
+                          AppIcons.users,
                           size: 16,
                           color: context.fin.joint,
                         ),
                       if (g.isPrivate)
                         Icon(
-                          Icons.lock_rounded,
+                          AppIcons.lock,
                           size: 16,
                           color: context.fin.textSecondary,
                         ),
@@ -417,10 +425,7 @@ class MonthOverviewCard extends ConsumerWidget {
                   style: context.text.titleMedium,
                 ),
               ),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: context.fin.textSecondary,
-              ),
+              Icon(AppIcons.chevronRight, color: context.fin.textSecondary),
             ],
           ),
           const SizedBox(height: 12),
@@ -430,22 +435,25 @@ class MonthOverviewCard extends ConsumerWidget {
                 dimension: 110,
                 child: report.byMacroarea.isEmpty
                     ? Center(child: Text('—', style: context.text.titleLarge))
-                    : PieChart(
-                        PieChartData(
-                          sectionsSpace: 2,
-                          centerSpaceRadius: 34,
-                          startDegreeOffset: -90,
-                          sections: [
-                            for (final t in report.byMacroarea)
-                              PieChartSectionData(
-                                value: t.amountCents.toDouble(),
-                                color: t.macroarea.colorFor(brightness),
-                                radius: 18,
-                                showTitle: false,
-                              ),
-                          ],
+                    : ChartReveal(
+                        builder: (context, revealed) => PieChart(
+                          PieChartData(
+                            sectionsSpace: 2,
+                            centerSpaceRadius: 34,
+                            startDegreeOffset: revealed ? -90 : -200,
+                            sections: [
+                              for (final t in report.byMacroarea)
+                                PieChartSectionData(
+                                  value: t.amountCents.toDouble(),
+                                  color: t.macroarea.colorFor(brightness),
+                                  radius: revealed ? 18 : 2,
+                                  showTitle: false,
+                                ),
+                            ],
+                          ),
+                          duration: const Duration(milliseconds: 900),
+                          curve: Curves.easeOutCubic,
                         ),
-                        duration: const Duration(milliseconds: 600),
                       ),
               ),
               const SizedBox(width: 16),
@@ -458,13 +466,13 @@ class MonthOverviewCard extends ConsumerWidget {
                       style: context.text.headlineSmall,
                     ),
                     if (delta != null)
-                      Text(
-                        '${delta >= 0 ? '▲' : '▼'} ${Money.percent(delta.abs())} rispetto al mese scorso',
-                        style: context.text.labelSmall?.copyWith(
-                          color: delta > 0.1
-                              ? context.fin.negative
-                              : context.fin.positive,
-                        ),
+                      TrendText(
+                        up: delta >= 0,
+                        text:
+                            '${Money.percent(delta.abs())} rispetto al mese scorso',
+                        color: delta > 0.1
+                            ? context.fin.negative
+                            : context.fin.positive,
                       ),
                     const SizedBox(height: 8),
                     for (final t in top)
@@ -527,17 +535,23 @@ class LedgerMiniCard extends ConsumerWidget {
                 ),
                 Text(
                   ledger.isSettled
-                      ? 'Siete in pari 🎉'
+                      ? 'Siete in pari'
                       : '${ledger.debtor!.displayName} deve a ${ledger.creditor!.displayName}',
                   style: context.text.titleSmall,
                 ),
               ],
             ),
           ),
-          if (!ledger.isSettled)
-            MoneyText(ledger.amount, style: context.text.titleMedium),
+          if (ledger.isSettled)
+            AppIcon(AppIcons.checkCircle, size: 22, color: context.fin.positive)
+          else
+            MoneyText(
+              ledger.amount,
+              style: context.text.titleMedium,
+              countUp: true,
+            ),
           const SizedBox(width: 4),
-          Icon(Icons.chevron_right_rounded, color: context.fin.textSecondary),
+          Icon(AppIcons.chevronRight, color: context.fin.textSecondary),
         ],
       ),
     );
@@ -556,20 +570,22 @@ class RecentTransactions extends StatelessWidget {
     return AppCard(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       child: recent.isEmpty
-          ? const EmptyState(
-              emoji: '🧾',
+          ? EmptyState(
+              icon: AppIcons.duoReceipt,
               title: 'Nessun movimento',
-              message: 'Tocca + per registrare la prima spesa.',
+              message: 'Registra la prima spesa in pochi secondi.',
+              actionLabel: 'Spesa veloce',
+              onAction: () => showQuickAdd(context),
               compact: true,
             )
           : Column(
               children: [
-                for (final t in recent)
+                for (final (i, t) in recent.indexed)
                   TransactionTile(
                     tx: t,
                     data: data,
                     onTap: () => context.push('/transactions/${t.id}'),
-                  ),
+                  ).entrance(i, baseDelayMs: 45),
               ],
             ),
     );

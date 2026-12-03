@@ -5,6 +5,7 @@ import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
 import '../../../core/domain/split_calculator.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/utils/money.dart';
@@ -101,10 +102,7 @@ class _BodyState extends ConsumerState<_Body> {
                     ),
                   ),
                   if (_mode == mode)
-                    Icon(
-                      Icons.check_circle_rounded,
-                      color: context.colors.primary,
-                    ),
+                    Icon(AppIcons.checkCircle, color: context.colors.primary),
                 ],
               ),
             ),
@@ -125,7 +123,7 @@ class _BodyState extends ConsumerState<_Body> {
         AppCard(
           child: Row(
             children: [
-              const Icon(Icons.calculate_rounded),
+              const Icon(AppIcons.duoCalculator),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(

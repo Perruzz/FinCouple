@@ -7,6 +7,7 @@ import '../../../core/domain/finance_data.dart';
 import '../../../core/domain/ids.dart';
 import '../../../core/domain/macroarea.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/app_card.dart';
@@ -105,7 +106,7 @@ class _ShoppingTabState extends ConsumerState<ShoppingTab> {
               ),
               IconButton.filled(
                 onPressed: _add,
-                icon: const Icon(Icons.add_rounded),
+                icon: const Icon(AppIcons.add),
               ),
             ],
           ),
@@ -113,7 +114,7 @@ class _ShoppingTabState extends ConsumerState<ShoppingTab> {
         const SizedBox(height: 12),
         if (items.isEmpty)
           const EmptyState(
-            emoji: '🧺',
+            icon: AppIcons.duoBasket,
             title: 'Lista vuota',
             message:
                 'Ciò che aggiungete compare subito sul telefono del partner.',
@@ -142,7 +143,7 @@ class _ShoppingTabState extends ConsumerState<ShoppingTab> {
                       style: context.text.labelSmall,
                     ),
                     secondary: IconButton(
-                      icon: const Icon(Icons.close_rounded, size: 18),
+                      icon: const Icon(AppIcons.close, size: 18),
                       onPressed: () => repo.deleteWishlistItem(item),
                     ),
                     onChanged: (v) {
@@ -164,7 +165,7 @@ class _ShoppingTabState extends ConsumerState<ShoppingTab> {
                         await repo.deleteWishlistItem(item);
                       }
                     },
-                    icon: const Icon(Icons.cleaning_services_rounded),
+                    icon: const Icon(AppIcons.broom),
                     label: const Text('Svuota presi'),
                   ),
                 ),
@@ -172,7 +173,7 @@ class _ShoppingTabState extends ConsumerState<ShoppingTab> {
                 Expanded(
                   child: FilledButton.icon(
                     onPressed: () => _registerPurchase(done),
-                    icon: const Icon(Icons.shopping_cart_checkout_rounded),
+                    icon: const Icon(AppIcons.cartCheckout),
                     label: const Text('Registra spesa'),
                   ),
                 ),

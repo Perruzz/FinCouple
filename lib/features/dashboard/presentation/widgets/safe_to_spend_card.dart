@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/domain/enums.dart';
 import '../../../../core/domain/finance_data.dart';
+import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/money.dart';
 import '../../../../core/widgets/app_card.dart';
@@ -36,7 +37,7 @@ class SafeToSpendCard extends ConsumerWidget {
           Row(
             children: [
               Icon(
-                Icons.account_balance_wallet_rounded,
+                AppIcons.duoWallet,
                 size: 18,
                 color: context.colors.onSurface.withValues(alpha: 0.8),
               ),
@@ -102,7 +103,7 @@ class SafeToSpendCard extends ConsumerWidget {
               children: [
                 Expanded(
                   child: _Metric(
-                    icon: Icons.trending_up_rounded,
+                    icon: AppIcons.duoInvestment,
                     label: 'Surplus PAC',
                     suffix: '/mese',
                     child: MoneyText(
@@ -115,7 +116,7 @@ class SafeToSpendCard extends ConsumerWidget {
                 ),
                 Expanded(
                   child: _Metric(
-                    icon: Icons.savings_rounded,
+                    icon: AppIcons.duoSavings,
                     label: 'Obiettivi',
                     suffix: '/mese',
                     child: MoneyText(
@@ -127,7 +128,7 @@ class SafeToSpendCard extends ConsumerWidget {
                 ),
                 Expanded(
                   child: _Metric(
-                    icon: Icons.receipt_long_rounded,
+                    icon: AppIcons.duoReceipt,
                     label: 'Spese fisse',
                     suffix: '/mese',
                     child: MoneyText(
@@ -144,7 +145,7 @@ class SafeToSpendCard extends ConsumerWidget {
               Row(
                 children: [
                   Icon(
-                    Icons.lock_outline_rounded,
+                    AppIcons.lock,
                     size: 14,
                     color: context.colors.onSurface.withValues(alpha: 0.6),
                   ),

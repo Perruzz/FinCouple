@@ -5,11 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/icon_badge.dart';
 import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/progress.dart';
 import '../application/budget_providers.dart';
@@ -27,7 +29,7 @@ class GoalsScreen extends ConsumerWidget {
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'fab-goals',
         onPressed: () => showGoalForm(context),
-        icon: const Icon(Icons.flag_rounded),
+        icon: const Icon(AppIcons.flag),
         label: const Text('Obiettivo'),
       ),
       body: FinanceDataBuilder(
@@ -66,12 +68,12 @@ class _GoalsBody extends ConsumerWidget {
           actions: [
             IconButton(
               tooltip: 'Patrimonio netto',
-              icon: const Icon(Icons.account_balance_rounded),
+              icon: const Icon(AppIcons.duoBank),
               onPressed: () => context.push('/net-worth'),
             ),
             IconButton(
               tooltip: 'Simulatore What-If',
-              icon: const Icon(Icons.tune_rounded),
+              icon: const Icon(AppIcons.filters),
               onPressed: () => context.push('/goals/simulator'),
             ),
           ],
@@ -101,7 +103,7 @@ class _GoalsBody extends ConsumerWidget {
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: Icon(
-                        Icons.auto_graph_rounded,
+                        AppIcons.chartUp,
                         color: context.colors.tertiary,
                       ),
                     ),
@@ -121,7 +123,7 @@ class _GoalsBody extends ConsumerWidget {
                         ],
                       ),
                     ),
-                    const Icon(Icons.chevron_right_rounded),
+                    const Icon(AppIcons.chevronRight),
                   ],
                 ),
               ).entrance(1),
@@ -129,7 +131,7 @@ class _GoalsBody extends ConsumerWidget {
               MutedBox(
                 child: Row(
                   children: [
-                    const Icon(Icons.savings_rounded),
+                    const Icon(AppIcons.duoSavings),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -142,10 +144,12 @@ class _GoalsBody extends ConsumerWidget {
                 ),
               ),
               if (data.goals.isEmpty)
-                const EmptyState(
-                  emoji: '🎯',
+                EmptyState(
+                  icon: AppIcons.duoTarget,
                   title: 'Nessun obiettivo',
                   message: 'Auto, anticipo casa, fondo emergenza, viaggi: date un nome e una data ai vostri sogni.',
+                  actionLabel: 'Crea obiettivo',
+                  onAction: () => showGoalForm(context),
                 ),
               if (couple.isNotEmpty) ...[
                 const SectionHeader('Di coppia'),
@@ -163,7 +167,14 @@ class _GoalsBody extends ConsumerWidget {
                   GoalCard(goal: g, data: data).entrance(i),
               ],
               if (completed.isNotEmpty) ...[
-                const SectionHeader('Traguardi raggiunti 🏆'),
+                SectionHeader(
+                  'Traguardi raggiunti',
+                  leading: IconBadge(
+                    icon: AppIcons.duoTrophy,
+                    tint: context.fin.warning,
+                    size: 30,
+                  ),
+                ),
                 for (final g in completed) GoalCard(goal: g, data: data),
               ],
             ],
@@ -205,15 +216,13 @@ class GoalCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(15),
+                IconBadge(
+                  icon: AppIcons.goal(
+                    goal.iconKey,
+                    fallbackKey: goal.kind.iconKey,
                   ),
-                  child: Text(goal.emoji, style: const TextStyle(fontSize: 24)),
+                  tint: color,
+                  size: 46,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -233,7 +242,7 @@ class GoalCard extends StatelessWidget {
                           if (goal.isPrivate) ...[
                             const SizedBox(width: 6),
                             Icon(
-                              Icons.lock_rounded,
+                              AppIcons.lock,
                               size: 14,
                               color: fin.textSecondary,
                             ),

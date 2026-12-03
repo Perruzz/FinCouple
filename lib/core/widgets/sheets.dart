@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
 import '../utils/haptics.dart';
 
@@ -194,7 +195,7 @@ class _MonthPickerState extends State<_MonthPicker> {
               children: [
                 IconButton(
                   onPressed: () => setState(() => _year--),
-                  icon: const Icon(Icons.chevron_left_rounded),
+                  icon: const Icon(AppIcons.chevronLeft),
                 ),
                 Expanded(
                   child: Text(
@@ -205,7 +206,7 @@ class _MonthPickerState extends State<_MonthPicker> {
                 ),
                 IconButton(
                   onPressed: () => setState(() => _year++),
-                  icon: const Icon(Icons.chevron_right_rounded),
+                  icon: const Icon(AppIcons.chevronRight),
                 ),
               ],
             ),

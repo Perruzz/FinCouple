@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
 import '../utils/haptics.dart';
+import 'bouncy_tap.dart';
 
 /// Stato dell'importo digitato sul tastierino (gestisce i centesimi).
 class AmountInput {
@@ -11,6 +13,9 @@ class AmountInput {
   final String text;
 
   static const empty = AmountInput('');
+
+  /// Identificativo del tasto "cancella" del tastierino.
+  static const backspace = 'backspace';
 
   factory AmountInput.fromCents(int cents) {
     if (cents <= 0) return empty;
@@ -31,7 +36,7 @@ class AmountInput {
   }
 
   AmountInput press(String key) {
-    if (key == '⌫') {
+    if (key == backspace) {
       return AmountInput(
         text.isEmpty ? '' : text.substring(0, text.length - 1),
       );
@@ -79,7 +84,7 @@ class AmountKeypad extends StatelessWidget {
     ['1', '2', '3'],
     ['4', '5', '6'],
     ['7', '8', '9'],
-    [',', '0', '⌫'],
+    [',', '0', AmountInput.backspace],
   ];
 
   static const double keyHeight = 50;
@@ -126,15 +131,28 @@ class AmountKeypad extends StatelessWidget {
         SizedBox(
           width: 72,
           height: height,
-          child: FilledButton(
-            onPressed: submitEnabled ? onSubmit : null,
-            style: FilledButton.styleFrom(
-              padding: EdgeInsets.zero,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
+          child: BouncyTap(
+            pressedScale: 0.94,
+            enabled: submitEnabled,
+            child: FilledButton(
+              onPressed: submitEnabled
+                  ? () {
+                      Haptics.medium();
+                      onSubmit!();
+                    }
+                  : null,
+              style: FilledButton.styleFrom(
+                padding: EdgeInsets.zero,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                ),
+              ),
+              child: const Icon(
+                AppIcons.check,
+                size: 30,
+                semanticLabel: 'Conferma importo',
               ),
             ),
-            child: const Icon(Icons.check_rounded, size: 32),
           ),
         ),
       ],
@@ -150,24 +168,43 @@ class _Key extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: context.fin.surfaceMuted,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () {
-          Haptics.selection();
-          onTap();
-        },
-        child: Center(
-          child: label == '⌫'
-              ? Icon(Icons.backspace_outlined, color: context.colors.onSurface)
-              : Text(
-                  label,
-                  style: context.text.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
+    final isBackspace = label == AmountInput.backspace;
+    return BouncyTap(
+      pressedScale: 0.9,
+      child: Material(
+        color: context.fin.surfaceMuted,
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () {
+            Haptics.selection();
+            onTap();
+          },
+          onLongPress: isBackspace
+              ? () {
+                  // Tieni premuto "cancella" per azzerare l'importo.
+                  Haptics.medium();
+                  for (var i = 0; i < 12; i++) {
+                    onTap();
+                  }
+                }
+              : null,
+          child: Center(
+            child: isBackspace
+                ? Icon(
+                    AppIcons.backspace,
+                    color: context.colors.onSurface,
+                    semanticLabel: 'Cancella',
+                  )
+                : Text(
+                    label,
+                    style: context.text.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
+          ),
         ),
       ),
     );

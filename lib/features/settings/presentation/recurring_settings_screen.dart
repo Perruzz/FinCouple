@@ -8,6 +8,7 @@ import '../../../core/domain/ids.dart';
 import '../../../core/domain/macroarea.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/providers/data_providers.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/haptics.dart';
@@ -28,7 +29,7 @@ class RecurringSettingsScreen extends ConsumerWidget {
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'fab-recurring',
         onPressed: () => showRecurringForm(context),
-        icon: const Icon(Icons.add_rounded),
+        icon: const Icon(AppIcons.add),
         label: const Text('Ricorrenza'),
       ),
       body: FinanceDataBuilder(
@@ -48,7 +49,7 @@ class RecurringSettingsScreen extends ConsumerWidget {
               MutedBox(
                 child: Row(
                   children: [
-                    const Icon(Icons.calculate_rounded),
+                    const Icon(AppIcons.duoCalculator),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -65,9 +66,13 @@ class RecurringSettingsScreen extends ConsumerWidget {
               ),
               const SectionHeader('Spese'),
               if (expenses.isEmpty)
-                const EmptyState(
-                  emoji: '🔁',
+                EmptyState(
+                  icon: AppIcons.duoRecurring,
                   title: 'Nessuna spesa ricorrente',
+                  message:
+                      'Affitto, bollette e abbonamenti si registrano da soli.',
+                  actionLabel: 'Aggiungi ricorrenza',
+                  onAction: () => showRecurringForm(context),
                   compact: true,
                 ),
               for (final r in expenses) _RuleCard(rule: r, data: data),
@@ -111,7 +116,7 @@ class _RuleCard extends ConsumerWidget {
               MacroareaIcon(
                 macroarea: rule.macroarea,
                 icon: rule.kind == RecurringKind.transfer
-                    ? Icons.swap_horiz_rounded
+                    ? AppIcons.swap
                     : null,
               ),
               const SizedBox(width: 12),
@@ -160,11 +165,7 @@ class _RuleCard extends ConsumerWidget {
                   onPressed: () => ref
                       .read(financeRepositoryProvider)
                       .saveRecurring(rule.copyWith(isPaused: !rule.isPaused)),
-                  icon: Icon(
-                    rule.isPaused
-                        ? Icons.play_arrow_rounded
-                        : Icons.pause_rounded,
-                  ),
+                  icon: Icon(rule.isPaused ? AppIcons.play : AppIcons.pause),
                 ),
             ],
           ),
@@ -310,12 +311,12 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
                       ButtonSegment(
                         value: RecurringKind.expense,
                         label: Text('Spesa'),
-                        icon: Icon(Icons.receipt_long_rounded),
+                        icon: Icon(AppIcons.duoReceipt),
                       ),
                       ButtonSegment(
                         value: RecurringKind.transfer,
                         label: Text('Trasferimento'),
-                        icon: Icon(Icons.swap_horiz_rounded),
+                        icon: Icon(AppIcons.swap),
                       ),
                     ],
                     selected: {_kind},
@@ -358,7 +359,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
                     ),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.play_circle_outline_rounded),
+                    leading: const Icon(AppIcons.playCircle),
                     title: Text('Dal ${Dates.month(_start)}'),
                     subtitle: const Text('Mese della prima scadenza'),
                     onTap: () async {
@@ -431,7 +432,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
                       ],
                     ),
                     if (data.isPaired)
-                      SwitchListTile.adaptive(
+                      AppSwitchTile(
                         contentPadding: EdgeInsets.zero,
                         title: const Text('Spesa di coppia'),
                         subtitle: Text(
@@ -444,7 +445,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
                             ? null
                             : (v) => setState(() => _shared = v),
                       ),
-                    SwitchListTile.adaptive(
+                    AppSwitchTile(
                       contentPadding: EdgeInsets.zero,
                       title: const Text('Spesa fissa'),
                       subtitle: const Text(
@@ -454,7 +455,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
                       onChanged: (v) => setState(() => _fixed = v),
                     ),
                   ],
-                  SwitchListTile.adaptive(
+                  AppSwitchTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Registra automaticamente alla scadenza'),
                     value: _autoPost,
@@ -490,7 +491,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
                             .deleteRecurring(widget.rule!);
                         if (context.mounted) Navigator.of(context).pop();
                       },
-                      icon: const Icon(Icons.delete_outline_rounded),
+                      icon: const Icon(AppIcons.delete),
                       label: const Text('Elimina ricorrenza'),
                     ),
                 ],

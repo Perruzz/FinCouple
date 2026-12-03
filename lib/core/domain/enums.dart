@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_icons.dart';
+import 'icon_keys.dart';
+
 /// Conversione tra i nomi degli enum Dart (camelCase) e i valori salvati nel
 /// database e su Firestore (snake_case), es. `AccountType.creditCard` ⇄
 /// `credit_card`.
@@ -48,13 +51,13 @@ enum DataMode {
 
 /// Tipologie di conto.
 enum AccountType {
-  checking('Conto corrente', Icons.account_balance_rounded, isLiquid: true),
-  prepaid('Carta prepagata', Icons.credit_card_rounded, isLiquid: true),
-  cash('Contanti', Icons.payments_rounded, isLiquid: true),
-  savings('Conto deposito', Icons.savings_rounded),
-  investment('Conto titoli / PAC', Icons.trending_up_rounded),
-  creditCard('Carta di credito', Icons.credit_score_rounded, isLiability: true),
-  loan('Prestito / Mutuo', Icons.request_quote_rounded, isLiability: true);
+  checking('Conto corrente', AppIcons.duoBank, isLiquid: true),
+  prepaid('Carta prepagata', AppIcons.duoCreditCard, isLiquid: true),
+  cash('Contanti', AppIcons.duoCash, isLiquid: true),
+  savings('Conto deposito', AppIcons.duoSavings),
+  investment('Conto titoli / PAC', AppIcons.duoInvestment),
+  creditCard('Carta di credito', AppIcons.duoCardholder, isLiability: true),
+  loan('Prestito / Mutuo', AppIcons.duoLoan, isLiability: true);
 
   const AccountType(
     this.label,
@@ -78,17 +81,9 @@ enum AccountType {
 
 /// Matrice privacy di un conto individuale verso il partner.
 enum AccountVisibility {
-  private('Privato', 'Invisibile al partner', Icons.lock_rounded),
-  balanceOnly(
-    'Solo saldo',
-    'Il partner vede solo il totale',
-    Icons.visibility_outlined,
-  ),
-  transparent(
-    'Trasparente',
-    'Visibilità completa dei movimenti',
-    Icons.visibility_rounded,
-  );
+  private('Privato', 'Invisibile al partner', AppIcons.lock),
+  balanceOnly('Solo saldo', 'Il partner vede solo il totale', AppIcons.coins),
+  transparent('Trasparente', 'Visibilità completa dei movimenti', AppIcons.eye);
 
   const AccountVisibility(this.label, this.description, this.icon);
   final String label;
@@ -175,24 +170,26 @@ enum ScheduledStatus {
 }
 
 enum GoalKind {
-  emergency('Fondo emergenza', '🛟'),
-  car('Auto', '🚗'),
-  house('Casa', '🏡'),
-  travel('Viaggio', '✈️'),
-  tech('Tecnologia', '💻'),
-  education('Formazione', '🎓'),
-  wedding('Matrimonio', '💍'),
-  other('Altro', '🎯');
+  emergency('Fondo emergenza', IconKeys.lifebuoy),
+  car('Auto', IconKeys.car),
+  house('Casa', IconKeys.house),
+  travel('Viaggio', IconKeys.airplane),
+  tech('Tecnologia', IconKeys.laptop),
+  education('Formazione', IconKeys.graduation),
+  wedding('Matrimonio', IconKeys.champagne),
+  other('Altro', IconKeys.target);
 
-  const GoalKind(this.label, this.emoji);
+  const GoalKind(this.label, this.iconKey);
   final String label;
-  final String emoji;
+
+  /// Icona predefinita della tipologia (chiave di [IconKeys]).
+  final String iconKey;
 }
 
 enum WishlistType {
-  wishlist('Wishlist', Icons.favorite_rounded),
-  shopping('Lista spesa', Icons.shopping_basket_rounded),
-  gift('Idea regalo', Icons.card_giftcard_rounded);
+  wishlist('Wishlist', AppIcons.duoHeart),
+  shopping('Lista spesa', AppIcons.duoBasket),
+  gift('Idea regalo', AppIcons.duoGift);
 
   const WishlistType(this.label, this.icon);
   final String label;

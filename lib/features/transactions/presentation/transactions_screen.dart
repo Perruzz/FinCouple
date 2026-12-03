@@ -7,10 +7,12 @@ import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
 import '../../../core/domain/macroarea.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/bouncy_tap.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/sheets.dart';
@@ -89,7 +91,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'fab-transactions',
         onPressed: () => showQuickAdd(context),
-        icon: const Icon(Icons.add_rounded),
+        icon: const Icon(AppIcons.add),
         label: const Text('Movimento'),
       ),
       body: FinanceDataBuilder(
@@ -116,9 +118,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                   IconButton(
                     tooltip: 'Cerca',
                     icon: Icon(
-                      _showSearch
-                          ? Icons.search_off_rounded
-                          : Icons.search_rounded,
+                      _showSearch ? AppIcons.searchOff : AppIcons.search,
                     ),
                     onPressed: () => setState(() {
                       _showSearch = !_showSearch;
@@ -130,12 +130,12 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                   ),
                   IconButton(
                     tooltip: 'Archivio scontrini',
-                    icon: const Icon(Icons.receipt_long_rounded),
+                    icon: const Icon(AppIcons.duoReceipt),
                     onPressed: () => context.push('/receipts'),
                   ),
                   IconButton(
                     tooltip: 'Analisi',
-                    icon: const Icon(Icons.insights_rounded),
+                    icon: const Icon(AppIcons.duoReport),
                     onPressed: () => context.push('/analytics'),
                   ),
                 ],
@@ -156,7 +156,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                                   decoration: const InputDecoration(
                                     hintText:
                                         'Cerca esercente, nota, categoria…',
-                                    prefixIcon: Icon(Icons.search_rounded),
+                                    prefixIcon: Icon(AppIcons.search),
                                   ),
                                   onChanged: (v) => setState(() => _query = v),
                                 ),
@@ -217,7 +217,9 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 SliverFillRemaining(
                   hasScrollBody: false,
                   child: EmptyState(
-                    emoji: _hasFilters || _query.isNotEmpty ? '🔍' : '🧾',
+                    icon: _hasFilters || _query.isNotEmpty
+                        ? AppIcons.duoSearch
+                        : AppIcons.duoReceipt,
                     title: _hasFilters || _query.isNotEmpty
                         ? 'Nessun risultato'
                         : 'Ancora nessun movimento',
@@ -321,10 +323,7 @@ class _DismissibleTile extends ConsumerWidget {
           color: context.colors.errorContainer,
           borderRadius: BorderRadius.circular(16),
         ),
-        child: Icon(
-          Icons.delete_outline_rounded,
-          color: context.colors.onErrorContainer,
-        ),
+        child: Icon(AppIcons.delete, color: context.colors.onErrorContainer),
       ),
       confirmDismiss: (_) async {
         await Haptics.medium();
@@ -420,19 +419,29 @@ class _FilterBar extends StatelessWidget {
           if (onClear != null)
             Padding(
               padding: const EdgeInsets.only(right: 6),
-              child: ActionChip(
-                avatar: const Icon(Icons.close_rounded, size: 16),
-                label: const Text('Azzera'),
-                onPressed: onClear,
+              child: BouncyTap(
+                child: ActionChip(
+                  avatar: const Icon(AppIcons.close, size: 16),
+                  label: const Text('Azzera'),
+                  onPressed: () {
+                    Haptics.light();
+                    onClear!();
+                  },
+                ),
               ),
             ),
           for (final entry in ownerLabels.entries)
             Padding(
               padding: const EdgeInsets.only(right: 6),
-              child: ChoiceChip(
-                label: Text(entry.value),
-                selected: owner == entry.key,
-                onSelected: (_) => onOwner(entry.key),
+              child: BouncyTap(
+                child: ChoiceChip(
+                  label: Text(entry.value),
+                  selected: owner == entry.key,
+                  onSelected: (_) {
+                    Haptics.selection();
+                    onOwner(entry.key);
+                  },
+                ),
               ),
             ),
           Padding(
@@ -476,7 +485,7 @@ class _FilterBar extends StatelessWidget {
                     -i,
                     preferredDay: 1,
                   );
-                  return (m, Dates.month(m), Icons.calendar_today_rounded);
+                  return (m, Dates.month(m), AppIcons.today);
                 }(),
             ],
             onSelected: onMonth,
@@ -520,10 +529,14 @@ class _MenuChip<T> extends StatelessWidget {
             ),
           ),
       ],
-      onSelected: (i) => onSelected(i < 0 ? null : entries[i].$1),
+      onOpened: Haptics.selection,
+      onSelected: (i) {
+        Haptics.selection();
+        onSelected(i < 0 ? null : entries[i].$1);
+      },
       child: Chip(
         label: Text(label),
-        avatar: const Icon(Icons.expand_more_rounded, size: 18),
+        avatar: const Icon(AppIcons.expand, size: 18),
         backgroundColor: active ? context.colors.primaryContainer : null,
       ),
     );

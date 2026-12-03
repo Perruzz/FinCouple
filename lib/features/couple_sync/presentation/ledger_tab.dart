@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/finance_data.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/money.dart';
@@ -12,6 +13,7 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/celebration.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
+import '../../../core/widgets/icon_badge.dart';
 import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/progress.dart';
 import '../../../core/widgets/sheets.dart';
@@ -31,7 +33,8 @@ class LedgerTab extends ConsumerWidget {
     if (ledger == null) return const LoadingView();
     if (!data.isPaired) {
       return EmptyState(
-        emoji: '💌',
+        icon: AppIcons.duoEnvelope,
+        actionIcon: AppIcons.qrCode,
         title: 'Il partner non si è ancora unito',
         message: 'Condividi il codice invito per iniziare a dividere le spese.',
         actionLabel: 'Mostra codice',
@@ -59,8 +62,8 @@ class LedgerTab extends ConsumerWidget {
                     child:
                         Icon(
                               ledger.isSettled
-                                  ? Icons.favorite_rounded
-                                  : Icons.arrow_forward_rounded,
+                                  ? AppIcons.duoHeart
+                                  : AppIcons.forward,
                               color: context.colors.primary,
                               size: 30,
                             )
@@ -87,7 +90,15 @@ class LedgerTab extends ConsumerWidget {
               ),
               const SizedBox(height: 4),
               if (ledger.isSettled)
-                const Text('🎉', style: TextStyle(fontSize: 34))
+                IconBadge(
+                  icon: AppIcons.duoConfetti,
+                  tint: fin.positive,
+                  size: 52,
+                ).animate().scale(
+                  begin: const Offset(0.6, 0.6),
+                  duration: 600.ms,
+                  curve: Curves.elasticOut,
+                )
               else
                 MoneyText(
                   ledger.amount,
@@ -103,7 +114,7 @@ class LedgerTab extends ConsumerWidget {
                   onPressed: ledger.isSettled
                       ? null
                       : () => showSettleSheet(context, data, ledger),
-                  icon: const Icon(Icons.handshake_rounded),
+                  icon: const Icon(AppIcons.duoHandshake),
                   label: const Text('Salda il conto'),
                 ),
               ),
@@ -168,7 +179,7 @@ class LedgerTab extends ConsumerWidget {
         const SectionHeader('Storico'),
         if (ledger.items.isEmpty)
           const EmptyState(
-            emoji: '🤝',
+            icon: AppIcons.duoHandshake,
             title: 'Nessuna spesa condivisa da un conto personale',
             compact: true,
           )
@@ -235,7 +246,7 @@ class _LedgerRow extends StatelessWidget {
       onTap: () => context.push('/transactions/${item.tx.id}'),
       leading: MacroareaIcon(
         macroarea: item.tx.macroarea,
-        icon: isSettlement ? Icons.handshake_rounded : null,
+        icon: isSettlement ? AppIcons.duoHandshake : null,
         size: 40,
       ),
       title: Text(item.tx.title, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -323,7 +334,8 @@ class _SettleSheetState extends ConsumerState<_SettleSheet> {
         context,
         title: 'Conti in pari!',
         message: 'Il bonifico di pareggio è stato registrato.',
-        emoji: '🤝',
+        icon: AppIcons.duoHandshake,
+        tint: context.fin.positive,
       );
     } else {
       showSnack(context, 'Pareggio parziale registrato');

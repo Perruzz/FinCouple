@@ -183,7 +183,7 @@ class ReminderEngine {
         SmartReminder(
           id: 'goal-${g.id}',
           kind: ReminderKind.goalBehind,
-          title: '${g.emoji} ${g.name} è in ritardo',
+          title: '${g.name} è in ritardo',
           message:
               'Servono ${Money.formatRounded(GoalMath.requiredMonthly(g, saved, now: _today))}/mese per arrivare a ${Dates.monthShort(g.targetDate)}.',
           date: g.targetDate,

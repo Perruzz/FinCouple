@@ -42,7 +42,9 @@ part 'app_router.g.dart';
 
 final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
-/// Transizione "shared axis" morbida: dissolvenza + leggero scorrimento.
+/// Transizione morbida tra schermate: dissolvenza + scorrimento verticale
+/// leggero in ingresso; la pagina sottostante si attenua e arretra appena.
+/// Curve "emphasized" di Material 3, fluide a 60/120 fps.
 CustomTransitionPage<void> _page(
   GoRouterState state,
   Widget child, {
@@ -52,22 +54,36 @@ CustomTransitionPage<void> _page(
     key: state.pageKey,
     child: child,
     fullscreenDialog: modal,
-    transitionDuration: const Duration(milliseconds: 380),
-    reverseTransitionDuration: const Duration(milliseconds: 300),
+    transitionDuration: Duration(milliseconds: modal ? 460 : 400),
+    reverseTransitionDuration: const Duration(milliseconds: 280),
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      if (MediaQuery.disableAnimationsOf(context)) return child;
       final curved = CurvedAnimation(
         parent: animation,
-        curve: Curves.easeOutCubic,
+        curve: Curves.easeOutQuart,
         reverseCurve: Curves.easeInCubic,
       );
-      final offset = modal ? const Offset(0, 0.06) : const Offset(0.06, 0);
+      final background = CurvedAnimation(
+        parent: secondaryAnimation,
+        curve: Curves.easeOutCubic,
+      );
+      final offset = Offset(0, modal ? 0.08 : 0.035);
       return FadeTransition(
-        opacity: curved,
+        opacity: Tween(begin: 0.0, end: 1.0).animate(
+          CurvedAnimation(
+            parent: animation,
+            curve: const Interval(0, 0.7, curve: Curves.easeOut),
+            reverseCurve: Curves.easeIn,
+          ),
+        ),
         child: SlideTransition(
           position: Tween(begin: offset, end: Offset.zero).animate(curved),
           child: FadeTransition(
-            opacity: Tween(begin: 1.0, end: 0.92).animate(secondaryAnimation),
-            child: child,
+            opacity: Tween(begin: 1.0, end: 0.9).animate(background),
+            child: ScaleTransition(
+              scale: Tween(begin: 1.0, end: 0.985).animate(background),
+              child: child,
+            ),
           ),
         ),
       );
@@ -306,13 +322,18 @@ class _BranchView extends StatelessWidget {
             enabled: active,
             child: AnimatedOpacity(
               opacity: active ? 1 : 0,
-              duration: const Duration(milliseconds: 240),
+              duration: const Duration(milliseconds: 260),
               curve: Curves.easeOut,
-              child: AnimatedScale(
-                scale: active ? 1 : 0.985,
-                duration: const Duration(milliseconds: 280),
+              child: AnimatedSlide(
+                offset: active ? Offset.zero : const Offset(0, 0.012),
+                duration: const Duration(milliseconds: 320),
                 curve: Curves.easeOutCubic,
-                child: child,
+                child: AnimatedScale(
+                  scale: active ? 1 : 0.985,
+                  duration: const Duration(milliseconds: 320),
+                  curve: Curves.easeOutCubic,
+                  child: child,
+                ),
               ),
             ),
           ),

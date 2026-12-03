@@ -529,9 +529,11 @@ class $PartnersTable extends Partners with TableInfo<$PartnersTable, Partner> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _emojiMeta = const VerificationMeta('emoji');
+  static const VerificationMeta _iconKeyMeta = const VerificationMeta(
+    'iconKey',
+  );
   @override
-  late final GeneratedColumn<String> emoji = GeneratedColumn<String>(
+  late final GeneratedColumn<String> iconKey = GeneratedColumn<String>(
     'emoji',
     aliasedName,
     false,
@@ -567,7 +569,7 @@ class $PartnersTable extends Partners with TableInfo<$PartnersTable, Partner> {
     coupleId,
     userId,
     displayName,
-    emoji,
+    iconKey,
     colorIndex,
     role,
   ];
@@ -637,11 +639,11 @@ class $PartnersTable extends Partners with TableInfo<$PartnersTable, Partner> {
     }
     if (data.containsKey('emoji')) {
       context.handle(
-        _emojiMeta,
-        emoji.isAcceptableOrUnknown(data['emoji']!, _emojiMeta),
+        _iconKeyMeta,
+        iconKey.isAcceptableOrUnknown(data['emoji']!, _iconKeyMeta),
       );
     } else if (isInserting) {
-      context.missing(_emojiMeta);
+      context.missing(_iconKeyMeta);
     }
     if (data.containsKey('color_index')) {
       context.handle(
@@ -676,7 +678,7 @@ class $PartnersTable extends Partners with TableInfo<$PartnersTable, Partner> {
         DriftSqlType.string,
         data['${effectivePrefix}display_name'],
       )!,
-      emoji: attachedDatabase.typeMapping.read(
+      iconKey: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}emoji'],
       )!,
@@ -722,7 +724,7 @@ class PartnersCompanion extends UpdateCompanion<Partner> {
   final Value<String> coupleId;
   final Value<String?> userId;
   final Value<String> displayName;
-  final Value<String> emoji;
+  final Value<String> iconKey;
   final Value<int> colorIndex;
   final Value<PartnerRole> role;
   final Value<int> rowid;
@@ -734,7 +736,7 @@ class PartnersCompanion extends UpdateCompanion<Partner> {
     this.coupleId = const Value.absent(),
     this.userId = const Value.absent(),
     this.displayName = const Value.absent(),
-    this.emoji = const Value.absent(),
+    this.iconKey = const Value.absent(),
     this.colorIndex = const Value.absent(),
     this.role = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -747,7 +749,7 @@ class PartnersCompanion extends UpdateCompanion<Partner> {
     required String coupleId,
     this.userId = const Value.absent(),
     required String displayName,
-    required String emoji,
+    required String iconKey,
     required int colorIndex,
     required PartnerRole role,
     this.rowid = const Value.absent(),
@@ -756,7 +758,7 @@ class PartnersCompanion extends UpdateCompanion<Partner> {
        updatedAt = Value(updatedAt),
        coupleId = Value(coupleId),
        displayName = Value(displayName),
-       emoji = Value(emoji),
+       iconKey = Value(iconKey),
        colorIndex = Value(colorIndex),
        role = Value(role);
   static Insertable<Partner> custom({
@@ -767,7 +769,7 @@ class PartnersCompanion extends UpdateCompanion<Partner> {
     Expression<String>? coupleId,
     Expression<String>? userId,
     Expression<String>? displayName,
-    Expression<String>? emoji,
+    Expression<String>? iconKey,
     Expression<int>? colorIndex,
     Expression<String>? role,
     Expression<int>? rowid,
@@ -780,7 +782,7 @@ class PartnersCompanion extends UpdateCompanion<Partner> {
       if (coupleId != null) 'couple_id': coupleId,
       if (userId != null) 'user_id': userId,
       if (displayName != null) 'display_name': displayName,
-      if (emoji != null) 'emoji': emoji,
+      if (iconKey != null) 'emoji': iconKey,
       if (colorIndex != null) 'color_index': colorIndex,
       if (role != null) 'role': role,
       if (rowid != null) 'rowid': rowid,
@@ -795,7 +797,7 @@ class PartnersCompanion extends UpdateCompanion<Partner> {
     Value<String>? coupleId,
     Value<String?>? userId,
     Value<String>? displayName,
-    Value<String>? emoji,
+    Value<String>? iconKey,
     Value<int>? colorIndex,
     Value<PartnerRole>? role,
     Value<int>? rowid,
@@ -808,7 +810,7 @@ class PartnersCompanion extends UpdateCompanion<Partner> {
       coupleId: coupleId ?? this.coupleId,
       userId: userId ?? this.userId,
       displayName: displayName ?? this.displayName,
-      emoji: emoji ?? this.emoji,
+      iconKey: iconKey ?? this.iconKey,
       colorIndex: colorIndex ?? this.colorIndex,
       role: role ?? this.role,
       rowid: rowid ?? this.rowid,
@@ -839,8 +841,8 @@ class PartnersCompanion extends UpdateCompanion<Partner> {
     if (displayName.present) {
       map['display_name'] = Variable<String>(displayName.value);
     }
-    if (emoji.present) {
-      map['emoji'] = Variable<String>(emoji.value);
+    if (iconKey.present) {
+      map['emoji'] = Variable<String>(iconKey.value);
     }
     if (colorIndex.present) {
       map['color_index'] = Variable<int>(colorIndex.value);
@@ -866,7 +868,7 @@ class PartnersCompanion extends UpdateCompanion<Partner> {
           ..write('coupleId: $coupleId, ')
           ..write('userId: $userId, ')
           ..write('displayName: $displayName, ')
-          ..write('emoji: $emoji, ')
+          ..write('iconKey: $iconKey, ')
           ..write('colorIndex: $colorIndex, ')
           ..write('role: $role, ')
           ..write('rowid: $rowid')
@@ -888,7 +890,7 @@ class _$PartnerInsertable implements Insertable<Partner> {
       coupleId: Value(_object.coupleId),
       userId: Value(_object.userId),
       displayName: Value(_object.displayName),
-      emoji: Value(_object.emoji),
+      iconKey: Value(_object.iconKey),
       colorIndex: Value(_object.colorIndex),
       role: Value(_object.role),
     ).toColumns(false);
@@ -2498,9 +2500,11 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, Goal> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _emojiMeta = const VerificationMeta('emoji');
+  static const VerificationMeta _iconKeyMeta = const VerificationMeta(
+    'iconKey',
+  );
   @override
-  late final GeneratedColumn<String> emoji = GeneratedColumn<String>(
+  late final GeneratedColumn<String> iconKey = GeneratedColumn<String>(
     'emoji',
     aliasedName,
     false,
@@ -2616,7 +2620,7 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, Goal> {
     coupleId,
     ownerId,
     name,
-    emoji,
+    iconKey,
     colorIndex,
     kind,
     targetCents,
@@ -2690,11 +2694,11 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, Goal> {
     }
     if (data.containsKey('emoji')) {
       context.handle(
-        _emojiMeta,
-        emoji.isAcceptableOrUnknown(data['emoji']!, _emojiMeta),
+        _iconKeyMeta,
+        iconKey.isAcceptableOrUnknown(data['emoji']!, _iconKeyMeta),
       );
     } else if (isInserting) {
-      context.missing(_emojiMeta);
+      context.missing(_iconKeyMeta);
     }
     if (data.containsKey('color_index')) {
       context.handle(
@@ -2793,7 +2797,7 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, Goal> {
         DriftSqlType.string,
         data['${effectivePrefix}name'],
       )!,
-      emoji: attachedDatabase.typeMapping.read(
+      iconKey: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}emoji'],
       )!,
@@ -2867,7 +2871,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
   final Value<String> coupleId;
   final Value<String?> ownerId;
   final Value<String> name;
-  final Value<String> emoji;
+  final Value<String> iconKey;
   final Value<int> colorIndex;
   final Value<GoalKind> kind;
   final Value<int> targetCents;
@@ -2886,7 +2890,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
     this.coupleId = const Value.absent(),
     this.ownerId = const Value.absent(),
     this.name = const Value.absent(),
-    this.emoji = const Value.absent(),
+    this.iconKey = const Value.absent(),
     this.colorIndex = const Value.absent(),
     this.kind = const Value.absent(),
     this.targetCents = const Value.absent(),
@@ -2906,7 +2910,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
     required String coupleId,
     this.ownerId = const Value.absent(),
     required String name,
-    required String emoji,
+    required String iconKey,
     required int colorIndex,
     required GoalKind kind,
     required int targetCents,
@@ -2922,7 +2926,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
        updatedAt = Value(updatedAt),
        coupleId = Value(coupleId),
        name = Value(name),
-       emoji = Value(emoji),
+       iconKey = Value(iconKey),
        colorIndex = Value(colorIndex),
        kind = Value(kind),
        targetCents = Value(targetCents),
@@ -2938,7 +2942,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
     Expression<String>? coupleId,
     Expression<String>? ownerId,
     Expression<String>? name,
-    Expression<String>? emoji,
+    Expression<String>? iconKey,
     Expression<int>? colorIndex,
     Expression<String>? kind,
     Expression<int>? targetCents,
@@ -2958,7 +2962,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
       if (coupleId != null) 'couple_id': coupleId,
       if (ownerId != null) 'owner_id': ownerId,
       if (name != null) 'name': name,
-      if (emoji != null) 'emoji': emoji,
+      if (iconKey != null) 'emoji': iconKey,
       if (colorIndex != null) 'color_index': colorIndex,
       if (kind != null) 'kind': kind,
       if (targetCents != null) 'target_cents': targetCents,
@@ -2980,7 +2984,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
     Value<String>? coupleId,
     Value<String?>? ownerId,
     Value<String>? name,
-    Value<String>? emoji,
+    Value<String>? iconKey,
     Value<int>? colorIndex,
     Value<GoalKind>? kind,
     Value<int>? targetCents,
@@ -3000,7 +3004,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
       coupleId: coupleId ?? this.coupleId,
       ownerId: ownerId ?? this.ownerId,
       name: name ?? this.name,
-      emoji: emoji ?? this.emoji,
+      iconKey: iconKey ?? this.iconKey,
       colorIndex: colorIndex ?? this.colorIndex,
       kind: kind ?? this.kind,
       targetCents: targetCents ?? this.targetCents,
@@ -3038,8 +3042,8 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
     if (name.present) {
       map['name'] = Variable<String>(name.value);
     }
-    if (emoji.present) {
-      map['emoji'] = Variable<String>(emoji.value);
+    if (iconKey.present) {
+      map['emoji'] = Variable<String>(iconKey.value);
     }
     if (colorIndex.present) {
       map['color_index'] = Variable<int>(colorIndex.value);
@@ -3086,7 +3090,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
           ..write('coupleId: $coupleId, ')
           ..write('ownerId: $ownerId, ')
           ..write('name: $name, ')
-          ..write('emoji: $emoji, ')
+          ..write('iconKey: $iconKey, ')
           ..write('colorIndex: $colorIndex, ')
           ..write('kind: $kind, ')
           ..write('targetCents: $targetCents, ')
@@ -3115,7 +3119,7 @@ class _$GoalInsertable implements Insertable<Goal> {
       coupleId: Value(_object.coupleId),
       ownerId: Value(_object.ownerId),
       name: Value(_object.name),
-      emoji: Value(_object.emoji),
+      iconKey: Value(_object.iconKey),
       colorIndex: Value(_object.colorIndex),
       kind: Value(_object.kind),
       targetCents: Value(_object.targetCents),
@@ -8428,7 +8432,7 @@ typedef $$PartnersTableCreateCompanionBuilder = PartnersCompanion Function({
   required String coupleId,
   Value<String?> userId,
   required String displayName,
-  required String emoji,
+  required String iconKey,
   required int colorIndex,
   required PartnerRole role,
   Value<int> rowid,
@@ -8441,7 +8445,7 @@ typedef $$PartnersTableUpdateCompanionBuilder = PartnersCompanion Function({
   Value<String> coupleId,
   Value<String?> userId,
   Value<String> displayName,
-  Value<String> emoji,
+  Value<String> iconKey,
   Value<int> colorIndex,
   Value<PartnerRole> role,
   Value<int> rowid,
@@ -8491,8 +8495,8 @@ class $$PartnersTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get emoji => $composableBuilder(
-    column: $table.emoji,
+  ColumnFilters<String> get iconKey => $composableBuilder(
+    column: $table.iconKey,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8552,8 +8556,8 @@ class $$PartnersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get emoji => $composableBuilder(
-    column: $table.emoji,
+  ColumnOrderings<String> get iconKey => $composableBuilder(
+    column: $table.iconKey,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -8600,8 +8604,8 @@ class $$PartnersTableAnnotationComposer
     builder: (column) => column,
   );
 
-  GeneratedColumn<String> get emoji =>
-      $composableBuilder(column: $table.emoji, builder: (column) => column);
+  GeneratedColumn<String> get iconKey =>
+      $composableBuilder(column: $table.iconKey, builder: (column) => column);
 
   GeneratedColumn<int> get colorIndex => $composableBuilder(
     column: $table.colorIndex,
@@ -8647,7 +8651,7 @@ class $$PartnersTableTableManager
                 Value<String> coupleId = const Value.absent(),
                 Value<String?> userId = const Value.absent(),
                 Value<String> displayName = const Value.absent(),
-                Value<String> emoji = const Value.absent(),
+                Value<String> iconKey = const Value.absent(),
                 Value<int> colorIndex = const Value.absent(),
                 Value<PartnerRole> role = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -8659,7 +8663,7 @@ class $$PartnersTableTableManager
                 coupleId: coupleId,
                 userId: userId,
                 displayName: displayName,
-                emoji: emoji,
+                iconKey: iconKey,
                 colorIndex: colorIndex,
                 role: role,
                 rowid: rowid,
@@ -8673,7 +8677,7 @@ class $$PartnersTableTableManager
                 required String coupleId,
                 Value<String?> userId = const Value.absent(),
                 required String displayName,
-                required String emoji,
+                required String iconKey,
                 required int colorIndex,
                 required PartnerRole role,
                 Value<int> rowid = const Value.absent(),
@@ -8685,7 +8689,7 @@ class $$PartnersTableTableManager
                 coupleId: coupleId,
                 userId: userId,
                 displayName: displayName,
-                emoji: emoji,
+                iconKey: iconKey,
                 colorIndex: colorIndex,
                 role: role,
                 rowid: rowid,
@@ -9653,7 +9657,7 @@ typedef $$GoalsTableCreateCompanionBuilder = GoalsCompanion Function({
   required String coupleId,
   Value<String?> ownerId,
   required String name,
-  required String emoji,
+  required String iconKey,
   required int colorIndex,
   required GoalKind kind,
   required int targetCents,
@@ -9673,7 +9677,7 @@ typedef $$GoalsTableUpdateCompanionBuilder = GoalsCompanion Function({
   Value<String> coupleId,
   Value<String?> ownerId,
   Value<String> name,
-  Value<String> emoji,
+  Value<String> iconKey,
   Value<int> colorIndex,
   Value<GoalKind> kind,
   Value<int> targetCents,
@@ -9729,8 +9733,8 @@ class $$GoalsTableFilterComposer extends Composer<_$AppDatabase, $GoalsTable> {
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get emoji => $composableBuilder(
-    column: $table.emoji,
+  ColumnFilters<String> get iconKey => $composableBuilder(
+    column: $table.iconKey,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9825,8 +9829,8 @@ class $$GoalsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get emoji => $composableBuilder(
-    column: $table.emoji,
+  ColumnOrderings<String> get iconKey => $composableBuilder(
+    column: $table.iconKey,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -9906,8 +9910,8 @@ class $$GoalsTableAnnotationComposer
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
 
-  GeneratedColumn<String> get emoji =>
-      $composableBuilder(column: $table.emoji, builder: (column) => column);
+  GeneratedColumn<String> get iconKey =>
+      $composableBuilder(column: $table.iconKey, builder: (column) => column);
 
   GeneratedColumn<int> get colorIndex => $composableBuilder(
     column: $table.colorIndex,
@@ -9984,7 +9988,7 @@ class $$GoalsTableTableManager
                 Value<String> coupleId = const Value.absent(),
                 Value<String?> ownerId = const Value.absent(),
                 Value<String> name = const Value.absent(),
-                Value<String> emoji = const Value.absent(),
+                Value<String> iconKey = const Value.absent(),
                 Value<int> colorIndex = const Value.absent(),
                 Value<GoalKind> kind = const Value.absent(),
                 Value<int> targetCents = const Value.absent(),
@@ -10003,7 +10007,7 @@ class $$GoalsTableTableManager
                 coupleId: coupleId,
                 ownerId: ownerId,
                 name: name,
-                emoji: emoji,
+                iconKey: iconKey,
                 colorIndex: colorIndex,
                 kind: kind,
                 targetCents: targetCents,
@@ -10024,7 +10028,7 @@ class $$GoalsTableTableManager
                 required String coupleId,
                 Value<String?> ownerId = const Value.absent(),
                 required String name,
-                required String emoji,
+                required String iconKey,
                 required int colorIndex,
                 required GoalKind kind,
                 required int targetCents,
@@ -10043,7 +10047,7 @@ class $$GoalsTableTableManager
                 coupleId: coupleId,
                 ownerId: ownerId,
                 name: name,
-                emoji: emoji,
+                iconKey: iconKey,
                 colorIndex: colorIndex,
                 kind: kind,
                 targetCents: targetCents,

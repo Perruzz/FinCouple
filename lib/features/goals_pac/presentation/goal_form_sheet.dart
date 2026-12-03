@@ -4,17 +4,21 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
+import '../../../core/domain/icon_keys.dart';
 import '../../../core/domain/ids.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/providers/data_providers.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/pastel_palette.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/bouncy_tap.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
+import '../../../core/widgets/icon_badge.dart';
 import '../../../core/widgets/sheets.dart';
 import '../domain/goal_math.dart';
 
@@ -60,7 +64,10 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
     text: widget.goal?.name ?? widget.name ?? '',
   );
   late GoalKind _kind = widget.goal?.kind ?? GoalKind.other;
-  late String _emoji = widget.goal?.emoji ?? GoalKind.other.emoji;
+  late String _iconKey = IconKeys.normalizeGoal(
+    widget.goal?.iconKey,
+    fallback: (widget.goal?.kind ?? GoalKind.other).iconKey,
+  );
   late int _target = widget.goal?.targetCents ?? widget.targetCents ?? 0;
   late int _initial = widget.goal?.initialSavedCents ?? 0;
   late DateTime _date =
@@ -95,7 +102,7 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
     final goal = _isEdit
         ? widget.goal!.copyWith(
             name: _name.text.trim(),
-            emoji: _emoji,
+            iconKey: _iconKey,
             kind: _kind,
             targetCents: _target,
             targetDate: _date,
@@ -110,7 +117,7 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
             coupleId: data.couple.id,
             ownerId: _isCouple ? null : data.me.id,
             name: _name.text.trim(),
-            emoji: _emoji,
+            iconKey: _iconKey,
             colorIndex: _colorIndex,
             kind: _kind,
             targetCents: _target,
@@ -135,7 +142,7 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
       id: 'preview',
       coupleId: data.couple.id,
       name: _name.text,
-      emoji: _emoji,
+      iconKey: _iconKey,
       colorIndex: _colorIndex,
       kind: _kind,
       targetCents: _target <= 0 ? 1 : _target,
@@ -171,12 +178,16 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
                           Padding(
                             padding: const EdgeInsets.only(right: 8),
                             child: ChoiceChip(
-                              label: Text('${k.emoji} ${k.label}'),
+                              avatar: Icon(AppIcons.goal(k.iconKey), size: 18),
+                              label: Text(k.label),
                               selected: _kind == k,
-                              onSelected: (_) => setState(() {
-                                _kind = k;
-                                _emoji = k.emoji;
-                              }),
+                              onSelected: (_) {
+                                Haptics.selection();
+                                setState(() {
+                                  _kind = k;
+                                  _iconKey = k.iconKey;
+                                });
+                              },
                             ),
                           ),
                       ],
@@ -190,10 +201,11 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
                       labelText: 'Nome obiettivo',
                       hintText: 'es. Auto usata senza finanziamento',
                       prefixIcon: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Text(
-                          _emoji,
-                          style: const TextStyle(fontSize: 20),
+                        padding: const EdgeInsets.all(8),
+                        child: IconBadge(
+                          icon: AppIcons.goal(_iconKey),
+                          tint: accentSwatch(_colorIndex),
+                          size: 34,
                         ),
                       ),
                     ),
@@ -224,12 +236,12 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
                   const SizedBox(height: 12),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.event_rounded),
+                    leading: const Icon(AppIcons.duoCalendar),
                     title: const Text('Data obiettivo'),
                     subtitle: Text(
                       '${Dates.month(_date)} · ${Dates.countdown(_date)}',
                     ),
-                    trailing: const Icon(Icons.edit_calendar_rounded),
+                    trailing: const Icon(AppIcons.eventPlan),
                     onTap: () async {
                       final picked = await pickMonth(context, initial: _date);
                       if (picked != null) {
@@ -243,12 +255,12 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
                         ButtonSegment(
                           value: true,
                           label: Text('Di coppia'),
-                          icon: Icon(Icons.people_alt_rounded),
+                          icon: Icon(AppIcons.users),
                         ),
                         ButtonSegment(
                           value: false,
                           label: Text('Personale'),
-                          icon: Icon(Icons.person_rounded),
+                          icon: Icon(AppIcons.user),
                         ),
                       ],
                       selected: {_isCouple},
@@ -257,7 +269,7 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
                           setState(() => _isCouple = s.first),
                     ),
                   if (!_isCouple)
-                    SwitchListTile.adaptive(
+                    AppSwitchTile(
                       contentPadding: EdgeInsets.zero,
                       title: const Text('Privato'),
                       subtitle: const Text(
@@ -280,7 +292,7 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
                           'Il motore di reverse budgeting li accantona prima di calcolare il budget libero.',
                           style: context.text.bodySmall,
                         ),
-                        SwitchListTile.adaptive(
+                        AppSwitchTile(
                           contentPadding: EdgeInsets.zero,
                           title: const Text(
                             'Imposta una quota mensile diversa',
@@ -301,13 +313,25 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
                     ),
                   ),
                   const SizedBox(height: 14),
+                  Text('Icona', style: context.text.labelLarge),
+                  const SizedBox(height: 8),
+                  IconChoicePicker(
+                    selected: _iconKey,
+                    options: IconKeys.goalOptions,
+                    iconFor: AppIcons.goal,
+                    tint: accentSwatch(_colorIndex),
+                    onSelected: (key) => setState(() => _iconKey = key),
+                  ),
+                  const SizedBox(height: 14),
                   Text('Colore', style: context.text.labelLarge),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 10,
                     children: [
                       for (var i = 0; i < kAccentSwatches.length; i++)
-                        GestureDetector(
+                        BouncyTap(
+                          pressedScale: 0.88,
+                          haptic: TapHaptic.selection,
                           onTap: () => setState(() => _colorIndex = i),
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 200),

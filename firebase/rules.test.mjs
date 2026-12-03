@@ -87,7 +87,7 @@ const partner = (id, uid, role) => ({
   ...base(id),
   user_id: uid,
   display_name: role === 'a' ? 'Anna' : 'Luca',
-  emoji: role === 'a' ? '🌸' : '🧔',
+  emoji: role === 'a' ? 'flower' : 'smiley',
   color_index: role === 'a' ? 0 : 1,
   role,
 });
@@ -136,7 +136,7 @@ const goal = (id, owner, isPrivate) => ({
   ...base(id),
   owner_id: owner,
   name: `Obiettivo ${id}`,
-  emoji: '🎯',
+  emoji: 'target',
   color_index: 0,
   kind: 'travel',
   target_cents: 300000,

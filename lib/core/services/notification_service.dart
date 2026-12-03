@@ -1,12 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
+import 'package:url_launcher/url_launcher.dart';
 
 import '../domain/planned_notification.dart';
 
 /// Notifiche locali per i promemoria intelligenti (spese da definire,
-/// garanzie in scadenza, addebiti ricorrenti, scadenze degli obiettivi).
+/// garanzie in scadenza, addebiti ricorrenti, scadenze degli obiettivi) e per
+/// le nuove versioni dell'app pubblicate su GitHub.
 class NotificationService {
   NotificationService._();
 
@@ -19,6 +23,11 @@ class NotificationService {
 
   static const _channelId = 'fincouple_reminders';
   static const _channelName = 'Promemoria FinCouple';
+  static const _updatesChannelId = 'fincouple_updates';
+  static const _updatesChannelName = 'Aggiornamenti app';
+
+  /// Id fisso: una nuova release sostituisce l'avviso precedente.
+  static const updateNotificationId = 0x0F1C0001;
 
   Future<void> init() async {
     if (_ready || kIsWeb) return;
@@ -34,10 +43,71 @@ class NotificationService {
           requestSoundPermission: false,
         ),
       );
-      await _plugin.initialize(settings: settings);
+      await _plugin.initialize(
+        settings: settings,
+        onDidReceiveNotificationResponse: _onTap,
+      );
       _ready = true;
     } catch (e) {
       debugPrint('Notifiche non disponibili: $e');
+    }
+  }
+
+  /// App aperta toccando una notifica (es. "nuova versione disponibile").
+  Future<void> handleLaunchFromNotification() async {
+    if (!_ready) return;
+    try {
+      final details = await _plugin.getNotificationAppLaunchDetails();
+      if (details?.didNotificationLaunchApp ?? false) {
+        await _openPayload(details?.notificationResponse?.payload);
+      }
+    } catch (e) {
+      debugPrint('Avvio da notifica: $e');
+    }
+  }
+
+  static void _onTap(NotificationResponse response) {
+    unawaited(_openPayload(response.payload));
+  }
+
+  /// I payload delle notifiche di aggiornamento sono link GitHub (https).
+  static Future<void> _openPayload(String? payload) async {
+    final uri = payload == null ? null : Uri.tryParse(payload);
+    if (uri == null || uri.scheme != 'https') return;
+    try {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (e) {
+      debugPrint('Apertura link non riuscita: $e');
+    }
+  }
+
+  /// Avvisa che su GitHub è disponibile una nuova versione: toccando la
+  /// notifica si apre il download (APK su Android o pagina della release).
+  Future<void> showUpdateAvailable({
+    required String versionLabel,
+    required String url,
+  }) async {
+    if (!_ready) await init();
+    if (!_ready) return;
+    try {
+      await _plugin.show(
+        id: updateNotificationId,
+        title: 'Nuova versione di FinCouple disponibile',
+        body: 'FinCouple $versionLabel · Tocca per aggiornare su GitHub',
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails(
+            _updatesChannelId,
+            _updatesChannelName,
+            channelDescription: 'Avviso quando esce una nuova versione',
+            importance: Importance.defaultImportance,
+            priority: Priority.defaultPriority,
+          ),
+          iOS: DarwinNotificationDetails(),
+        ),
+        payload: url,
+      );
+    } catch (e) {
+      debugPrint('Notifica di aggiornamento non inviata: $e');
     }
   }
 

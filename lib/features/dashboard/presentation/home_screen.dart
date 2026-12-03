@@ -3,11 +3,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/domain/finance_data.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/haptics.dart';
+import '../../../core/widgets/bouncy_tap.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/money_text.dart';
+import '../../app_update/presentation/update_banner.dart';
 import '../../transactions/presentation/quick_add_sheet.dart';
 import 'widgets/home_sections.dart';
 import 'widgets/liquidity_card.dart';
@@ -36,12 +39,15 @@ class _QuickAddFab extends StatelessWidget {
         Haptics.heavy();
         context.push('/scanner');
       },
-      child: FloatingActionButton.extended(
-        heroTag: 'fab-home',
-        tooltip: 'Tieni premuto per scansionare uno scontrino',
-        onPressed: () => showQuickAdd(context),
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('Spesa veloce'),
+      child: BouncyTap(
+        pressedScale: 0.94,
+        child: FloatingActionButton.extended(
+          heroTag: 'fab-home',
+          tooltip: 'Tieni premuto per scansionare uno scontrino',
+          onPressed: () => showQuickAdd(context),
+          icon: const Icon(AppIcons.add),
+          label: const Text('Spesa veloce'),
+        ),
       ),
     );
   }
@@ -62,6 +68,7 @@ class _HomeBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sections = <Widget>[
+      const UpdateBanner(),
       DemoBanner(data: data),
       const SyncBanner(),
       SafeToSpendCard(data: data),
@@ -103,7 +110,7 @@ class _HomeBody extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '$_greeting, ${data.me.displayName} ${data.me.emoji}',
+                '$_greeting, ${data.me.displayName}',
                 style: context.text.titleLarge,
               ),
               Text(Dates.full(data.today), style: context.text.bodySmall),
@@ -113,7 +120,9 @@ class _HomeBody extends StatelessWidget {
             const PrivacyEyeButton(),
             Padding(
               padding: const EdgeInsets.only(right: 12),
-              child: GestureDetector(
+              child: BouncyTap(
+                pressedScale: 0.9,
+                haptic: TapHaptic.selection,
                 onTap: () => context.push('/settings'),
                 child: PartnerAvatar(partner: data.me, size: 40),
               ),

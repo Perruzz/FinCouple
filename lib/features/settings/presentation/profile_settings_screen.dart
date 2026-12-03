@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
+import '../../../core/domain/icon_keys.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
@@ -80,7 +82,7 @@ class _CoupleNameCardState extends ConsumerState<_CoupleNameCard> {
             controller: _name,
             decoration: const InputDecoration(
               labelText: 'Nome',
-              prefixIcon: Icon(Icons.home_rounded),
+              prefixIcon: Icon(AppIcons.duoHouse),
             ),
           ),
           const SizedBox(height: 10),
@@ -118,7 +120,7 @@ class _PartnerCardState extends ConsumerState<_PartnerCard> {
   late final TextEditingController _name = TextEditingController(
     text: widget.partner.displayName,
   );
-  late String _emoji = widget.partner.emoji;
+  late String _iconKey = IconKeys.normalizeAvatar(widget.partner.iconKey);
 
   @override
   void dispose() {
@@ -135,7 +137,7 @@ class _PartnerCardState extends ConsumerState<_PartnerCard> {
           Row(
             children: [
               PartnerAvatar(
-                partner: widget.partner.copyWith(emoji: _emoji),
+                partner: widget.partner.copyWith(iconKey: _iconKey),
                 size: 44,
               ),
               const SizedBox(width: 12),
@@ -153,9 +155,10 @@ class _PartnerCardState extends ConsumerState<_PartnerCard> {
             decoration: const InputDecoration(labelText: 'Nome'),
           ),
           const SizedBox(height: 12),
-          EmojiPicker(
-            selected: _emoji,
-            onSelected: (e) => setState(() => _emoji = e),
+          IconChoicePicker.avatar(
+            selected: _iconKey,
+            tint: PartnerAvatar.colorFor(context, widget.partner),
+            onSelected: (key) => setState(() => _iconKey = key),
           ),
           const SizedBox(height: 12),
           Align(
@@ -168,7 +171,7 @@ class _PartnerCardState extends ConsumerState<_PartnerCard> {
                     .savePartner(
                       widget.partner.copyWith(
                         displayName: _name.text.trim(),
-                        emoji: _emoji,
+                        iconKey: _iconKey,
                       ),
                     );
                 if (context.mounted) showSnack(context, 'Profilo aggiornato');

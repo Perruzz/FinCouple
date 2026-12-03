@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/domain/finance_data.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
 import 'ledger_tab.dart';
@@ -29,7 +30,7 @@ class CoupleScreen extends ConsumerWidget {
                   IconButton(
                     tooltip: 'Invita / codice coppia',
                     onPressed: () => context.push('/couple/invite'),
-                    icon: const Icon(Icons.qr_code_2_rounded),
+                    icon: const Icon(AppIcons.qrCode),
                   ),
                 ],
                 bottom: PreferredSize(

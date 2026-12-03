@@ -3,6 +3,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'app_icons.dart';
 import 'pastel_palette.dart';
 
 /// Colori semantici dell'app, disponibili con `context.fin`.
@@ -222,6 +223,11 @@ abstract final class AppTheme {
       extensions: [fin],
       splashFactory: InkSparkle.splashFactory,
       visualDensity: VisualDensity.standard,
+      // Icone di sistema (indietro, chiudi) dallo stesso set Phosphor.
+      actionIconTheme: ActionIconThemeData(
+        backButtonIconBuilder: (context) => const Icon(AppIcons.back),
+        closeButtonIconBuilder: (context) => const Icon(AppIcons.close),
+      ),
       appBarTheme: AppBarTheme(
         backgroundColor: p.background,
         foregroundColor: p.textPrimary,

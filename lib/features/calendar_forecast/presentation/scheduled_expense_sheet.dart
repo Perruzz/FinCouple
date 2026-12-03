@@ -8,6 +8,7 @@ import '../../../core/domain/ids.dart';
 import '../../../core/domain/macroarea.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/providers/data_providers.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/haptics.dart';
@@ -168,12 +169,12 @@ class _ScheduledFormState extends ConsumerState<_ScheduledForm> {
                       ButtonSegment(
                         value: false,
                         label: Text('Importo certo'),
-                        icon: Icon(Icons.euro_rounded),
+                        icon: Icon(AppIcons.euro),
                       ),
                       ButtonSegment(
                         value: true,
                         label: Text('Da definire'),
-                        icon: Icon(Icons.help_outline_rounded),
+                        icon: Icon(AppIcons.help),
                       ),
                     ],
                     selected: {_uncertain},
@@ -246,14 +247,14 @@ class _ScheduledFormState extends ConsumerState<_ScheduledForm> {
                   const SizedBox(height: 14),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.event_rounded),
+                    leading: const Icon(AppIcons.duoCalendar),
                     title: Text(
                       _wholeMonth
                           ? 'Nel mese di ${Dates.month(_date)}'
                           : Dates.full(_date),
                     ),
                     subtitle: Text(Dates.countdown(_date)),
-                    trailing: const Icon(Icons.edit_calendar_rounded),
+                    trailing: const Icon(AppIcons.eventPlan),
                     onTap: () async {
                       final picked = _wholeMonth
                           ? await pickMonth(context, initial: _date)
@@ -265,7 +266,7 @@ class _ScheduledFormState extends ConsumerState<_ScheduledForm> {
                       if (picked != null) setState(() => _date = picked);
                     },
                   ),
-                  SwitchListTile.adaptive(
+                  AppSwitchTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Data non precisa (tutto il mese)'),
                     subtitle: const Text(
@@ -324,7 +325,7 @@ class _ScheduledFormState extends ConsumerState<_ScheduledForm> {
                     ],
                   ),
                   if (data.isPaired)
-                    SwitchListTile.adaptive(
+                    AppSwitchTile(
                       contentPadding: EdgeInsets.zero,
                       title: const Text('Spesa di coppia'),
                       subtitle: Text(

@@ -1,6 +1,7 @@
 import 'package:fincouple/core/domain/entities/entities.dart';
 import 'package:fincouple/core/domain/enums.dart';
 import 'package:fincouple/core/domain/finance_data.dart';
+import 'package:fincouple/core/domain/icon_keys.dart';
 import 'package:fincouple/core/domain/macroarea.dart';
 
 /// Costruttore di dati di test leggibile: una coppia "Anna" (A) e "Luca" (B).
@@ -43,7 +44,7 @@ class Fixture {
       id: anna,
       coupleId: coupleId,
       displayName: 'Anna',
-      emoji: '🌸',
+      iconKey: IconKeys.flower,
       colorIndex: 0,
       role: PartnerRole.a,
       createdAt: _t,
@@ -53,7 +54,7 @@ class Fixture {
       id: luca,
       coupleId: coupleId,
       displayName: 'Luca',
-      emoji: '🧔',
+      iconKey: IconKeys.smiley,
       colorIndex: 1,
       role: PartnerRole.b,
       createdAt: _t,
@@ -237,7 +238,7 @@ class Fixture {
       coupleId: coupleId,
       ownerId: owner,
       name: name,
-      emoji: '🎯',
+      iconKey: IconKeys.target,
       colorIndex: 0,
       kind: GoalKind.other,
       targetCents: target,

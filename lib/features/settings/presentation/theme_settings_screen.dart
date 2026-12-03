@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/providers/core_providers.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/pastel_palette.dart';
 import '../../../core/widgets/app_card.dart';
@@ -30,17 +31,17 @@ class ThemeSettingsScreen extends ConsumerWidget {
               ButtonSegment(
                 value: ThemeMode.light,
                 label: Text('Light Pastel'),
-                icon: Icon(Icons.light_mode_rounded),
+                icon: Icon(AppIcons.lightMode),
               ),
               ButtonSegment(
                 value: ThemeMode.system,
                 label: Text('Auto'),
-                icon: Icon(Icons.brightness_auto_rounded),
+                icon: Icon(AppIcons.autoMode),
               ),
               ButtonSegment(
                 value: ThemeMode.dark,
                 label: Text('Soft Dark'),
-                icon: Icon(Icons.dark_mode_rounded),
+                icon: Icon(AppIcons.darkMode),
               ),
             ],
             selected: {settings.themeMode},
@@ -94,7 +95,7 @@ class _Preview extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             child: Row(
               children: [
-                const Icon(Icons.shopping_cart_rounded),
+                const Icon(AppIcons.duoCart),
                 const SizedBox(width: 10),
                 const Expanded(child: Text('Esselunga')),
                 MoneyText(

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,9 +9,13 @@ import '../domain/enums.dart';
 import '../domain/finance_data.dart';
 import '../domain/macroarea.dart';
 import '../providers/data_providers.dart';
+import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
 import '../theme/pastel_palette.dart';
 import '../utils/haptics.dart';
+import 'bouncy_tap.dart';
+import 'icon_badge.dart';
+import 'illustrations.dart';
 
 /// Titolo di sezione con azione opzionale.
 class SectionHeader extends StatelessWidget {
@@ -20,6 +26,7 @@ class SectionHeader extends StatelessWidget {
     this.onAction,
     this.padding,
     this.trailing,
+    this.leading,
   });
 
   final String title;
@@ -28,12 +35,16 @@ class SectionHeader extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
   final Widget? trailing;
 
+  /// Elemento iniziale opzionale (es. avatar del partner o icona).
+  final Widget? leading;
+
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: padding ?? const EdgeInsets.fromLTRB(4, 8, 4, 10),
       child: Row(
         children: [
+          if (leading != null) ...[leading!, const SizedBox(width: 10)],
           Expanded(child: Text(title, style: context.text.titleMedium)),
           ?trailing,
           if (action != null)
@@ -48,23 +59,28 @@ class SectionHeader extends StatelessWidget {
   }
 }
 
-/// Stato vuoto illustrato.
+/// Stato vuoto illustrato: scena vettoriale (CustomPainter) attorno a
+/// un'icona del contesto, testo e call-to-action opzionale.
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
-    required this.emoji,
+    required this.icon,
     required this.title,
     this.message,
     this.actionLabel,
+    this.actionIcon,
     this.onAction,
+    this.tint,
     this.compact = false,
   });
 
-  final String emoji;
+  final IconData icon;
   final String title;
   final String? message;
   final String? actionLabel;
+  final IconData? actionIcon;
   final VoidCallback? onAction;
+  final Color? tint;
   final bool compact;
 
   @override
@@ -72,38 +88,46 @@ class EmptyState extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.symmetric(
         horizontal: 24,
-        vertical: compact ? 16 : 40,
+        vertical: compact ? 14 : 36,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            emoji,
-            style: TextStyle(fontSize: compact ? 36 : 52),
-          ).animate().scale(
-            begin: const Offset(0.6, 0.6),
-            curve: Curves.easeOutBack,
-            duration: 500.ms,
-          ),
-          const SizedBox(height: 12),
+          EmptyIllustration(icon: icon, tint: tint, size: compact ? 104 : 140),
+          SizedBox(height: compact ? 8 : 14),
           Text(
             title,
             style: context.text.titleMedium,
             textAlign: TextAlign.center,
-          ),
+          ).animate().fadeIn(duration: 320.ms, delay: 120.ms),
           if (message != null) ...[
             const SizedBox(height: 6),
-            Text(
-              message!,
-              style: context.text.bodyMedium?.copyWith(
-                color: context.fin.textSecondary,
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 320),
+              child: Text(
+                message!,
+                style: context.text.bodyMedium?.copyWith(
+                  color: context.fin.textSecondary,
+                ),
+                textAlign: TextAlign.center,
               ),
-              textAlign: TextAlign.center,
-            ),
+            ).animate().fadeIn(duration: 320.ms, delay: 180.ms),
           ],
-          if (actionLabel != null) ...[
-            const SizedBox(height: 16),
-            FilledButton.tonal(onPressed: onAction, child: Text(actionLabel!)),
+          if (actionLabel != null && onAction != null) ...[
+            SizedBox(height: compact ? 12 : 18),
+            BouncyTap(
+                  child: FilledButton.tonalIcon(
+                    onPressed: () {
+                      Haptics.light();
+                      onAction!();
+                    },
+                    icon: Icon(actionIcon ?? AppIcons.add, size: 18),
+                    label: Text(actionLabel!),
+                  ),
+                )
+                .animate()
+                .fadeIn(duration: 320.ms, delay: 240.ms)
+                .slideY(begin: 0.2, end: 0, curve: Curves.easeOutCubic),
           ],
         ],
       ),
@@ -111,7 +135,7 @@ class EmptyState extends StatelessWidget {
   }
 }
 
-/// Avatar del partner con emoji e anello colorato.
+/// Avatar vettoriale del partner (icona scelta + anello colorato).
 class PartnerAvatar extends StatelessWidget {
   const PartnerAvatar({
     super.key,
@@ -133,6 +157,7 @@ class PartnerAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final partner = this.partner;
     final color = colorFor(context, partner);
     return Container(
       width: size,
@@ -140,18 +165,20 @@ class PartnerAvatar extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: color.withValues(alpha: 0.22),
+        color: BadgeTint.background(context, color),
         border: ring ? Border.all(color: color, width: 2) : null,
       ),
-      child: Text(
-        partner?.emoji ?? '🏠',
-        style: TextStyle(fontSize: size * 0.48),
+      child: AppIcon(
+        partner == null ? AppIcons.joint : AppIcons.avatar(partner.iconKey),
+        size: size * 0.52,
+        color: BadgeTint.foreground(context, color),
+        semanticLabel: partner?.displayName ?? 'Nostro',
       ),
     );
   }
 }
 
-/// Icona della macroarea in un riquadro pastello.
+/// Icona della macroarea in un badge squircle pastello.
 class MacroareaIcon extends StatelessWidget {
   const MacroareaIcon({
     super.key,
@@ -168,18 +195,10 @@ class MacroareaIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final color =
         macroarea?.colorFor(Theme.of(context).brightness) ?? context.fin.joint;
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: context.isDark ? 0.28 : 0.22),
-        borderRadius: BorderRadius.circular(size * 0.32),
-      ),
-      child: Icon(
-        icon ?? macroarea?.icon ?? Icons.swap_horiz_rounded,
-        size: size * 0.52,
-        color: color,
-      ),
+    return IconBadge(
+      icon: icon ?? macroarea?.icon ?? AppIcons.swap,
+      tint: color,
+      size: size,
     );
   }
 }
@@ -204,7 +223,7 @@ class StatusPill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 13, color: color),
+            AppIcon(icon!, size: 13, color: color),
             const SizedBox(width: 4),
           ],
           Flexible(
@@ -263,7 +282,8 @@ class ErrorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return EmptyState(
-      emoji: '🫣',
+      icon: AppIcons.duoWarning,
+      tint: context.fin.warning,
       title: 'Qualcosa è andato storto',
       message: '$error',
       actionLabel: onRetry == null ? null : 'Riprova',
@@ -424,15 +444,69 @@ Color accountColor(BuildContext context, Account account, FinanceData data) {
 /// Colore di un obiettivo.
 Color goalColor(Goal goal) => accentSwatch(goal.colorIndex);
 
-/// Entrata animata standard per gli elementi di una lista.
+/// Indicatore di variazione (freccia piena su/giù + testo), al posto dei
+/// simboli tipografici: resta nitido e coerente con il set di icone.
+class TrendText extends StatelessWidget {
+  const TrendText({
+    super.key,
+    required this.up,
+    required this.text,
+    required this.color,
+    this.style,
+  });
+
+  final bool up;
+  final String text;
+  final Color color;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = (style ?? context.text.labelSmall)?.copyWith(color: color);
+    final size = (base?.fontSize ?? 12) + 1;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          up ? AppIcons.caretUp : AppIcons.caretDown,
+          size: size,
+          color: color,
+        ),
+        const SizedBox(width: 3),
+        Flexible(
+          child: Text(
+            text,
+            style: base,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Entrata animata standard (scaglionata) per card ed elementi di lista:
+/// dissolvenza, leggero scorrimento verticale e micro-zoom.
 extension EntranceAnimation on Widget {
-  Widget entrance(int index, {int baseDelayMs = 40}) => animate()
-      .fadeIn(duration: 380.ms, delay: (index * baseDelayMs).ms)
-      .slideY(
-        begin: 0.08,
-        end: 0,
-        duration: 420.ms,
-        delay: (index * baseDelayMs).ms,
-        curve: Curves.easeOutCubic,
-      );
+  Widget entrance(int index, {int baseDelayMs = 40, int maxStagger = 10}) {
+    // Oltre una certa posizione niente ritardo: le liste lunghe restano reattive.
+    final delay = (math.min(index, maxStagger) * baseDelayMs).ms;
+    return animate()
+        .fadeIn(duration: 360.ms, delay: delay, curve: Curves.easeOut)
+        .slideY(
+          begin: 0.06,
+          end: 0,
+          duration: 460.ms,
+          delay: delay,
+          curve: Curves.easeOutCubic,
+        )
+        .scaleXY(
+          begin: 0.985,
+          end: 1,
+          duration: 460.ms,
+          delay: delay,
+          curve: Curves.easeOutCubic,
+        );
+  }
 }

@@ -2,9 +2,13 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/enums.dart';
+import '../domain/icon_keys.dart';
+import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
 import '../utils/haptics.dart';
 import '../utils/money.dart';
+import 'bouncy_tap.dart';
+import 'icon_badge.dart';
 
 /// Campo importo in euro con parsing italiano (1.250,50).
 class EuroField extends StatefulWidget {
@@ -66,67 +70,126 @@ class _EuroFieldState extends State<EuroField> {
   }
 }
 
-/// Scelta rapida dell'emoji avatar.
-class EmojiPicker extends StatelessWidget {
-  const EmojiPicker({
+/// Scelta rapida di un'icona vettoriale (avatar dei partner, obiettivi):
+/// griglia di badge squircle con selezione animata.
+class IconChoicePicker extends StatelessWidget {
+  const IconChoicePicker({
     super.key,
     required this.selected,
     required this.onSelected,
-    this.options = defaultOptions,
+    required this.options,
+    required this.iconFor,
+    this.tint,
   });
+
+  /// Avatar dei partner.
+  factory IconChoicePicker.avatar({
+    Key? key,
+    required String selected,
+    required ValueChanged<String> onSelected,
+    Color? tint,
+  }) => IconChoicePicker(
+    key: key,
+    selected: IconKeys.normalizeAvatar(selected),
+    onSelected: onSelected,
+    options: IconKeys.avatarOptions,
+    iconFor: AppIcons.avatar,
+    tint: tint,
+  );
 
   final String selected;
   final ValueChanged<String> onSelected;
   final List<String> options;
-
-  static const defaultOptions = [
-    '🌸',
-    '🧔',
-    '🦊',
-    '🐻',
-    '🌻',
-    '🐱',
-    '🦁',
-    '🌙',
-    '⭐️',
-    '🍀',
-    '🐼',
-    '🎧',
-  ];
+  final IconData Function(String key) iconFor;
+  final Color? tint;
 
   @override
   Widget build(BuildContext context) {
+    final accent = tint ?? context.colors.primary;
     return Wrap(
       spacing: 8,
       runSpacing: 8,
       children: [
-        for (final e in options)
-          GestureDetector(
-            onTap: () {
-              Haptics.selection();
-              onSelected(e);
-            },
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              width: 46,
-              height: 46,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: e == selected
-                    ? context.colors.primaryContainer
-                    : context.fin.surfaceMuted,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: e == selected
-                      ? context.colors.primary
-                      : Colors.transparent,
-                  width: 2,
+        for (final key in options)
+          BouncyTap(
+            pressedScale: 0.9,
+            haptic: TapHaptic.selection,
+            onTap: () => onSelected(key),
+            child: Semantics(
+              button: true,
+              selected: key == selected,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                width: 48,
+                height: 48,
+                alignment: Alignment.center,
+                decoration: ShapeDecoration(
+                  color: key == selected
+                      ? BadgeTint.background(context, accent)
+                      : context.fin.surfaceMuted,
+                  shape: RoundedSuperellipseBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    side: BorderSide(
+                      color: key == selected ? accent : Colors.transparent,
+                      width: 2,
+                    ),
+                  ),
+                ),
+                child: AnimatedScale(
+                  scale: key == selected ? 1.08 : 1,
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutBack,
+                  child: AppIcon(
+                    iconFor(key),
+                    size: 24,
+                    color: key == selected
+                        ? BadgeTint.foreground(context, accent)
+                        : context.fin.textSecondary,
+                  ),
                 ),
               ),
-              child: Text(e, style: const TextStyle(fontSize: 22)),
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Interruttore con etichetta (adattivo iOS/Android) con feedback aptico.
+class AppSwitchTile extends StatelessWidget {
+  const AppSwitchTile({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.title,
+    this.subtitle,
+    this.secondary,
+    this.contentPadding,
+  });
+
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+  final Widget? title;
+  final Widget? subtitle;
+  final Widget? secondary;
+  final EdgeInsetsGeometry? contentPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    final onChanged = this.onChanged;
+    return SwitchListTile.adaptive(
+      value: value,
+      onChanged: onChanged == null
+          ? null
+          : (v) {
+              Haptics.selection();
+              onChanged(v);
+            },
+      title: title,
+      subtitle: subtitle,
+      secondary: secondary,
+      contentPadding: contentPadding,
     );
   }
 }
@@ -239,10 +302,7 @@ class VisibilitySelector extends StatelessWidget {
                       ),
                     ),
                     if (v == value)
-                      Icon(
-                        Icons.check_circle_rounded,
-                        color: context.colors.primary,
-                      ),
+                      Icon(AppIcons.checkCircle, color: context.colors.primary),
                   ],
                 ),
               ),

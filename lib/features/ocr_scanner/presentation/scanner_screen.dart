@@ -3,9 +3,11 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/icon_badge.dart';
 import '../../../core/widgets/sheets.dart';
 import '../data/ocr_service.dart';
 
@@ -53,7 +55,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
           IconButton(
             tooltip: 'Archivio',
             onPressed: () => context.push('/receipts'),
-            icon: const Icon(Icons.inventory_2_rounded),
+            icon: const Icon(AppIcons.duoArchive),
           ),
         ],
       ),
@@ -86,7 +88,7 @@ class _Choice extends StatelessWidget {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              const Text('🧾', style: TextStyle(fontSize: 92)),
+              const IconBadge(icon: AppIcons.duoReceipt, size: 108, radius: 30),
               Positioned.fill(
                 child: Align(
                   alignment: Alignment.topCenter,
@@ -125,11 +127,7 @@ class _Choice extends StatelessWidget {
           onTap: () => onScan(ImageSource.camera),
           child: Row(
             children: [
-              Icon(
-                Icons.photo_camera_rounded,
-                size: 30,
-                color: context.colors.primary,
-              ),
+              const IconBadge(icon: AppIcons.duoCamera, size: 46),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -151,11 +149,7 @@ class _Choice extends StatelessWidget {
           onTap: () => onScan(ImageSource.gallery),
           child: Row(
             children: [
-              Icon(
-                Icons.photo_library_rounded,
-                size: 30,
-                color: context.colors.primary,
-              ),
+              const IconBadge(icon: AppIcons.duoGallery, size: 46),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -189,7 +183,7 @@ class _Processing extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text('🔍', style: TextStyle(fontSize: 64))
+          const IconBadge(icon: AppIcons.duoSearch, size: 84, radius: 24)
               .animate(onPlay: (c) => c.repeat())
               .rotate(
                 begin: -0.03,

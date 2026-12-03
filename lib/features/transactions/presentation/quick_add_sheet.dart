@@ -10,6 +10,7 @@ import '../../../core/domain/macroarea.dart';
 import '../../../core/domain/split_calculator.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/providers/data_providers.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/haptics.dart';
@@ -17,6 +18,7 @@ import '../../../core/utils/money.dart';
 import '../../../core/widgets/amount_keypad.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/form_fields.dart';
 import '../../../core/widgets/sheets.dart';
 import '../../ocr_scanner/domain/receipt_parser.dart';
 import '../application/transaction_service.dart';
@@ -124,7 +126,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
     final error = _draft.validate();
     if (error != null) {
       await Haptics.error();
-      if (mounted) showSnack(context, error, icon: Icons.info_outline_rounded);
+      if (mounted) showSnack(context, error, icon: AppIcons.info);
       return;
     }
     setState(() => _saving = true);
@@ -188,7 +190,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                       Navigator.of(context).pop();
                       context.push('/scanner');
                     },
-                    icon: const Icon(Icons.document_scanner_rounded),
+                    icon: const Icon(AppIcons.duoScan),
                   ),
           ),
           if (widget.convertFrom == null)
@@ -201,17 +203,17 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                     ButtonSegment(
                       value: TxKind.expense,
                       label: Text('Spesa'),
-                      icon: Icon(Icons.remove_rounded),
+                      icon: Icon(AppIcons.minus),
                     ),
                     ButtonSegment(
                       value: TxKind.income,
                       label: Text('Entrata'),
-                      icon: Icon(Icons.add_rounded),
+                      icon: Icon(AppIcons.add),
                     ),
                     ButtonSegment(
                       value: TxKind.transfer,
                       label: Text('Giroconto'),
-                      icon: Icon(Icons.swap_horiz_rounded),
+                      icon: Icon(AppIcons.swap),
                     ),
                   ],
                   selected: {
@@ -309,12 +311,12 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                           ButtonSegment(
                             value: false,
                             label: Text('Individuale'),
-                            icon: Icon(Icons.person_rounded),
+                            icon: Icon(AppIcons.user),
                           ),
                           ButtonSegment(
                             value: true,
                             label: Text('Di coppia'),
-                            icon: Icon(Icons.people_alt_rounded),
+                            icon: Icon(AppIcons.users),
                           ),
                         ],
                         selected: {_draft.isShared},
@@ -342,7 +344,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                       labelText: _draft.kind == TxKind.income
                           ? 'Descrizione'
                           : 'Esercente o descrizione',
-                      prefixIcon: const Icon(Icons.storefront_rounded),
+                      prefixIcon: const Icon(AppIcons.store),
                     ),
                     onChanged: (value) {
                       if (_categoryTouched || _draft.kind != TxKind.expense) {
@@ -361,11 +363,11 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                     controller: _note,
                     decoration: const InputDecoration(
                       labelText: 'Nota (opzionale)',
-                      prefixIcon: Icon(Icons.notes_rounded),
+                      prefixIcon: Icon(AppIcons.notes),
                     ),
                   ),
                   if (_draft.kind == TxKind.expense)
-                    SwitchListTile.adaptive(
+                    AppSwitchTile(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                       value: _draft.isFixed,
                       onChanged: (v) => setState(() => _draft.isFixed = v),
@@ -463,7 +465,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
               ),
               decoration: InputDecoration(
                 labelText: 'Quota di ${data.partnerA?.displayName ?? 'A'} (€)',
-                prefixIcon: const Icon(Icons.euro_rounded),
+                prefixIcon: const Icon(AppIcons.euro),
               ),
               onChanged: (_) => setState(() {}),
             ),
@@ -728,7 +730,7 @@ class _DatePicker extends StatelessWidget {
           onSelected: (_) => onChanged(yesterday),
         ),
         ChoiceChip(
-          avatar: const Icon(Icons.event_rounded, size: 18),
+          avatar: const Icon(AppIcons.duoCalendar, size: 18),
           label: Text(isCustom ? Dates.dayYear(date) : 'Altra data'),
           selected: isCustom,
           onSelected: (_) async {

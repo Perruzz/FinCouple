@@ -10,11 +10,13 @@ import '../../../core/domain/ids.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../core/services/cloud_service.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
+import '../../../core/widgets/icon_badge.dart';
 import '../application/onboarding_draft.dart';
 
 /// Pairing di coppia: il partner A crea lo spazio e mostra codice/QR, il
@@ -57,7 +59,7 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
       final result = await CloudService.instance.createCouple(
         coupleName: _coupleName.text.trim(),
         displayName: draft.me.name.trim(),
-        emoji: draft.me.emoji,
+        iconKey: draft.me.iconKey,
         coupleId: draft.coupleId,
         partnerId: draft.me.id,
       );
@@ -101,7 +103,7 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
       final result = await CloudService.instance.joinCouple(
         inviteCode: code,
         displayName: draft.me.name.trim(),
-        emoji: draft.me.emoji,
+        iconKey: draft.me.iconKey,
         partnerId: partnerId,
       );
       await repo.storeRemoteProfiles(result.couple!, result.partners);
@@ -149,12 +151,12 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
                   ButtonSegment(
                     value: false,
                     label: Text('Crea lo spazio'),
-                    icon: Icon(Icons.add_home_rounded),
+                    icon: Icon(AppIcons.homeAdd),
                   ),
                   ButtonSegment(
                     value: true,
                     label: Text('Unisciti'),
-                    icon: Icon(Icons.qr_code_scanner_rounded),
+                    icon: Icon(AppIcons.scan),
                   ),
                 ],
                 selected: {_join},
@@ -176,15 +178,15 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
                       textCapitalization: TextCapitalization.words,
                       decoration: const InputDecoration(
                         labelText: 'Il tuo nome',
-                        prefixIcon: Icon(Icons.person_rounded),
+                        prefixIcon: Icon(AppIcons.user),
                       ),
                       onChanged: (v) => draft.me.name = v,
                     ),
                     const SizedBox(height: 12),
-                    EmojiPicker(
-                      selected: draft.me.emoji,
-                      onSelected: (e) {
-                        draft.me.emoji = e;
+                    IconChoicePicker.avatar(
+                      selected: draft.me.iconKey,
+                      onSelected: (key) {
+                        draft.me.iconKey = key;
                         ref
                             .read(onboardingDraftHolderProvider.notifier)
                             .touch();
@@ -204,7 +206,7 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
                         textCapitalization: TextCapitalization.words,
                         decoration: const InputDecoration(
                           labelText: 'Nome dello spazio (es. Casa Rossi)',
-                          prefixIcon: Icon(Icons.home_rounded),
+                          prefixIcon: Icon(AppIcons.duoHouse),
                         ),
                       ),
                       const SizedBox(height: 14),
@@ -241,7 +243,7 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
                           Expanded(
                             child: OutlinedButton.icon(
                               onPressed: _busy ? null : _scan,
-                              icon: const Icon(Icons.qr_code_scanner_rounded),
+                              icon: const Icon(AppIcons.scan),
                               label: const Text('Scansiona QR'),
                             ),
                           ),
@@ -330,14 +332,14 @@ class _InviteView extends ConsumerWidget {
                   color: context.colors.primaryContainer,
                   child: Row(
                     children: [
-                      Text(
-                        partner?.emoji ?? '🎉',
-                        style: const TextStyle(fontSize: 24),
-                      ),
+                      if (partner != null)
+                        PartnerAvatar(partner: partner, size: 34)
+                      else
+                        const IconBadge(icon: AppIcons.duoConfetti, size: 34),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          '${partner?.displayName ?? 'Il partner'} si è unito! 🎉',
+                          '${partner?.displayName ?? 'Il partner'} si è unito!',
                           style: context.text.titleSmall,
                         ),
                       ),

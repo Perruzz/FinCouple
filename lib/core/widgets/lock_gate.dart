@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../services/app_lock.dart';
+import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
 import '../utils/haptics.dart';
 
@@ -83,7 +84,7 @@ class _LockScreenState extends ConsumerState<_LockScreen> {
                           ),
                         ),
                         child: Icon(
-                          Icons.lock_rounded,
+                          AppIcons.lock,
                           size: 44,
                           color: context.colors.primary,
                         ),
@@ -108,7 +109,7 @@ class _LockScreenState extends ConsumerState<_LockScreen> {
                   const SizedBox(height: 24),
                   FilledButton.icon(
                     onPressed: _busy ? null : _unlock,
-                    icon: const Icon(Icons.fingerprint_rounded),
+                    icon: const Icon(AppIcons.fingerprint),
                     label: Text(_busy ? 'Verifica in corso…' : 'Sblocca'),
                   ),
                 ],

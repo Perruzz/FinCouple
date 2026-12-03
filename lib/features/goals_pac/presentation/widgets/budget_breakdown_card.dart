@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/money.dart';
 import '../../../../core/widgets/app_card.dart';
@@ -112,7 +113,7 @@ class BudgetBreakdownCard extends StatelessWidget {
             child: Row(
               children: [
                 Icon(
-                  Icons.trending_up_rounded,
+                  AppIcons.duoInvestment,
                   color: context.colors.onPrimaryContainer,
                 ),
                 const SizedBox(width: 12),

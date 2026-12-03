@@ -6,6 +6,7 @@ import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/money.dart';
@@ -13,6 +14,7 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/celebration.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
+import '../../../core/widgets/icon_badge.dart';
 import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/progress.dart';
 import '../../../core/widgets/sheets.dart';
@@ -37,7 +39,7 @@ class GoalDetailScreen extends ConsumerWidget {
           return Scaffold(
             appBar: AppBar(),
             body: const EmptyState(
-              emoji: '🔒',
+              icon: AppIcons.duoLock,
               title: 'Obiettivo non disponibile',
               message: 'Potrebbe essere stato eliminato o essere privato.',
             ),
@@ -86,13 +88,13 @@ class _GoalDetail extends ConsumerWidget {
           if (_canEdit)
             IconButton(
               tooltip: 'Modifica',
-              icon: const Icon(Icons.edit_rounded),
+              icon: const Icon(AppIcons.edit),
               onPressed: () => showGoalForm(context, goal: goal),
             ),
           if (_canEdit)
             IconButton(
               tooltip: 'Elimina',
-              icon: const Icon(Icons.delete_outline_rounded),
+              icon: const Icon(AppIcons.delete),
               onPressed: () async {
                 final ok = await confirmAction(
                   context,
@@ -122,10 +124,23 @@ class _GoalDetail extends ConsumerWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(goal.emoji, style: const TextStyle(fontSize: 38)),
-                      Text(
-                        Money.percent(progress),
-                        style: context.text.titleLarge,
+                      AppIcon(
+                        AppIcons.goal(
+                          goal.iconKey,
+                          fallbackKey: goal.kind.iconKey,
+                        ),
+                        size: 40,
+                        color: BadgeTint.foreground(context, color),
+                      ),
+                      const SizedBox(height: 2),
+                      TweenAnimationBuilder<double>(
+                        tween: Tween(begin: 0, end: progress),
+                        duration: const Duration(milliseconds: 1100),
+                        curve: Curves.easeOutCubic,
+                        builder: (context, value, _) => Text(
+                          Money.percent(value),
+                          style: context.text.titleLarge,
+                        ),
                       ),
                     ],
                   ),
@@ -147,7 +162,7 @@ class _GoalDetail extends ConsumerWidget {
                       Expanded(
                         child: FilledButton.icon(
                           onPressed: () => _showMoveMoney(context, ref),
-                          icon: const Icon(Icons.add_rounded),
+                          icon: const Icon(AppIcons.add),
                           label: const Text('Versa'),
                         ),
                       ),
@@ -158,7 +173,7 @@ class _GoalDetail extends ConsumerWidget {
                               ? () =>
                                     _showMoveMoney(context, ref, withdraw: true)
                               : null,
-                          icon: const Icon(Icons.remove_rounded),
+                          icon: const Icon(AppIcons.minus),
                           label: const Text('Preleva'),
                         ),
                       ),
@@ -173,7 +188,7 @@ class _GoalDetail extends ConsumerWidget {
               children: [
                 InfoRow(
                   label: 'Tipo',
-                  icon: Icons.category_rounded,
+                  icon: AppIcons.category,
                   value: Text(
                     goal.isCouple
                         ? 'Di coppia'
@@ -182,27 +197,27 @@ class _GoalDetail extends ConsumerWidget {
                 ),
                 InfoRow(
                   label: 'Scadenza',
-                  icon: Icons.event_rounded,
+                  icon: AppIcons.duoCalendar,
                   value: Text(
                     '${Dates.month(goal.targetDate)} (${Dates.countdown(goal.targetDate)})',
                   ),
                 ),
                 InfoRow(
                   label: 'Quota pianificata',
-                  icon: Icons.repeat_rounded,
+                  icon: AppIcons.repeat,
                   value: Text('${Money.formatRounded(monthly)}/mese'),
                 ),
                 InfoRow(
                   label: 'Quota necessaria',
-                  icon: Icons.calculate_rounded,
+                  icon: AppIcons.duoCalculator,
                   value: Text('${Money.formatRounded(requiredMonthly)}/mese'),
                 ),
                 InfoRow(
                   label: 'Arrivo stimato',
-                  icon: Icons.flag_rounded,
+                  icon: AppIcons.flag,
                   value: Text(
                     goal.isCompleted
-                        ? 'Raggiunto 🎉'
+                        ? 'Raggiunto'
                         : (projected == null ? '—' : Dates.month(projected)),
                   ),
                 ),
@@ -218,7 +233,7 @@ class _GoalDetail extends ConsumerWidget {
             padding: const EdgeInsets.all(8),
             child: contributions.isEmpty
                 ? const EmptyState(
-                    emoji: '🐷',
+                    icon: AppIcons.duoSavings,
                     title: 'Nessun versamento',
                     compact: true,
                   )
@@ -328,12 +343,14 @@ class _GoalDetail extends ConsumerWidget {
         title: 'Obiettivo raggiunto!',
         message:
             '"${goal.name}" è completo: ${Money.format(goal.targetCents)} messi da parte. Che soddisfazione!',
-        emoji: goal.emoji,
+        icon: AppIcons.duoTrophy,
+        tint: goalColor(goal),
       );
     } else {
       showSnack(
         context,
-        withdraw ? 'Prelievo registrato' : 'Versamento registrato 🐷',
+        withdraw ? 'Prelievo registrato' : 'Versamento registrato',
+        icon: withdraw ? AppIcons.arrowUpRight : AppIcons.savings,
       );
     }
   }

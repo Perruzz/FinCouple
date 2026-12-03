@@ -5,6 +5,7 @@ import 'package:fincouple/core/data/local/app_database.dart';
 import 'package:fincouple/core/providers/core_providers.dart';
 import 'package:fincouple/core/providers/data_providers.dart';
 import 'package:fincouple/core/router/app_router.dart';
+import 'package:fincouple/core/theme/app_icons.dart';
 import 'package:fincouple/features/onboarding/application/onboarding_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +13,8 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../helpers/update_fakes.dart';
 
 /// Smoke test end-to-end: avvia la demo e apre tutte le schermate principali
 /// su uno schermo da smartphone, fallendo su eccezioni o overflow di layout.
@@ -38,10 +41,16 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     final db = AppDatabase(NativeDatabase.memory());
+    final alerts = <String>[];
     final container = ProviderContainer(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
         appDatabaseProvider.overrideWithValue(db),
+        ...updateOverrides(
+          prefs,
+          FakeGitHub(latestTag: 'v9.9.9'),
+          alerts: alerts,
+        ),
       ],
     );
 
@@ -60,6 +69,10 @@ void main() {
     expect(find.textContaining('Giulia'), findsWidgets);
     expect(find.text('Budget libero'), findsOneWidget);
     expect(find.text('Liquidità reale'), findsOneWidget);
+
+    // Controllo aggiornamenti all'avvio: banner in Home e una sola notifica.
+    expect(find.text('FinCouple v9.9.9 è disponibile'), findsOneWidget);
+    expect(alerts, ['v9.9.9']);
 
     final router = container.read(appRouterProvider);
     final data = container.read(financeDataOrNullProvider)!;
@@ -123,6 +136,7 @@ void main() {
         appDatabaseProvider.overrideWithValue(
           AppDatabase(NativeDatabase.memory()),
         ),
+        ...updateOverrides(prefs, FakeGitHub()),
       ],
     );
     await tester.pumpWidget(
@@ -162,6 +176,7 @@ void main() {
         appDatabaseProvider.overrideWithValue(
           AppDatabase(NativeDatabase.memory()),
         ),
+        ...updateOverrides(prefs, FakeGitHub()),
       ],
     );
     await tester.runAsync(
@@ -190,7 +205,7 @@ void main() {
     expect(find.text('12,5'), findsOneWidget);
     await tester.tap(find.text('Alimentari'));
     await tester.pump();
-    await tester.tap(find.byIcon(Icons.check_rounded));
+    await tester.tap(find.byIcon(AppIcons.check));
     await settle(tester);
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 200)),

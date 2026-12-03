@@ -4,6 +4,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../core/data/repositories/finance_repository.dart';
 import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/enums.dart';
+import '../../../core/domain/icon_keys.dart';
 import '../../../core/domain/ids.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/services/notification_service.dart';
@@ -35,7 +36,7 @@ class PartnerDraft {
   PartnerDraft({
     String? id,
     this.name = '',
-    this.emoji = '🙂',
+    this.iconKey = IconKeys.smiley,
     this.salaryCents = 0,
     this.payDay = 27,
     this.thirteenth = true,
@@ -49,7 +50,9 @@ class PartnerDraft {
 
   String id;
   String name;
-  String emoji;
+
+  /// Avatar vettoriale (chiave di [IconKeys]).
+  String iconKey;
   int salaryCents;
   int payDay;
   bool thirteenth;
@@ -66,8 +69,8 @@ class OnboardingDraft {
 
   String coupleId;
   String coupleName = '';
-  final PartnerDraft me = PartnerDraft(emoji: '🌸');
-  final PartnerDraft partner = PartnerDraft(emoji: '🧔');
+  final PartnerDraft me = PartnerDraft(iconKey: IconKeys.defaultAvatarA);
+  final PartnerDraft partner = PartnerDraft(iconKey: IconKeys.defaultAvatarB);
   SplitMode splitMode = SplitMode.proportional;
   int customRatioBp = 6000;
   bool hasJoint = true;
@@ -198,14 +201,14 @@ class OnboardingService {
 
     void addPartner(PartnerDraft p, PartnerRole role, {Partner? existing}) {
       partners.add(
-        existing?.copyWith(displayName: p.name.trim(), emoji: p.emoji) ??
+        existing?.copyWith(displayName: p.name.trim(), iconKey: p.iconKey) ??
             Partner(
               id: p.id,
               coupleId: coupleId,
               displayName: p.name.trim().isEmpty
                   ? (role == PartnerRole.a ? 'Partner A' : 'Partner B')
                   : p.name.trim(),
-              emoji: p.emoji,
+              iconKey: p.iconKey,
               colorIndex: role.index,
               role: role,
               createdAt: now,

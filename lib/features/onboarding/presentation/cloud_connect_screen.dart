@@ -7,6 +7,7 @@ import '../../../core/domain/enums.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/services/cloud_service.dart';
 import '../../../core/sync/sync_providers.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/app_card.dart';
@@ -141,8 +142,8 @@ class _CloudConnectScreenState extends ConsumerState<CloudConnectScreen> {
                     children: [
                       Icon(
                         cloud.isAvailable
-                            ? Icons.cloud_done_rounded
-                            : Icons.cloud_off_rounded,
+                            ? AppIcons.cloudCheck
+                            : AppIcons.cloudOff,
                         color: cloud.isAvailable
                             ? context.colors.primary
                             : context.fin.negative,
@@ -180,10 +181,7 @@ class _CloudConnectScreenState extends ConsumerState<CloudConnectScreen> {
                     children: [
                       Row(
                         children: [
-                          Icon(
-                            Icons.person_rounded,
-                            color: context.colors.primary,
-                          ),
+                          Icon(AppIcons.user, color: context.colors.primary),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
@@ -261,7 +259,7 @@ class _CloudConnectScreenState extends ConsumerState<CloudConnectScreen> {
                           autofillHints: const [AutofillHints.email],
                           decoration: const InputDecoration(
                             labelText: 'Email',
-                            prefixIcon: Icon(Icons.alternate_email_rounded),
+                            prefixIcon: Icon(AppIcons.email),
                           ),
                         ),
                         const SizedBox(height: 10),
@@ -271,7 +269,7 @@ class _CloudConnectScreenState extends ConsumerState<CloudConnectScreen> {
                           autofillHints: const [AutofillHints.password],
                           decoration: const InputDecoration(
                             labelText: 'Password',
-                            prefixIcon: Icon(Icons.key_rounded),
+                            prefixIcon: Icon(AppIcons.key),
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -300,7 +298,7 @@ class _CloudConnectScreenState extends ConsumerState<CloudConnectScreen> {
                 child: Row(
                   children: [
                     Icon(
-                      Icons.error_outline_rounded,
+                      AppIcons.error,
                       color: context.colors.onErrorContainer,
                     ),
                     const SizedBox(width: 10),
@@ -322,7 +320,7 @@ class _CloudConnectScreenState extends ConsumerState<CloudConnectScreen> {
                 context,
                 'Puoi sempre iniziare con la demo e passare al cloud in seguito.',
               ),
-              icon: const Icon(Icons.help_outline_rounded),
+              icon: const Icon(AppIcons.help),
               label: const Text('Firebase non ancora configurato?'),
             ),
           ],

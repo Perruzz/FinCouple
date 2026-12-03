@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_card.dart';
@@ -70,13 +71,19 @@ class _NetWorthScreenState extends ConsumerState<NetWorthScreen> {
                       spacing: 10,
                       children: [
                         StatusPill(
-                          '${delta >= 0 ? '▲' : '▼'} ${Money.formatRounded(delta.abs())} vs mese scorso',
+                          '${Money.formatRounded(delta.abs())} vs mese scorso',
+                          icon: delta >= 0
+                              ? AppIcons.trendUp
+                              : AppIcons.trendDown,
                           color: delta >= 0
                               ? context.fin.positive
                               : context.fin.negative,
                         ),
                         StatusPill(
-                          '${yearDelta >= 0 ? '▲' : '▼'} ${Money.formatRounded(yearDelta.abs())} in 12 mesi',
+                          '${Money.formatRounded(yearDelta.abs())} in 12 mesi',
+                          icon: yearDelta >= 0
+                              ? AppIcons.trendUp
+                              : AppIcons.trendDown,
                           color: yearDelta >= 0
                               ? context.fin.positive
                               : context.fin.negative,
@@ -122,25 +129,20 @@ class _Breakdown extends StatelessWidget {
   Widget build(BuildContext context) {
     final fin = context.fin;
     final items = [
-      (
-        'Liquidità conti',
-        point.liquidity,
-        Icons.account_balance_wallet_rounded,
-        fin.info,
-      ),
+      ('Liquidità conti', point.liquidity, AppIcons.duoWallet, fin.info),
       (
         'Salvadanai obiettivi',
         point.goals,
-        Icons.savings_rounded,
+        AppIcons.duoSavings,
         context.colors.primary,
       ),
       (
         'PAC e investimenti',
         point.investments,
-        Icons.trending_up_rounded,
+        AppIcons.duoInvestment,
         fin.positive,
       ),
-      ('Debiti', -point.debts, Icons.request_quote_rounded, fin.negative),
+      ('Debiti', -point.debts, AppIcons.duoLoan, fin.negative),
     ];
     return GridView.count(
       padding: EdgeInsets.zero,

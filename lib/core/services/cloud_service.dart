@@ -130,9 +130,8 @@ class CloudService implements ReceiptPhotoStore {
   User? get currentUser => _available ? auth.currentUser : null;
 
   /// Utente corrente e cambi di sessione (login/logout).
-  Stream<User?> get authChanges => _available
-      ? auth.authStateChanges()
-      : Stream<User?>.value(null);
+  Stream<User?> get authChanges =>
+      _available ? auth.authStateChanges() : Stream<User?>.value(null);
 
   Future<User> signIn(String email, String password) async {
     _requireAvailable();
@@ -213,7 +212,9 @@ class CloudService implements ReceiptPhotoStore {
       final snap = await _serverGet(firestore.doc(FirestorePaths.invite(code)));
       if (!snap.exists) return code;
     }
-    throw const CloudException('Impossibile generare il codice invito: riprova.');
+    throw const CloudException(
+      'Impossibile generare il codice invito: riprova.',
+    );
   }
 
   /// Partner A: crea lo spazio di coppia, il proprio profilo e il codice
@@ -221,7 +222,7 @@ class CloudService implements ReceiptPhotoStore {
   Future<PairingResult> createCouple({
     required String coupleName,
     required String displayName,
-    required String emoji,
+    required String iconKey,
     required String coupleId,
     required String partnerId,
   }) async {
@@ -245,7 +246,7 @@ class CloudService implements ReceiptPhotoStore {
       coupleId: coupleId,
       userId: user.uid,
       displayName: displayName.trim(),
-      emoji: emoji,
+      iconKey: iconKey,
       colorIndex: 0,
       role: PartnerRole.a,
       createdAt: now,
@@ -291,7 +292,7 @@ class CloudService implements ReceiptPhotoStore {
   Future<PairingResult> joinCouple({
     required String inviteCode,
     required String displayName,
-    required String emoji,
+    required String iconKey,
     required String partnerId,
   }) async {
     final user = _requireUser();
@@ -310,7 +311,7 @@ class CloudService implements ReceiptPhotoStore {
       coupleId: coupleId,
       userId: user.uid,
       displayName: displayName.trim(),
-      emoji: emoji,
+      iconKey: iconKey,
       colorIndex: 1,
       role: PartnerRole.b,
       createdAt: now,
@@ -440,8 +441,7 @@ class CloudService implements ReceiptPhotoStore {
         'invalid-email' => 'Indirizzo email non valido.',
         'weak-password' => 'Password troppo debole: usa almeno 6 caratteri.',
         'user-disabled' => 'Questo account è stato disattivato.',
-        'too-many-requests' =>
-          'Troppi tentativi: riprova tra qualche minuto.',
+        'too-many-requests' => 'Troppi tentativi: riprova tra qualche minuto.',
         'network-request-failed' =>
           'Connessione assente: riprova quando sei online.',
         'operation-not-allowed' =>

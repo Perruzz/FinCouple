@@ -4,9 +4,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/services/biometric_service.dart';
 import '../../../core/services/notification_service.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/form_fields.dart';
 import '../../../core/widgets/sheets.dart';
 
 /// Biometria, Privacy Occhio, notifiche e feedback aptico.
@@ -71,8 +73,8 @@ class _SecuritySettingsScreenState
             padding: const EdgeInsets.symmetric(vertical: 6),
             child: Column(
               children: [
-                SwitchListTile.adaptive(
-                  secondary: const Icon(Icons.fingerprint_rounded),
+                AppSwitchTile(
+                  secondary: const Icon(AppIcons.fingerprint),
                   title: Text('Sblocca con $_method'),
                   subtitle: Text(
                     _available
@@ -83,8 +85,8 @@ class _SecuritySettingsScreenState
                   onChanged: _available ? _toggleBiometric : null,
                 ),
                 const Divider(indent: 64),
-                SwitchListTile.adaptive(
-                  secondary: const Icon(Icons.visibility_off_rounded),
+                AppSwitchTile(
+                  secondary: const Icon(AppIcons.eyeSlash),
                   title: const Text('Privacy Occhio'),
                   subtitle: const Text(
                     'Offusca tutti i saldi (attivabile anche dall\'occhio in Home)',
@@ -100,8 +102,8 @@ class _SecuritySettingsScreenState
             padding: const EdgeInsets.symmetric(vertical: 6),
             child: Column(
               children: [
-                SwitchListTile.adaptive(
-                  secondary: const Icon(Icons.notifications_active_rounded),
+                AppSwitchTile(
+                  secondary: const Icon(AppIcons.bell),
                   title: const Text('Promemoria intelligenti'),
                   subtitle: const Text(
                     'Spese da definire, garanzie, addebiti, obiettivi',
@@ -116,8 +118,8 @@ class _SecuritySettingsScreenState
                   },
                 ),
                 const Divider(indent: 64),
-                SwitchListTile.adaptive(
-                  secondary: const Icon(Icons.vibration_rounded),
+                AppSwitchTile(
+                  secondary: const Icon(AppIcons.vibrate),
                   title: const Text('Feedback aptico'),
                   value: settings.hapticsEnabled,
                   onChanged: controller.setHaptics,
@@ -129,7 +131,7 @@ class _SecuritySettingsScreenState
           MutedBox(
             child: Row(
               children: [
-                Icon(Icons.shield_rounded, color: context.colors.primary),
+                Icon(AppIcons.shield, color: context.colors.primary),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/haptics.dart';
@@ -15,6 +16,7 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/money_text.dart';
 import '../application/budget_providers.dart';
 import '../domain/goal_math.dart';
+import 'goal_form_sheet.dart';
 
 /// Simulatore "What-If" a schermo intero con scelta dell'obiettivo.
 class WhatIfScreen extends ConsumerStatefulWidget {
@@ -43,10 +45,12 @@ class _WhatIfScreenState extends ConsumerState<WhatIfScreen> {
         builder: (context, data) {
           final goals = data.goals.where((g) => !g.isCompleted).toList();
           if (goals.isEmpty) {
-            return const EmptyState(
-              emoji: '🧮',
+            return EmptyState(
+              icon: AppIcons.duoCalculator,
               title: 'Nessun obiettivo da simulare',
               message: 'Crea prima un obiettivo di risparmio.',
+              actionLabel: 'Crea obiettivo',
+              onAction: () => showGoalForm(context),
             );
           }
           final goal = goals.firstWhere(
@@ -65,9 +69,19 @@ class _WhatIfScreenState extends ConsumerState<WhatIfScreen> {
                       Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: ChoiceChip(
-                          label: Text('${g.emoji} ${g.name}'),
+                          avatar: Icon(
+                            AppIcons.goal(
+                              g.iconKey,
+                              fallbackKey: g.kind.iconKey,
+                            ),
+                            size: 18,
+                          ),
+                          label: Text(g.name),
                           selected: g.id == goal.id,
-                          onSelected: (_) => setState(() => _goalId = g.id),
+                          onSelected: (_) {
+                            Haptics.selection();
+                            setState(() => _goalId = g.id);
+                          },
                         ),
                       ),
                   ],
@@ -239,8 +253,8 @@ class _WhatIfPanelState extends ConsumerState<WhatIfPanel> {
                   children: [
                     Icon(
                       result.meetsDeadline
-                          ? Icons.check_circle_rounded
-                          : Icons.schedule_rounded,
+                          ? AppIcons.checkCircle
+                          : AppIcons.clock,
                     ),
                     const SizedBox(width: 10),
                     Expanded(

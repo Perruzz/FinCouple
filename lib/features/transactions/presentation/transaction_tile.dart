@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/common.dart';
@@ -24,12 +25,12 @@ class TransactionTile extends StatelessWidget {
   final bool showDate;
 
   IconData? get _kindIcon => switch (tx.kind) {
-    TxKind.transfer => Icons.swap_horiz_rounded,
-    TxKind.settlement => Icons.handshake_rounded,
-    TxKind.adjustment => Icons.auto_graph_rounded,
-    TxKind.goalDeposit => Icons.savings_rounded,
-    TxKind.goalWithdrawal => Icons.savings_outlined,
-    TxKind.income => Icons.south_west_rounded,
+    TxKind.transfer => AppIcons.swap,
+    TxKind.settlement => AppIcons.duoHandshake,
+    TxKind.adjustment => AppIcons.chartUp,
+    TxKind.goalDeposit => AppIcons.duoSavings,
+    TxKind.goalWithdrawal => AppIcons.savings,
+    TxKind.income => AppIcons.arrowDownLeft,
     TxKind.expense => null,
   };
 
@@ -95,16 +96,12 @@ class TransactionTile extends StatelessWidget {
                       ),
                       if (tx.isShared) ...[
                         const SizedBox(width: 6),
-                        Icon(
-                          Icons.people_alt_rounded,
-                          size: 14,
-                          color: fin.joint,
-                        ),
+                        Icon(AppIcons.users, size: 14, color: fin.joint),
                       ],
                       if (tx.receiptId != null) ...[
                         const SizedBox(width: 4),
                         Icon(
-                          Icons.receipt_rounded,
+                          AppIcons.receipt,
                           size: 13,
                           color: fin.textSecondary,
                         ),

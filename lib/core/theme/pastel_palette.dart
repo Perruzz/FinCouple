@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'phosphor_glyphs.dart';
+
 /// Colori di una variante (chiara o scura) di una palette pastello.
 @immutable
 class PaletteColors {
@@ -55,7 +57,7 @@ enum PastelPalette {
   matchaSage(
     'Matcha Sage',
     'Verde salvia pastello & crema',
-    '🍵',
+    PhDuotone.leaf,
     light: PaletteColors(
       background: Color(0xFFF6F4EC),
       surface: Color(0xFFFFFDF7),
@@ -102,7 +104,7 @@ enum PastelPalette {
   lavenderMist(
     'Lavender Mist',
     'Lilla lavanda & glicine tenue',
-    '💜',
+    PhDuotone.flowerLotus,
     light: PaletteColors(
       background: Color(0xFFF7F5FC),
       surface: Color(0xFFFFFFFF),
@@ -149,7 +151,7 @@ enum PastelPalette {
   peachBlossom(
     'Peach Blossom',
     'Pesca caldo & albicocca',
-    '🍑',
+    PhDuotone.orangeSlice,
     light: PaletteColors(
       background: Color(0xFFFFF6F1),
       surface: Color(0xFFFFFFFF),
@@ -196,7 +198,7 @@ enum PastelPalette {
   skySerene(
     'Sky Serene',
     'Azzurro carta da zucchero & nebbia',
-    '☁️',
+    PhDuotone.cloud,
     light: PaletteColors(
       background: Color(0xFFF3F7FA),
       surface: Color(0xFFFFFFFF),
@@ -243,7 +245,7 @@ enum PastelPalette {
   buttercreamSand(
     'Buttercream Sand',
     'Giallo burro & sabbia calda',
-    '🧈',
+    PhDuotone.sun,
     light: PaletteColors(
       background: Color(0xFFFBF7EE),
       surface: Color(0xFFFFFFFF),
@@ -291,14 +293,16 @@ enum PastelPalette {
   const PastelPalette(
     this.label,
     this.description,
-    this.emoji, {
+    this.icon, {
     required this.light,
     required this.dark,
   });
 
   final String label;
   final String description;
-  final String emoji;
+
+  /// Icona vettoriale che rappresenta la palette nei selettori.
+  final IconData icon;
   final PaletteColors light;
   final PaletteColors dark;
 

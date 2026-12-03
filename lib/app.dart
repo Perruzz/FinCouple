@@ -16,6 +16,7 @@ import 'core/theme/app_theme.dart';
 import 'core/utils/dates.dart';
 import 'core/utils/haptics.dart';
 import 'core/widgets/lock_gate.dart';
+import 'features/app_update/application/update_providers.dart';
 import 'features/dashboard/application/reminder_providers.dart';
 
 /// Radice dell'app: tema pastello live, router, blocco biometrico e attività
@@ -37,6 +38,12 @@ class _FinCoupleAppState extends ConsumerState<FinCoupleApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Controllo aggiornamenti su GitHub all'avvio (se sono passate 24 ore).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        unawaited(ref.read(updateControllerProvider.notifier).checkIfDue());
+      }
+    });
   }
 
   @override
@@ -59,6 +66,7 @@ class _FinCoupleAppState extends ConsumerState<FinCoupleApp>
         final data = ref.read(financeDataOrNullProvider);
         if (data != null) unawaited(_autoPost(data));
         unawaited(ref.read(syncControllerProvider.notifier).syncNow());
+        unawaited(ref.read(updateControllerProvider.notifier).checkIfDue());
       case AppLifecycleState.inactive:
       case AppLifecycleState.detached:
         break;
@@ -152,8 +160,10 @@ class _FinCoupleAppState extends ConsumerState<FinCoupleApp>
       theme: AppTheme.build(settings.palette, Brightness.light),
       darkTheme: AppTheme.build(settings.palette, Brightness.dark),
       themeMode: settings.themeMode,
-      themeAnimationDuration: const Duration(milliseconds: 450),
-      themeAnimationCurve: Curves.easeOutCubic,
+      // Cambio palette o Light/Soft Dark: AnimatedTheme interpola colori,
+      // superfici e FinColors (ThemeExtension.lerp) in modo continuo.
+      themeAnimationDuration: const Duration(milliseconds: 550),
+      themeAnimationCurve: Curves.easeInOutCubic,
       locale: const Locale('it', 'IT'),
       supportedLocales: const [Locale('it', 'IT')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

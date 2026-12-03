@@ -5,8 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/finance_data.dart';
 import '../../../core/domain/macroarea.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
+import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/money_text.dart';
@@ -52,7 +54,7 @@ class _ReceiptsArchiveScreenState extends ConsumerState<ReceiptsArchiveScreen> {
         heroTag: 'fab-receipts',
         tooltip: 'Scansiona',
         onPressed: () => context.push('/scanner'),
-        child: const Icon(Icons.document_scanner_rounded),
+        child: const Icon(AppIcons.duoScan),
       ),
       body: FinanceDataBuilder(
         builder: (context, data) {
@@ -70,7 +72,7 @@ class _ReceiptsArchiveScreenState extends ConsumerState<ReceiptsArchiveScreen> {
               TextField(
                 decoration: const InputDecoration(
                   hintText: 'Cerca esercente, prodotto, data…',
-                  prefixIcon: Icon(Icons.search_rounded),
+                  prefixIcon: Icon(AppIcons.search),
                 ),
                 onChanged: (v) => setState(() => _query = v),
               ),
@@ -83,17 +85,17 @@ class _ReceiptsArchiveScreenState extends ConsumerState<ReceiptsArchiveScreen> {
                     Padding(
                       padding: const EdgeInsets.only(right: 6),
                       child: FilterChip(
-                        avatar: const Icon(
-                          Icons.verified_user_rounded,
-                          size: 16,
-                        ),
+                        avatar: const Icon(AppIcons.duoWarranty, size: 16),
                         label: Text(
                           expiring > 0
                               ? 'Garanzie ($expiring in scadenza)'
                               : 'Con garanzia',
                         ),
                         selected: _onlyWarranty,
-                        onSelected: (v) => setState(() => _onlyWarranty = v),
+                        onSelected: (v) {
+                          Haptics.selection();
+                          setState(() => _onlyWarranty = v);
+                        },
                       ),
                     ),
                     for (final m in Macroarea.values)
@@ -103,8 +105,10 @@ class _ReceiptsArchiveScreenState extends ConsumerState<ReceiptsArchiveScreen> {
                           avatar: Icon(m.icon, size: 16),
                           label: Text(m.shortLabel),
                           selected: _macroarea == m,
-                          onSelected: (v) =>
-                              setState(() => _macroarea = v ? m : null),
+                          onSelected: (v) {
+                            Haptics.selection();
+                            setState(() => _macroarea = v ? m : null);
+                          },
                         ),
                       ),
                   ],
@@ -113,7 +117,10 @@ class _ReceiptsArchiveScreenState extends ConsumerState<ReceiptsArchiveScreen> {
               const SizedBox(height: 12),
               if (items.isEmpty)
                 EmptyState(
-                  emoji: '🗃️',
+                  icon: data.receipts.isEmpty
+                      ? AppIcons.duoReceipt
+                      : AppIcons.duoSearch,
+                  actionIcon: AppIcons.scan,
                   title: data.receipts.isEmpty
                       ? 'Archivio vuoto'
                       : 'Nessun risultato',
@@ -189,7 +196,7 @@ class _ReceiptCard extends StatelessWidget {
                         WarrantyStatus.expiring => fin.warning,
                         _ => fin.textSecondary,
                       },
-                      icon: Icons.verified_user_rounded,
+                      icon: AppIcons.duoWarranty,
                     ),
                   ],
                 ],
@@ -227,7 +234,7 @@ class ReceiptThumbnail extends ConsumerWidget {
               ? ColoredBox(
                   color: context.fin.surfaceMuted,
                   child: Icon(
-                    receipt.macroarea?.icon ?? Icons.receipt_long_rounded,
+                    receipt.macroarea?.icon ?? AppIcons.duoReceipt,
                     color: context.fin.textSecondary,
                   ),
                 )
@@ -239,7 +246,7 @@ class ReceiptThumbnail extends ConsumerWidget {
           loading: () => ColoredBox(color: context.fin.surfaceMuted),
           error: (_, _) => ColoredBox(
             color: context.fin.surfaceMuted,
-            child: const Icon(Icons.broken_image_rounded),
+            child: const Icon(AppIcons.imageBroken),
           ),
         ),
       ),

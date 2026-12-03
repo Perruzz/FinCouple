@@ -2,10 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/icon_badge.dart';
 import '../../../core/widgets/sheets.dart';
 import '../application/onboarding_draft.dart';
 import '../application/onboarding_service.dart';
@@ -57,7 +59,7 @@ class _ModeChoiceScreenState extends ConsumerState<ModeChoiceScreen> {
             ),
             const SizedBox(height: 24),
             _ModeCard(
-              emoji: '🧪',
+              icon: AppIcons.duoFlask,
               title: 'Esplora la demo',
               body: 'Una coppia di esempio con un anno di movimenti, obiettivi, scontrini e spese da definire. Nessuna configurazione.',
               badge: 'Consigliato per provare',
@@ -65,7 +67,7 @@ class _ModeChoiceScreenState extends ConsumerState<ModeChoiceScreen> {
             ).entrance(0),
             const SizedBox(height: 12),
             _ModeCard(
-              emoji: '📱',
+              icon: AppIcons.duoPhone,
               title: 'Solo su questo telefono',
               body: 'Configurate stipendi, conti e privacy di entrambi su un unico dispositivo. Tutto resta offline.',
               onTap: () {
@@ -75,7 +77,7 @@ class _ModeChoiceScreenState extends ConsumerState<ModeChoiceScreen> {
             ).entrance(1),
             const SizedBox(height: 12),
             _ModeCard(
-              emoji: '☁️',
+              icon: AppIcons.duoCloud,
               title: 'Sincronizza con il partner',
               body: 'Ognuno usa il proprio telefono (Android o iPhone): Firebase sincronizza tutto in tempo reale, anche offline, e le regole di sicurezza proteggono i conti privati.',
               onTap: () {
@@ -92,14 +94,14 @@ class _ModeChoiceScreenState extends ConsumerState<ModeChoiceScreen> {
 
 class _ModeCard extends StatelessWidget {
   const _ModeCard({
-    required this.emoji,
+    required this.icon,
     required this.title,
     required this.body,
     required this.onTap,
     this.badge,
   });
 
-  final String emoji;
+  final IconData icon;
   final String title;
   final String body;
   final String? badge;
@@ -108,23 +110,11 @@ class _ModeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppCard(
-      onTap: () {
-        Haptics.light();
-        onTap();
-      },
+      onTap: onTap,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 54,
-            height: 54,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: context.colors.primaryContainer,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Text(emoji, style: const TextStyle(fontSize: 28)),
-          ),
+          IconBadge(icon: icon, size: 54),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -144,7 +134,7 @@ class _ModeCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 6),
-          Icon(Icons.chevron_right_rounded, color: context.fin.textSecondary),
+          Icon(AppIcons.chevronRight, color: context.fin.textSecondary),
         ],
       ),
     );

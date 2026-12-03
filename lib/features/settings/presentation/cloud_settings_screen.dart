@@ -7,6 +7,7 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/services/cloud_service.dart';
 import '../../../core/sync/sync_engine.dart';
 import '../../../core/sync/sync_providers.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/app_card.dart';
@@ -39,10 +40,10 @@ class CloudSettingsScreen extends ConsumerWidget {
                     children: [
                       Icon(
                         switch (status.phase) {
-                          SyncPhase.idle => Icons.cloud_done_rounded,
-                          SyncPhase.syncing => Icons.cloud_sync_rounded,
-                          SyncPhase.offline => Icons.wifi_off_rounded,
-                          SyncPhase.error => Icons.cloud_off_rounded,
+                          SyncPhase.idle => AppIcons.cloudCheck,
+                          SyncPhase.syncing => AppIcons.sync,
+                          SyncPhase.offline => AppIcons.wifiOff,
+                          SyncPhase.error => AppIcons.cloudOff,
                         },
                         color: status.phase == SyncPhase.error
                             ? context.fin.negative
@@ -101,7 +102,7 @@ class CloudSettingsScreen extends ConsumerWidget {
                           onPressed: () => ref
                               .read(syncControllerProvider.notifier)
                               .syncNow(full: true),
-                          icon: const Icon(Icons.sync_rounded),
+                          icon: const Icon(AppIcons.sync),
                           label: const Text('Sincronizza ora'),
                         ),
                       ),
@@ -116,21 +117,18 @@ class CloudSettingsScreen extends ConsumerWidget {
               child: Column(
                 children: [
                   ListTile(
-                    leading: const Icon(Icons.dns_rounded),
+                    leading: const Icon(AppIcons.server),
                     title: const Text('Progetto Firebase'),
                     subtitle: Text(cloud.projectId ?? '—'),
                   ),
                   ListTile(
-                    leading: const Icon(Icons.qr_code_2_rounded),
+                    leading: const Icon(AppIcons.qrCode),
                     title: const Text('Invita il partner'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
+                    trailing: const Icon(AppIcons.chevronRight),
                     onTap: () => context.push('/couple/invite'),
                   ),
                   ListTile(
-                    leading: Icon(
-                      Icons.logout_rounded,
-                      color: context.colors.error,
-                    ),
+                    leading: Icon(AppIcons.logout, color: context.colors.error),
                     title: Text(
                       'Esci dall\'account',
                       style: TextStyle(color: context.colors.error),
@@ -147,9 +145,7 @@ class CloudSettingsScreen extends ConsumerWidget {
                         destructive: true,
                       );
                       if (!ok) return;
-                      await cloud.signOut(
-                        ref.read(sharedPreferencesProvider),
-                      );
+                      await cloud.signOut(ref.read(sharedPreferencesProvider));
                       await ref.read(financeRepositoryProvider).wipeAll();
                       ref.invalidate(cloudUserProvider);
                       await ref
@@ -192,7 +188,7 @@ class CloudSettingsScreen extends ConsumerWidget {
                             .read(sessionControllerProvider.notifier)
                             .reset();
                       },
-                      icon: const Icon(Icons.cloud_upload_rounded),
+                      icon: const Icon(AppIcons.cloudUpload),
                       label: const Text('Configura la sincronizzazione'),
                     ),
                   ),

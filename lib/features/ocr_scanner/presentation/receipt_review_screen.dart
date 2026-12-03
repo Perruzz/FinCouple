@@ -9,6 +9,7 @@ import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
 import '../../../core/domain/macroarea.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/haptics.dart';
@@ -34,7 +35,7 @@ class ReceiptReviewScreen extends ConsumerWidget {
       return Scaffold(
         appBar: AppBar(),
         body: const EmptyState(
-          emoji: '🧾',
+          icon: AppIcons.duoScan,
           title: 'Nessuna scansione da revisionare',
         ),
       );
@@ -149,7 +150,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
         message: _warranty
             ? 'Ti ricorderemo la fine della garanzia il ${Dates.dayYear(Dates.addMonths(_date, _warrantyMonths))}.'
             : '${Money.format(_total)} registrati su ${data.accountLabel(_accountId)}.',
-        emoji: '🧾',
+        icon: AppIcons.duoReceipt,
       );
       if (mounted) context.pop();
     } catch (e) {
@@ -236,19 +237,19 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
                 textCapitalization: TextCapitalization.words,
                 decoration: const InputDecoration(
                   labelText: 'Esercente',
-                  prefixIcon: Icon(Icons.storefront_rounded),
+                  prefixIcon: Icon(AppIcons.store),
                 ),
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.event_rounded),
+                leading: const Icon(AppIcons.duoCalendar),
                 title: Text(Dates.full(_date)),
                 subtitle: Text(
                   parsed.date == null
                       ? 'Data non trovata: impostata a oggi'
                       : 'Data letta dallo scontrino',
                 ),
-                trailing: const Icon(Icons.edit_calendar_rounded),
+                trailing: const Icon(AppIcons.eventPlan),
                 onTap: () async {
                   final picked = await pickDate(
                     context,
@@ -312,7 +313,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
           ],
         ),
         if (data.isPaired)
-          SwitchListTile.adaptive(
+          AppSwitchTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('Spesa di coppia'),
             subtitle: Text(data.splitModeLabel(data.couple.splitMode)),
@@ -324,9 +325,9 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SwitchListTile.adaptive(
+              AppSwitchTile(
                 contentPadding: EdgeInsets.zero,
-                secondary: const Icon(Icons.verified_user_rounded),
+                secondary: const Icon(AppIcons.duoWarranty),
                 title: const Text('Promemoria garanzia'),
                 subtitle: Text(
                   parsed.suggestWarranty
@@ -360,7 +361,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
         const SizedBox(height: 20),
         FilledButton.icon(
           onPressed: _save,
-          icon: const Icon(Icons.check_rounded),
+          icon: const Icon(AppIcons.check),
           label: const Text('Salva spesa e scontrino'),
         ),
         if (parsed.rawText.isNotEmpty)

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_icons.dart';
 import '../../../core/utils/haptics.dart';
 
 /// Struttura principale con la barra di navigazione inferiore.
@@ -12,28 +13,28 @@ class MainShell extends ConsumerWidget {
 
   static const _destinations = [
     NavigationDestination(
-      icon: Icon(Icons.space_dashboard_outlined),
-      selectedIcon: Icon(Icons.space_dashboard_rounded),
+      icon: Icon(AppIcons.dashboard),
+      selectedIcon: Icon(AppIcons.dashboardActive),
       label: 'Home',
     ),
     NavigationDestination(
-      icon: Icon(Icons.receipt_long_outlined),
-      selectedIcon: Icon(Icons.receipt_long_rounded),
+      icon: Icon(AppIcons.transactions),
+      selectedIcon: Icon(AppIcons.transactionsActive),
       label: 'Movimenti',
     ),
     NavigationDestination(
-      icon: Icon(Icons.calendar_month_outlined),
-      selectedIcon: Icon(Icons.calendar_month_rounded),
+      icon: Icon(AppIcons.calendar),
+      selectedIcon: Icon(AppIcons.calendarActive),
       label: 'Calendario',
     ),
     NavigationDestination(
-      icon: Icon(Icons.flag_outlined),
-      selectedIcon: Icon(Icons.flag_rounded),
+      icon: Icon(AppIcons.goals),
+      selectedIcon: Icon(AppIcons.goalsActive),
       label: 'Obiettivi',
     ),
     NavigationDestination(
-      icon: Icon(Icons.favorite_outline_rounded),
-      selectedIcon: Icon(Icons.favorite_rounded),
+      icon: Icon(AppIcons.couple),
+      selectedIcon: Icon(AppIcons.coupleActive),
       label: 'Coppia',
     ),
   ];

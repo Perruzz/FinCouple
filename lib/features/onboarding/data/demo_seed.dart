@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../../../core/data/repositories/finance_repository.dart';
 import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/enums.dart';
+import '../../../core/domain/icon_keys.dart';
 import '../../../core/domain/ids.dart';
 import '../../../core/domain/macroarea.dart';
 import '../../../core/domain/split_calculator.dart';
@@ -422,7 +423,7 @@ class DemoSeed {
   // ------------------------------------------------------------- obiettivi
   late final Goal carGoal = _goal(
     'Auto usata senza finanziamento',
-    '🚗',
+    IconKeys.car,
     GoalKind.car,
     1600000,
     DateTime(now.year + 1, 12, 31),
@@ -432,7 +433,7 @@ class DemoSeed {
   );
   late final Goal emergencyGoal = _goal(
     'Fondo Emergenza Coppia',
-    '🛟',
+    IconKeys.lifebuoy,
     GoalKind.emergency,
     1000000,
     Dates.endOfMonth(DateTime(now.year, now.month + 10)),
@@ -442,7 +443,7 @@ class DemoSeed {
   );
   late final Goal houseGoal = _goal(
     'Anticipo Casa',
-    '🏡',
+    IconKeys.house,
     GoalKind.house,
     4000000,
     DateTime(now.year + 4, 12, 31),
@@ -453,7 +454,7 @@ class DemoSeed {
   );
   late final Goal photoGoal = _goal(
     'Corso di fotografia',
-    '📸',
+    IconKeys.camera,
     GoalKind.education,
     120000,
     Dates.endOfMonth(DateTime(now.year, now.month + 4)),
@@ -464,7 +465,7 @@ class DemoSeed {
   );
   late final Goal bikeGoal = _goal(
     'Bici da corsa',
-    '🚴',
+    IconKeys.bicycle,
     GoalKind.other,
     250000,
     Dates.endOfMonth(DateTime(now.year, now.month + 10)),
@@ -475,7 +476,7 @@ class DemoSeed {
   );
   late final Goal surpriseGoal = _goal(
     'Regalo anniversario',
-    '💍',
+    IconKeys.gift,
     GoalKind.other,
     80000,
     Dates.endOfMonth(DateTime(now.year, now.month + 3)),
@@ -487,7 +488,7 @@ class DemoSeed {
   );
   late final Goal tripGoal = _goal(
     'Vacanza in Grecia',
-    '✈️',
+    IconKeys.airplane,
     GoalKind.travel,
     200000,
     Dates.endOfMonth(DateTime(now.year, now.month - 5)),
@@ -499,7 +500,7 @@ class DemoSeed {
 
   Goal _goal(
     String name,
-    String emoji,
+    String iconKey,
     GoalKind kind,
     int target,
     DateTime date,
@@ -515,7 +516,7 @@ class DemoSeed {
     coupleId: coupleId,
     ownerId: owner,
     name: name,
-    emoji: emoji,
+    iconKey: iconKey,
     colorIndex: color,
     kind: kind,
     targetCents: target,
@@ -546,7 +547,7 @@ class DemoSeed {
         id: giulia,
         coupleId: coupleId,
         displayName: 'Giulia',
-        emoji: '🌸',
+        iconKey: IconKeys.flower,
         colorIndex: 0,
         role: PartnerRole.a,
         createdAt: created,
@@ -556,7 +557,7 @@ class DemoSeed {
         id: marco,
         coupleId: coupleId,
         displayName: 'Marco',
-        emoji: '🧔',
+        iconKey: IconKeys.smiley,
         colorIndex: 1,
         role: PartnerRole.b,
         createdAt: created,

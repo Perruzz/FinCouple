@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/finance_data.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/money.dart';
@@ -31,7 +32,7 @@ class ReceiptDetailScreen extends ConsumerWidget {
               .firstOrNull;
           if (receipt == null) {
             return const EmptyState(
-              emoji: '🗂️',
+              icon: AppIcons.duoArchive,
               title: 'Scontrino non disponibile',
             );
           }
@@ -69,7 +70,7 @@ class _Body extends ConsumerWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
-                            Icons.image_not_supported_rounded,
+                            AppIcons.imageBroken,
                             size: 48,
                             color: fin.textSecondary,
                           ),
@@ -96,19 +97,19 @@ class _Body extends ConsumerWidget {
             children: [
               InfoRow(
                 label: 'Esercente',
-                icon: Icons.storefront_rounded,
+                icon: AppIcons.store,
                 value: Text(receipt.displayTitle),
               ),
               if (receipt.totalCents != null)
                 InfoRow(
                   label: 'Totale',
-                  icon: Icons.euro_rounded,
+                  icon: AppIcons.euro,
                   value: Text(Money.format(receipt.totalCents!)),
                 ),
               if (receipt.purchaseDate != null)
                 InfoRow(
                   label: 'Data',
-                  icon: Icons.event_rounded,
+                  icon: AppIcons.duoCalendar,
                   value: Text(Dates.dayYear(receipt.purchaseDate!)),
                 ),
               if (receipt.macroarea != null)
@@ -119,13 +120,13 @@ class _Body extends ConsumerWidget {
                 ),
               InfoRow(
                 label: 'Archiviato da',
-                icon: Icons.person_rounded,
+                icon: AppIcons.user,
                 value: Text(data.nameOf(receipt.ownerId)),
               ),
               if (receipt.note != null)
                 InfoRow(
                   label: 'Note',
-                  icon: Icons.notes_rounded,
+                  icon: AppIcons.notes,
                   value: Text(receipt.note!),
                 ),
             ],
@@ -140,7 +141,7 @@ class _Body extends ConsumerWidget {
                 Row(
                   children: [
                     Icon(
-                      Icons.verified_user_rounded,
+                      AppIcons.duoWarranty,
                       color: status == WarrantyStatus.expired
                           ? fin.textSecondary
                           : fin.positive,
@@ -186,14 +187,14 @@ class _Body extends ConsumerWidget {
             onTap: () => context.push('/transactions/${tx.id}'),
             child: Row(
               children: [
-                const Icon(Icons.link_rounded),
+                const Icon(AppIcons.link),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     'Movimento collegato: ${tx.title} · ${data.accountLabel(tx.accountId)}',
                   ),
                 ),
-                const Icon(Icons.chevron_right_rounded),
+                const Icon(AppIcons.chevronRight),
               ],
             ),
           ),
@@ -233,7 +234,7 @@ class _Body extends ConsumerWidget {
               await ref.read(financeRepositoryProvider).deleteReceipt(receipt);
               if (context.mounted) context.pop();
             },
-            icon: const Icon(Icons.delete_outline_rounded),
+            icon: const Icon(AppIcons.delete),
             label: const Text('Elimina scontrino'),
           ),
       ],

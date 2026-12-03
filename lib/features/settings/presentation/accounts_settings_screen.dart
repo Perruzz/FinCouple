@@ -7,6 +7,7 @@ import '../../../core/domain/finance_data.dart';
 import '../../../core/domain/ids.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/providers/data_providers.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/haptics.dart';
@@ -29,7 +30,7 @@ class AccountsSettingsScreen extends ConsumerWidget {
         builder: (context, data) => FloatingActionButton.extended(
           heroTag: 'fab-accounts',
           onPressed: () => showAccountForm(context, data),
-          icon: const Icon(Icons.add_rounded),
+          icon: const Icon(AppIcons.add),
           label: const Text('Nuovo conto'),
         ),
       ),
@@ -56,7 +57,7 @@ class AccountsSettingsScreen extends ConsumerWidget {
               MutedBox(
                 child: Row(
                   children: [
-                    const Icon(Icons.shield_moon_rounded),
+                    const Icon(AppIcons.shieldCheck),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -246,12 +247,12 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
                         ButtonSegment(
                           value: false,
                           label: Text('Personale'),
-                          icon: Icon(Icons.person_rounded),
+                          icon: Icon(AppIcons.user),
                         ),
                         ButtonSegment(
                           value: true,
                           label: Text('Cointestato'),
-                          icon: Icon(Icons.people_alt_rounded),
+                          icon: Icon(AppIcons.users),
                         ),
                       ],
                       selected: {_joint},
@@ -266,7 +267,11 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
                       children: [
                         for (final p in data.partners)
                           ChoiceChip(
-                            avatar: Text(p.emoji),
+                            avatar: PartnerAvatar(
+                              partner: p,
+                              size: 22,
+                              ring: false,
+                            ),
                             label: Text(p.displayName),
                             selected: (_ownerId ?? data.me.id) == p.id,
                             onSelected: (_) => setState(() => _ownerId = p.id),
@@ -342,8 +347,8 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
                       },
                       icon: Icon(
                         account!.isArchived
-                            ? Icons.unarchive_rounded
-                            : Icons.archive_rounded,
+                            ? AppIcons.unarchive
+                            : AppIcons.archive,
                       ),
                       label: Text(
                         account.isArchived ? 'Riapri conto' : 'Chiudi conto',

@@ -7,6 +7,7 @@ import 'package:fincouple/core/data/repositories/finance_repository.dart';
 import 'package:fincouple/core/domain/entities/entities.dart';
 import 'package:fincouple/core/domain/enums.dart';
 import 'package:fincouple/core/domain/finance_data.dart';
+import 'package:fincouple/core/domain/icon_keys.dart';
 import 'package:fincouple/core/sync/firestore_codec.dart';
 import 'package:fincouple/core/sync/sync_engine.dart';
 import 'package:fincouple/core/sync/sync_visibility.dart';
@@ -75,7 +76,7 @@ Goal _goal(String id, {String? owner, bool isPrivate = false}) => Goal(
   coupleId: _couple,
   ownerId: owner,
   name: 'Obiettivo $id',
-  emoji: '🎯',
+  iconKey: IconKeys.target,
   colorIndex: 0,
   kind: GoalKind.travel,
   targetCents: 300000,
@@ -92,7 +93,7 @@ Partner _partner(String id, PartnerRole role) => Partner(
   coupleId: _couple,
   userId: 'uid-$id',
   displayName: role == PartnerRole.a ? 'Anna' : 'Luca',
-  emoji: '🙂',
+  iconKey: IconKeys.smiley,
   colorIndex: role.index,
   role: role,
   createdAt: _t0,

@@ -7,6 +7,36 @@ import '../theme/app_theme.dart';
 import '../utils/dates.dart';
 import '../utils/money.dart';
 
+/// Ingresso animato dei grafici fl_chart: il primo frame disegna i dati "a
+/// zero" (linee sulla base, barre e spicchi vuoti), il successivo quelli reali
+/// e fl_chart interpola i due stati con la propria animazione implicita.
+class ChartReveal extends StatefulWidget {
+  const ChartReveal({super.key, required this.builder});
+
+  final Widget Function(BuildContext context, bool revealed) builder;
+
+  @override
+  State<ChartReveal> createState() => _ChartRevealState();
+}
+
+class _ChartRevealState extends State<ChartReveal> {
+  bool _revealed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _revealed = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(
+    context,
+    _revealed || MediaQuery.disableAnimationsOf(context),
+  );
+}
+
 /// Punto di una serie temporale in centesimi.
 class SeriesPoint {
   const SeriesPoint(this.date, this.cents);
@@ -57,12 +87,13 @@ class EuroLineChart extends StatelessWidget {
     LineChartBarData line(
       List<SeriesPoint> series,
       Color col, {
+      required bool revealed,
       bool fill = true,
       bool dashed = false,
     }) => LineChartBarData(
       spots: [
         for (var i = 0; i < series.length; i++)
-          FlSpot(i.toDouble(), series[i].cents / 100),
+          FlSpot(i.toDouble(), revealed ? series[i].cents / 100 : minY),
       ],
       isCurved: true,
       curveSmoothness: 0.22,
@@ -84,98 +115,106 @@ class EuroLineChart extends StatelessWidget {
 
     return SizedBox(
       height: height,
-      child: LineChart(
-        LineChartData(
-          minY: minY,
-          maxY: maxY,
-          gridData: FlGridData(
-            drawVerticalLine: false,
-            horizontalInterval: (maxY - minY) / 4,
-            getDrawingHorizontalLine: (_) => FlLine(
-              color: context.colors.outline.withValues(alpha: 0.5),
-              strokeWidth: 1,
-              dashArray: [4, 4],
-            ),
-          ),
-          borderData: FlBorderData(show: false),
-          extraLinesData: showZeroLine
-              ? ExtraLinesData(
-                  horizontalLines: [
-                    HorizontalLine(
-                      y: 0,
-                      color: context.fin.negative.withValues(alpha: 0.6),
-                      strokeWidth: 1.2,
-                    ),
-                  ],
-                )
-              : const ExtraLinesData(),
-          titlesData: FlTitlesData(
-            topTitles: const AxisTitles(),
-            rightTitles: const AxisTitles(),
-            leftTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 54,
-                interval: (maxY - minY) / 4,
-                getTitlesWidget: (value, meta) {
-                  if (value == meta.min || value == meta.max) {
-                    return const SizedBox.shrink();
-                  }
-                  return SideTitleWidget(
-                    meta: meta,
-                    child: Text(
-                      Money.compact((value * 100).round()),
-                      style: context.text.labelSmall,
-                    ),
-                  );
-                },
+      child: ChartReveal(
+        builder: (context, revealed) => LineChart(
+          LineChartData(
+            minY: minY,
+            maxY: maxY,
+            gridData: FlGridData(
+              drawVerticalLine: false,
+              horizontalInterval: (maxY - minY) / 4,
+              getDrawingHorizontalLine: (_) => FlLine(
+                color: context.colors.outline.withValues(alpha: 0.5),
+                strokeWidth: 1,
+                dashArray: [4, 4],
               ),
             ),
-            bottomTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 26,
-                interval: 1,
-                getTitlesWidget: (value, meta) {
-                  final i = value.round();
-                  if (i < 0 || i >= points.length || i % step != 0) {
-                    return const SizedBox.shrink();
-                  }
-                  final d = points[i].date;
-                  return SideTitleWidget(
-                    meta: meta,
-                    child: Text(
-                      monthlyLabels ? Dates.monthOnly(d) : Dates.day(d),
-                      style: context.text.labelSmall,
-                    ),
-                  );
-                },
+            borderData: FlBorderData(show: false),
+            extraLinesData: showZeroLine
+                ? ExtraLinesData(
+                    horizontalLines: [
+                      HorizontalLine(
+                        y: 0,
+                        color: context.fin.negative.withValues(alpha: 0.6),
+                        strokeWidth: 1.2,
+                      ),
+                    ],
+                  )
+                : const ExtraLinesData(),
+            titlesData: FlTitlesData(
+              topTitles: const AxisTitles(),
+              rightTitles: const AxisTitles(),
+              leftTitles: AxisTitles(
+                sideTitles: SideTitles(
+                  showTitles: true,
+                  reservedSize: 54,
+                  interval: (maxY - minY) / 4,
+                  getTitlesWidget: (value, meta) {
+                    if (value == meta.min || value == meta.max) {
+                      return const SizedBox.shrink();
+                    }
+                    return SideTitleWidget(
+                      meta: meta,
+                      child: Text(
+                        Money.compact((value * 100).round()),
+                        style: context.text.labelSmall,
+                      ),
+                    );
+                  },
+                ),
+              ),
+              bottomTitles: AxisTitles(
+                sideTitles: SideTitles(
+                  showTitles: true,
+                  reservedSize: 26,
+                  interval: 1,
+                  getTitlesWidget: (value, meta) {
+                    final i = value.round();
+                    if (i < 0 || i >= points.length || i % step != 0) {
+                      return const SizedBox.shrink();
+                    }
+                    final d = points[i].date;
+                    return SideTitleWidget(
+                      meta: meta,
+                      child: Text(
+                        monthlyLabels ? Dates.monthOnly(d) : Dates.day(d),
+                        style: context.text.labelSmall,
+                      ),
+                    );
+                  },
+                ),
               ),
             ),
-          ),
-          lineTouchData: LineTouchData(
-            touchTooltipData: LineTouchTooltipData(
-              getTooltipColor: (_) => context.colors.inverseSurface,
-              tooltipBorderRadius: BorderRadius.circular(12),
-              getTooltipItems: (spots) => [
-                for (final s in spots)
-                  LineTooltipItem(
-                    '${monthlyLabels ? Dates.month(points[s.x.round().clamp(0, points.length - 1)].date) : Dates.day(points[s.x.round().clamp(0, points.length - 1)].date)}\n${Money.format((s.y * 100).round())}',
-                    context.text.labelMedium!.copyWith(
-                      color: context.colors.onInverseSurface,
+            lineTouchData: LineTouchData(
+              touchTooltipData: LineTouchTooltipData(
+                getTooltipColor: (_) => context.colors.inverseSurface,
+                tooltipBorderRadius: BorderRadius.circular(12),
+                getTooltipItems: (spots) => [
+                  for (final s in spots)
+                    LineTooltipItem(
+                      '${monthlyLabels ? Dates.month(points[s.x.round().clamp(0, points.length - 1)].date) : Dates.day(points[s.x.round().clamp(0, points.length - 1)].date)}\n${Money.format((s.y * 100).round())}',
+                      context.text.labelMedium!.copyWith(
+                        color: context.colors.onInverseSurface,
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
+            lineBarsData: [
+              if (secondary != null)
+                line(
+                  secondary!,
+                  c2,
+                  revealed: revealed,
+                  fill: false,
+                  dashed: true,
+                ),
+              line(points, c, revealed: revealed),
+            ],
           ),
-          lineBarsData: [
-            if (secondary != null)
-              line(secondary!, c2, fill: false, dashed: true),
-            line(points, c),
-          ],
+          duration: const Duration(milliseconds: 900),
+          curve: Curves.easeOutCubic,
         ),
-        duration: const Duration(milliseconds: 700),
-        curve: Curves.easeOutCubic,
       ),
     );
   }
@@ -202,94 +241,98 @@ class IncomeExpenseBarChart extends StatelessWidget {
     final fin = context.fin;
     return SizedBox(
       height: height,
-      child: BarChart(
-        BarChartData(
-          maxY: maxValue * 1.15,
-          alignment: BarChartAlignment.spaceAround,
-          borderData: FlBorderData(show: false),
-          gridData: FlGridData(
-            drawVerticalLine: false,
-            horizontalInterval: maxValue / 3,
-            getDrawingHorizontalLine: (_) => FlLine(
-              color: context.colors.outline.withValues(alpha: 0.5),
-              strokeWidth: 1,
-              dashArray: [4, 4],
+      child: ChartReveal(
+        builder: (context, revealed) => BarChart(
+          BarChartData(
+            maxY: maxValue * 1.15,
+            alignment: BarChartAlignment.spaceAround,
+            borderData: FlBorderData(show: false),
+            gridData: FlGridData(
+              drawVerticalLine: false,
+              horizontalInterval: maxValue / 3,
+              getDrawingHorizontalLine: (_) => FlLine(
+                color: context.colors.outline.withValues(alpha: 0.5),
+                strokeWidth: 1,
+                dashArray: [4, 4],
+              ),
             ),
-          ),
-          titlesData: FlTitlesData(
-            topTitles: const AxisTitles(),
-            rightTitles: const AxisTitles(),
-            leftTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 50,
-                interval: maxValue / 3,
-                getTitlesWidget: (value, meta) => value == meta.max
-                    ? const SizedBox.shrink()
-                    : SideTitleWidget(
-                        meta: meta,
-                        child: Text(
-                          Money.compact((value * 100).round()),
-                          style: context.text.labelSmall,
+            titlesData: FlTitlesData(
+              topTitles: const AxisTitles(),
+              rightTitles: const AxisTitles(),
+              leftTitles: AxisTitles(
+                sideTitles: SideTitles(
+                  showTitles: true,
+                  reservedSize: 50,
+                  interval: maxValue / 3,
+                  getTitlesWidget: (value, meta) => value == meta.max
+                      ? const SizedBox.shrink()
+                      : SideTitleWidget(
+                          meta: meta,
+                          child: Text(
+                            Money.compact((value * 100).round()),
+                            style: context.text.labelSmall,
+                          ),
                         ),
+                ),
+              ),
+              bottomTitles: AxisTitles(
+                sideTitles: SideTitles(
+                  showTitles: true,
+                  reservedSize: 24,
+                  getTitlesWidget: (value, meta) {
+                    final i = value.toInt();
+                    if (i < 0 || i >= months.length) {
+                      return const SizedBox.shrink();
+                    }
+                    return SideTitleWidget(
+                      meta: meta,
+                      child: Text(
+                        Dates.monthOnly(months[i]),
+                        style: context.text.labelSmall,
                       ),
-              ),
-            ),
-            bottomTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 24,
-                getTitlesWidget: (value, meta) {
-                  final i = value.toInt();
-                  if (i < 0 || i >= months.length) {
-                    return const SizedBox.shrink();
-                  }
-                  return SideTitleWidget(
-                    meta: meta,
-                    child: Text(
-                      Dates.monthOnly(months[i]),
-                      style: context.text.labelSmall,
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
-          barTouchData: BarTouchData(
-            touchTooltipData: BarTouchTooltipData(
-              getTooltipColor: (_) => context.colors.inverseSurface,
-              tooltipBorderRadius: BorderRadius.circular(12),
-              getTooltipItem: (group, groupIndex, rod, rodIndex) => BarTooltipItem(
-                '${rodIndex == 0 ? 'Entrate' : 'Uscite'}\n${Money.format((rod.toY * 100).round())}',
-                context.text.labelMedium!.copyWith(
-                  color: context.colors.onInverseSurface,
+                    );
+                  },
                 ),
               ),
             ),
-          ),
-          barGroups: [
-            for (var i = 0; i < months.length; i++)
-              BarChartGroupData(
-                x: i,
-                barsSpace: 4,
-                barRods: [
-                  BarChartRodData(
-                    toY: incomes[i] / 100,
-                    color: fin.positive,
-                    width: 10,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  BarChartRodData(
-                    toY: expenses[i] / 100,
-                    color: fin.negative.withValues(alpha: 0.8),
-                    width: 10,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                ],
+            barTouchData: BarTouchData(
+              touchTooltipData: BarTouchTooltipData(
+                getTooltipColor: (_) => context.colors.inverseSurface,
+                tooltipBorderRadius: BorderRadius.circular(12),
+                getTooltipItem: (group, groupIndex, rod, rodIndex) =>
+                    BarTooltipItem(
+                      '${rodIndex == 0 ? 'Entrate' : 'Uscite'}\n${Money.format((rod.toY * 100).round())}',
+                      context.text.labelMedium!.copyWith(
+                        color: context.colors.onInverseSurface,
+                      ),
+                    ),
               ),
-          ],
+            ),
+            barGroups: [
+              for (var i = 0; i < months.length; i++)
+                BarChartGroupData(
+                  x: i,
+                  barsSpace: 4,
+                  barRods: [
+                    BarChartRodData(
+                      toY: revealed ? incomes[i] / 100 : 0,
+                      color: fin.positive,
+                      width: 10,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    BarChartRodData(
+                      toY: revealed ? expenses[i] / 100 : 0,
+                      color: fin.negative.withValues(alpha: 0.8),
+                      width: 10,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+          duration: const Duration(milliseconds: 900),
+          curve: Curves.easeOutCubic,
         ),
-        duration: const Duration(milliseconds: 700),
       ),
     );
   }

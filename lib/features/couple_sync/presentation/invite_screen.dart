@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/domain/enums.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/services/cloud_service.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
@@ -56,7 +57,7 @@ class InviteScreen extends ConsumerWidget {
                             Clipboard.setData(ClipboardData(text: code));
                             showSnack(context, 'Codice copiato');
                           },
-                          icon: const Icon(Icons.copy_rounded),
+                          icon: const Icon(AppIcons.copy),
                           label: const Text('Copia'),
                         ),
                         if (isCloud)
@@ -82,7 +83,7 @@ class InviteScreen extends ConsumerWidget {
                                 }
                               }
                             },
-                            icon: const Icon(Icons.refresh_rounded),
+                            icon: const Icon(AppIcons.refresh),
                             label: const Text('Rigenera'),
                           ),
                       ],
@@ -95,9 +96,7 @@ class InviteScreen extends ConsumerWidget {
                 child: Row(
                   children: [
                     Icon(
-                      isCloud
-                          ? Icons.cloud_done_rounded
-                          : Icons.info_outline_rounded,
+                      isCloud ? AppIcons.cloudCheck : AppIcons.info,
                       color: context.colors.primary,
                     ),
                     const SizedBox(width: 10),

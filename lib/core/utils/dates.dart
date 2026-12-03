@@ -74,6 +74,7 @@ abstract final class Dates {
   static final DateFormat _monthName = DateFormat('MMMM', 'it_IT');
   static final DateFormat _numeric = DateFormat('dd/MM/yyyy', 'it_IT');
   static final DateFormat _iso = DateFormat('yyyy-MM-dd');
+  static final DateFormat _time = DateFormat('HH:mm', 'it_IT');
 
   static String day(DateTime d) => _day.format(d);
   static String dayYear(DateTime d) => _dayYear.format(d);
@@ -86,6 +87,11 @@ abstract final class Dates {
   static String monthName(DateTime d) => _monthName.format(d);
   static String numeric(DateTime d) => _numeric.format(d);
   static String iso(DateTime d) => _iso.format(d);
+  static String time(DateTime d) => _time.format(d);
+
+  /// "Oggi alle 10:32", "Ieri alle 21:05", "3 dic alle 09:00".
+  static String relativeWithTime(DateTime d, {DateTime? now}) =>
+      '${relative(d, now: now)} alle ${time(d)}';
 
   /// "Oggi", "Ieri", "Domani" oppure la data breve.
   static String relative(DateTime d, {DateTime? now}) {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
@@ -8,6 +10,8 @@ import 'app.dart';
 import 'core/providers/core_providers.dart';
 import 'core/services/cloud_service.dart';
 import 'core/services/notification_service.dart';
+import 'features/app_update/data/update_background.dart';
+import 'features/app_update/data/update_checker_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,6 +32,15 @@ Future<void> main() async {
     ProviderScope(
       overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
       child: const FinCoupleApp(),
+    ),
+  );
+
+  // App aperta dalla notifica "nuova versione": apre il download su GitHub.
+  unawaited(NotificationService.instance.handleLaunchFromNotification());
+  // Controllo giornaliero degli aggiornamenti anche ad app chiusa (Android).
+  unawaited(
+    UpdateBackgroundScheduler.configure(
+      enabled: prefs.getBool(UpdateCheckerService.kAutoCheck) ?? true,
     ),
   );
 }
