@@ -1,0 +1,10 @@
+# Localizzazione (gen-l10n): i testi vivono in lib/l10n/app_<lingua>.arb.
+# Il file italiano è il modello; `flutter gen-l10n` (eseguito anche da
+# `flutter pub get` / `flutter run`) genera AppLocalizations in lib/l10n/.
+arb-dir: lib/l10n
+template-arb-file: app_it.arb
+output-dir: lib/l10n
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+nullable-getter: false
+preferred-supported-locales: [it]

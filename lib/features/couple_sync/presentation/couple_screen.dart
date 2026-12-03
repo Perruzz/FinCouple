@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
@@ -28,7 +30,7 @@ class CoupleScreen extends ConsumerWidget {
                 actions: [
                   _Members(data: data),
                   IconButton(
-                    tooltip: 'Invita / codice coppia',
+                    tooltip: context.l10n.coupleInviteTooltip,
                     onPressed: () => context.push('/couple/invite'),
                     icon: const Icon(AppIcons.qrCode),
                   ),
@@ -42,11 +44,23 @@ class CoupleScreen extends ConsumerWidget {
                       color: context.fin.surfaceMuted,
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: const TabBar(
+                    child: TabBar(
+                      labelPadding: const EdgeInsets.symmetric(horizontal: 8),
                       tabs: [
-                        Tab(height: 38, text: 'Bilancio'),
-                        Tab(height: 38, text: 'Wishlist'),
-                        Tab(height: 38, text: 'Lista spesa'),
+                        for (final label in [
+                          context.l10n.coupleTabLedger,
+                          WishlistType.wishlist.label,
+                          WishlistType.shopping.label,
+                        ])
+                          // Testo intero anche in inglese o su schermi
+                          // stretti: si riduce invece di essere tagliato.
+                          Tab(
+                            height: 38,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(label, maxLines: 1),
+                            ),
+                          ),
                       ],
                     ),
                   ),

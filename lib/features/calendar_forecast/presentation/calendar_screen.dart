@@ -5,11 +5,11 @@ import 'package:table_calendar/table_calendar.dart';
 
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/haptics.dart';
-import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/charts.dart';
 import '../../../core/widgets/common.dart';
@@ -50,7 +50,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           initialDate: _selected.isBefore(Dates.today()) ? null : _selected,
         ),
         icon: const Icon(AppIcons.eventPlan),
-        label: const Text('Pianifica'),
+        label: Text(context.l10n.calendarPlan),
       ),
       body: FinanceDataBuilder(
         builder: (context, data) {
@@ -61,10 +61,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             slivers: [
               SliverAppBar(
                 pinned: true,
-                title: const Text('Calendario'),
+                title: Text(context.l10n.navCalendar),
                 actions: [
                   IconButton(
-                    tooltip: 'Oggi',
+                    tooltip: context.l10n.dateToday,
                     icon: const Icon(AppIcons.today),
                     onPressed: () => setState(() {
                       _focused = Dates.today();
@@ -73,8 +73,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   ),
                   IconButton(
                     tooltip: _format == CalendarFormat.month
-                        ? 'Vista settimanale'
-                        : 'Vista mensile',
+                        ? context.l10n.calendarWeekView
+                        : context.l10n.calendarMonthView,
                     icon: Icon(
                       _format == CalendarFormat.month
                           ? AppIcons.viewWeek
@@ -136,15 +136,18 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                   child: SegmentedButton<_View>(
-                    segments: const [
-                      ButtonSegment(value: _View.day, label: Text('Giorno')),
+                    segments: [
+                      ButtonSegment(
+                        value: _View.day,
+                        label: Text(context.l10n.calendarDay),
+                      ),
                       ButtonSegment(
                         value: _View.timeline,
-                        label: Text('Prossimi'),
+                        label: Text(context.l10n.calendarUpcoming),
                       ),
                       ButtonSegment(
                         value: _View.forecast,
-                        label: Text('Previsione'),
+                        label: Text(context.l10n.calendarForecast),
                       ),
                     ],
                     selected: {_view},
@@ -286,15 +289,15 @@ class _Calendar extends StatelessWidget {
     }
 
     return TableCalendar<CalendarEvent>(
-      locale: 'it_IT',
+      locale: L10n.intlLocale,
       firstDay: DateTime.utc(2018),
       lastDay: DateTime.utc(2040, 12, 31),
       focusedDay: focused,
       calendarFormat: format,
-      availableCalendarFormats: const {
-        CalendarFormat.month: 'Mese',
-        CalendarFormat.twoWeeks: '2 settimane',
-        CalendarFormat.week: 'Settimana',
+      availableCalendarFormats: {
+        CalendarFormat.month: context.l10n.calendarFormatMonth,
+        CalendarFormat.twoWeeks: context.l10n.calendarFormatTwoWeeks,
+        CalendarFormat.week: context.l10n.calendarFormatWeek,
       },
       headerVisible: false,
       startingDayOfWeek: StartingDayOfWeek.monday,
@@ -330,9 +333,7 @@ class _Calendar extends StatelessWidget {
         outsideBuilder: (context, day, _) =>
             cell(day, isSelected: false, isToday: false, outside: true),
         dowBuilder: (context, day) {
-          final label = Dates.capitalize(
-            ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'][day.weekday - 1],
-          );
+          final label = Dates.weekdayShort(day);
           return Center(
             child: Text(
               label,
@@ -434,10 +435,10 @@ class _DayView extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         if (events.isEmpty && transactions.isEmpty)
-          const EmptyState(
+          EmptyState(
             icon: AppIcons.duoSun,
-            title: 'Giornata tranquilla',
-            message: 'Nessuna scadenza né movimento.',
+            title: context.l10n.calendarQuietDay,
+            message: context.l10n.calendarQuietDayHint,
             compact: true,
           ),
         if (events.isNotEmpty)
@@ -450,7 +451,7 @@ class _DayView extends StatelessWidget {
             ),
           ),
         if (transactions.isNotEmpty) ...[
-          const SectionHeader('Movimenti registrati'),
+          SectionHeader(context.l10n.calendarRecorded),
           AppCard(
             padding: const EdgeInsets.all(8),
             child: Column(
@@ -478,9 +479,9 @@ class _TimelineView extends ConsumerWidget {
         .where((e) => !e.isPaid)
         .toList();
     if (events.isEmpty) {
-      return const EmptyState(
+      return EmptyState(
         icon: AppIcons.duoCalendar,
-        title: 'Nessun evento nei prossimi 90 giorni',
+        title: context.l10n.calendarNoEvents,
         compact: true,
       );
     }
@@ -503,7 +504,13 @@ class _TimelineView extends ConsumerWidget {
                   ),
                 ),
                 Text(
-                  'Uscite ${Money.formatRounded(entry.value.where((e) => e.isOutflow).fold(0, (s, e) => s + e.amountCents))}',
+                  context.l10n.calendarMonthOutflows(
+                    context.moneyRounded(
+                      entry.value
+                          .where((e) => e.isOutflow)
+                          .fold(0, (s, e) => s + e.amountCents),
+                    ),
+                  ),
                   style: context.text.labelMedium?.copyWith(
                     color: context.fin.textSecondary,
                   ),
@@ -549,8 +556,9 @@ class _ForecastView extends ConsumerWidget {
     ];
     String label(LiquidityScopeKind k) => switch (k) {
       LiquidityScopeKind.me => data.me.displayName,
-      LiquidityScopeKind.partner => data.other?.displayName ?? 'Partner',
-      LiquidityScopeKind.joint => 'Cointestato',
+      LiquidityScopeKind.partner =>
+        data.other?.displayName ?? context.l10n.commonPartner,
+      LiquidityScopeKind.joint => context.l10n.accountsJointLabel,
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -572,20 +580,20 @@ class _ForecastView extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Liquidità prevista · 60 giorni',
+                context.l10n.calendarProjectedTitle,
                 style: context.text.titleSmall,
               ),
               const SizedBox(height: 4),
               Text(
-                'Linea piena: stima prudenziale (massimo delle spese da definire). Tratteggio: scenario ottimistico.',
+                context.l10n.calendarProjectedHint,
                 style: context.text.bodySmall,
               ),
               const SizedBox(height: 16),
               if (points.isEmpty)
-                const SizedBox(
+                SizedBox(
                   height: 120,
                   child: Center(
-                    child: Text('Nessun conto liquido in questo ambito'),
+                    child: Text(context.l10n.calendarNoLiquid),
                   ),
                 )
               else
@@ -615,7 +623,10 @@ class _ForecastView extends ConsumerWidget {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'Punto più basso: ${Money.format(lowest.prudential)} il ${Dates.day(lowest.date)}',
+                          context.l10n.calendarLowestPoint(
+                            context.money(lowest.prudential),
+                            Dates.day(lowest.date),
+                          ),
                           style: context.text.bodySmall,
                         ),
                       ),

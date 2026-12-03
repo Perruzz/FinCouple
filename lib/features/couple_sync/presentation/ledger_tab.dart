@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/finance_data.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
@@ -35,9 +36,9 @@ class LedgerTab extends ConsumerWidget {
       return EmptyState(
         icon: AppIcons.duoEnvelope,
         actionIcon: AppIcons.qrCode,
-        title: 'Il partner non si è ancora unito',
-        message: 'Condividi il codice invito per iniziare a dividere le spese.',
-        actionLabel: 'Mostra codice',
+        title: context.l10n.ledgerNotPaired,
+        message: context.l10n.ledgerNotPairedHint,
+        actionLabel: context.l10n.ledgerShowCode,
         onAction: () => context.push('/couple/invite'),
       );
     }
@@ -84,8 +85,11 @@ class LedgerTab extends ConsumerWidget {
               const SizedBox(height: 14),
               Text(
                 ledger.isSettled
-                    ? 'Siete in pari'
-                    : '${ledger.debtor!.displayName} deve a ${ledger.creditor!.displayName}',
+                    ? context.l10n.ledgerSettled
+                    : context.l10n.ledgerOwes(
+                        ledger.debtor!.displayName,
+                        ledger.creditor!.displayName,
+                      ),
                 style: context.text.titleMedium,
               ),
               const SizedBox(height: 4),
@@ -115,13 +119,16 @@ class LedgerTab extends ConsumerWidget {
                       ? null
                       : () => showSettleSheet(context, data, ledger),
                   icon: const Icon(AppIcons.duoHandshake),
-                  label: const Text('Salda il conto'),
+                  label: Text(context.l10n.ledgerSettleUp),
                 ),
               ),
               if (ledger.lastSettlement != null) ...[
                 const SizedBox(height: 8),
                 Text(
-                  'Ultimo pareggio: ${Dates.relative(ledger.lastSettlement!.occurredOn)} · ${Money.format(ledger.lastSettlement!.amountCents)}',
+                  context.l10n.ledgerLastSettlement(
+                    Dates.relative(ledger.lastSettlement!.occurredOn),
+                    context.money(ledger.lastSettlement!.amountCents),
+                  ),
                   style: context.text.labelSmall,
                 ),
               ],
@@ -134,7 +141,7 @@ class LedgerTab extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Spese di coppia di ${Dates.monthName(data.today)}',
+                context.l10n.ledgerMonthShared(Dates.monthName(data.today)),
                 style: context.text.titleSmall,
               ),
               const SizedBox(height: 4),
@@ -157,17 +164,17 @@ class LedgerTab extends ConsumerWidget {
                 children: [
                   _Legend(
                     color: fin.partnerA,
-                    label: 'Pagato da ${ledger.partnerA!.displayName}',
+                    label: context.l10n.ledgerPaidBy(ledger.partnerA!.displayName),
                     cents: ledger.paidByAThisMonth,
                   ),
                   _Legend(
                     color: fin.partnerB,
-                    label: 'Pagato da ${ledger.partnerB!.displayName}',
+                    label: context.l10n.ledgerPaidBy(ledger.partnerB!.displayName),
                     cents: ledger.paidByBThisMonth,
                   ),
                   _Legend(
                     color: fin.joint,
-                    label: 'Dal conto cointestato',
+                    label: context.l10n.ledgerFromJoint,
                     cents: ledger.sharedThisMonth - totalPaid,
                   ),
                 ],
@@ -176,11 +183,11 @@ class LedgerTab extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 16),
-        const SectionHeader('Storico'),
+        SectionHeader(context.l10n.incomesHistory),
         if (ledger.items.isEmpty)
-          const EmptyState(
+          EmptyState(
             icon: AppIcons.duoHandshake,
-            title: 'Nessuna spesa condivisa da un conto personale',
+            title: context.l10n.ledgerEmpty,
             compact: true,
           )
         else
@@ -218,7 +225,7 @@ class _Legend extends StatelessWidget {
         const SizedBox(width: 6),
         Flexible(
           child: Text(
-            '$label · ${Money.formatRounded(cents)}',
+            '$label · ${context.moneyRounded(cents)}',
             style: context.text.labelSmall,
             overflow: TextOverflow.ellipsis,
           ),
@@ -252,13 +259,20 @@ class _LedgerRow extends StatelessWidget {
       title: Text(item.tx.title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(
         isSettlement
-            ? '${payer?.displayName} ha saldato · ${Dates.relative(item.tx.occurredOn)}'
-            : 'Pagata da ${payer?.displayName} · quota di ${other?.displayName} ${Money.format(share)}',
+            ? context.l10n.ledgerItemSettled(
+                payer?.displayName ?? context.l10n.commonPartner,
+                Dates.relative(item.tx.occurredOn),
+              )
+            : context.l10n.ledgerItemShared(
+                payer?.displayName ?? context.l10n.commonPartner,
+                other?.displayName ?? context.l10n.commonPartner,
+                context.money(share),
+              ),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
       trailing: Text(
-        Money.format(item.tx.amountCents),
+        context.money(item.tx.amountCents),
         style: context.text.titleSmall,
       ),
     );
@@ -314,7 +328,7 @@ class _SettleSheetState extends ConsumerState<_SettleSheet> {
 
   Future<void> _save() async {
     if (_from == null || _amount <= 0) {
-      showSnack(context, 'Scegli il conto da cui parte il bonifico');
+      showSnack(context, context.l10n.ledgerChooseAccount);
       return;
     }
     setState(() => _saving = true);
@@ -332,13 +346,13 @@ class _SettleSheetState extends ConsumerState<_SettleSheet> {
     if (settled) {
       await showCelebration(
         context,
-        title: 'Conti in pari!',
-        message: 'Il bonifico di pareggio è stato registrato.',
+        title: context.l10n.ledgerEvenTitle,
+        message: context.l10n.ledgerEvenMessage,
         icon: AppIcons.duoHandshake,
         tint: context.fin.positive,
       );
     } else {
-      showSnack(context, 'Pareggio parziale registrato');
+      showSnack(context, context.l10n.ledgerPartialDone);
     }
     if (mounted) Navigator.of(context).pop();
   }
@@ -354,21 +368,24 @@ class _SettleSheetState extends ConsumerState<_SettleSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Salda il conto', style: context.text.titleLarge),
+            Text(context.l10n.ledgerSettleUp, style: context.text.titleLarge),
             const SizedBox(height: 4),
             Text(
-              '${_debtor.displayName} invia un bonifico a ${_creditor.displayName}.',
+              context.l10n.ledgerSendsTransfer(
+                _debtor.displayName,
+                _creditor.displayName,
+              ),
               style: context.text.bodySmall,
             ),
             const SizedBox(height: 16),
             EuroField(
-              label: 'Importo',
+              label: context.l10n.commonAmount,
               initialCents: _amount,
               onChanged: (c) => setState(() => _amount = c ?? 0),
             ),
             const SizedBox(height: 16),
             Text(
-              'Dal conto di ${_debtor.displayName}',
+              context.l10n.ledgerFromAccountOf(_debtor.displayName),
               style: context.text.labelLarge,
             ),
             const SizedBox(height: 8),
@@ -386,13 +403,13 @@ class _SettleSheetState extends ConsumerState<_SettleSheet> {
             ),
             const SizedBox(height: 14),
             Text(
-              'Al conto di ${_creditor.displayName}',
+              context.l10n.ledgerToAccountOf(_creditor.displayName),
               style: context.text.labelLarge,
             ),
             const SizedBox(height: 8),
             if (_toAccounts.isEmpty)
               Text(
-                'I conti di ${_creditor.displayName} sono privati: l\'accredito verrà registrato senza conto.',
+                context.l10n.ledgerCreditorPrivate(_creditor.displayName),
                 style: context.text.bodySmall,
               )
             else
@@ -412,7 +429,7 @@ class _SettleSheetState extends ConsumerState<_SettleSheet> {
               const SizedBox(height: 12),
               MutedBox(
                 child: Text(
-                  'Solo ${_debtor.displayName} può registrare il bonifico dal proprio conto.',
+                  context.l10n.ledgerOnlyDebtor(_debtor.displayName),
                   style: context.text.bodySmall,
                 ),
               ),
@@ -424,8 +441,8 @@ class _SettleSheetState extends ConsumerState<_SettleSheet> {
                 onPressed: _saving || !canWriteFrom ? null : _save,
                 child: Text(
                   _saving
-                      ? 'Registrazione…'
-                      : 'Registra bonifico di ${Money.format(_amount)}',
+                      ? context.l10n.ledgerRecording
+                      : context.l10n.ledgerRecordTransfer(Money.format(_amount)),
                 ),
               ),
             ),

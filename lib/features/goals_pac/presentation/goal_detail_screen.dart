@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
@@ -38,10 +39,10 @@ class GoalDetailScreen extends ConsumerWidget {
         if (goal == null) {
           return Scaffold(
             appBar: AppBar(),
-            body: const EmptyState(
+            body: EmptyState(
               icon: AppIcons.duoLock,
-              title: 'Obiettivo non disponibile',
-              message: 'Potrebbe essere stato eliminato o essere privato.',
+              title: context.l10n.goalUnavailable,
+              message: context.l10n.goalUnavailableHint,
             ),
           );
         }
@@ -87,20 +88,20 @@ class _GoalDetail extends ConsumerWidget {
         actions: [
           if (_canEdit)
             IconButton(
-              tooltip: 'Modifica',
+              tooltip: context.l10n.commonEdit,
               icon: const Icon(AppIcons.edit),
               onPressed: () => showGoalForm(context, goal: goal),
             ),
           if (_canEdit)
             IconButton(
-              tooltip: 'Elimina',
+              tooltip: context.l10n.commonDelete,
               icon: const Icon(AppIcons.delete),
               onPressed: () async {
                 final ok = await confirmAction(
                   context,
-                  title: 'Eliminare l\'obiettivo?',
-                  message: 'I versamenti restano nello storico dei conti.',
-                  confirmLabel: 'Elimina',
+                  title: context.l10n.goalDeleteConfirm,
+                  message: context.l10n.goalDeleteMessage,
+                  confirmLabel: context.l10n.commonDelete,
                   destructive: true,
                 );
                 if (!ok) return;
@@ -152,21 +153,28 @@ class _GoalDetail extends ConsumerWidget {
                   style: context.text.headlineMedium,
                 ),
                 Text(
-                  'di ${Money.format(goal.targetCents)} · mancano ${Money.formatRounded(GoalMath.remaining(goal, saved))}',
+                  context.l10n.goalOfMissing(
+                    context.money(goal.targetCents),
+                    context.moneyRounded(GoalMath.remaining(goal, saved)),
+                  ),
                   style: context.text.bodySmall,
                 ),
                 const SizedBox(height: 16),
-                if (_canEdit && !goal.isCompleted)
+                // Un obiettivo raggiunto si può ancora prelevare (es. per
+                // pagare l'auto): sparisce solo il pulsante "Versa".
+                if (_canEdit)
                   Row(
                     children: [
-                      Expanded(
-                        child: FilledButton.icon(
-                          onPressed: () => _showMoveMoney(context, ref),
-                          icon: const Icon(AppIcons.add),
-                          label: const Text('Versa'),
+                      if (!goal.isCompleted) ...[
+                        Expanded(
+                          child: FilledButton.icon(
+                            onPressed: () => _showMoveMoney(context, ref),
+                            icon: const Icon(AppIcons.add),
+                            label: Text(context.l10n.goalDeposit),
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 10),
+                        const SizedBox(width: 10),
+                      ],
                       Expanded(
                         child: OutlinedButton.icon(
                           onPressed: saved > 0
@@ -174,7 +182,7 @@ class _GoalDetail extends ConsumerWidget {
                                     _showMoveMoney(context, ref, withdraw: true)
                               : null,
                           icon: const Icon(AppIcons.minus),
-                          label: const Text('Preleva'),
+                          label: Text(context.l10n.goalWithdraw),
                         ),
                       ),
                     ],
@@ -187,37 +195,43 @@ class _GoalDetail extends ConsumerWidget {
             child: Column(
               children: [
                 InfoRow(
-                  label: 'Tipo',
+                  label: context.l10n.txType,
                   icon: AppIcons.category,
                   value: Text(
                     goal.isCouple
-                        ? 'Di coppia'
-                        : 'Personale di ${data.nameOf(goal.ownerId)}',
+                        ? context.l10n.goalsCouple
+                        : context.l10n.goalPersonalOf(data.nameOf(goal.ownerId)),
                   ),
                 ),
                 InfoRow(
-                  label: 'Scadenza',
+                  label: context.l10n.goalDeadline,
                   icon: AppIcons.duoCalendar,
                   value: Text(
                     '${Dates.month(goal.targetDate)} (${Dates.countdown(goal.targetDate)})',
                   ),
                 ),
                 InfoRow(
-                  label: 'Quota pianificata',
+                  label: context.l10n.goalPlannedMonthly,
                   icon: AppIcons.repeat,
-                  value: Text('${Money.formatRounded(monthly)}/mese'),
+                  value: Text(
+                    context.l10n.recurringPerMonth(context.moneyRounded(monthly)),
+                  ),
                 ),
                 InfoRow(
-                  label: 'Quota necessaria',
+                  label: context.l10n.goalRequiredMonthly,
                   icon: AppIcons.duoCalculator,
-                  value: Text('${Money.formatRounded(requiredMonthly)}/mese'),
+                  value: Text(
+                    context.l10n.recurringPerMonth(
+                      context.moneyRounded(requiredMonthly),
+                    ),
+                  ),
                 ),
                 InfoRow(
-                  label: 'Arrivo stimato',
+                  label: context.l10n.goalProjected,
                   icon: AppIcons.flag,
                   value: Text(
                     goal.isCompleted
-                        ? 'Raggiunto'
+                        ? context.l10n.goalHealthCompleted
                         : (projected == null ? '—' : Dates.month(projected)),
                   ),
                 ),
@@ -225,16 +239,16 @@ class _GoalDetail extends ConsumerWidget {
             ),
           ),
           if (!goal.isCompleted) ...[
-            const SectionHeader('Simulatore What-If'),
+            SectionHeader(context.l10n.whatIfTitle),
             WhatIfPanel(goal: goal, data: data),
           ],
-          SectionHeader('Versamenti (${contributions.length})'),
+          SectionHeader(context.l10n.goalContributions(contributions.length)),
           AppCard(
             padding: const EdgeInsets.all(8),
             child: contributions.isEmpty
-                ? const EmptyState(
+                ? EmptyState(
                     icon: AppIcons.duoSavings,
-                    title: 'Nessun versamento',
+                    title: context.l10n.goalNoContributions,
                     compact: true,
                   )
                 : Column(
@@ -251,7 +265,9 @@ class _GoalDetail extends ConsumerWidget {
           const SizedBox(height: 8),
           if (goal.initialSavedCents > 0)
             Text(
-              'Include ${Money.format(goal.initialSavedCents)} già accantonati alla creazione.',
+              context.l10n.goalInitialIncluded(
+                context.money(goal.initialSavedCents),
+              ),
               style: context.text.labelSmall,
               textAlign: TextAlign.center,
             ),
@@ -268,6 +284,8 @@ class _GoalDetail extends ConsumerWidget {
     final accounts = data.writableAccounts
         .where((a) => a.type.isCashLike)
         .toList();
+    final l10n = context.l10n;
+    final saved = data.savedFor(goal);
     var amount = 0;
     String? accountId = accounts.firstOrNull?.id;
     final confirmed = await showAppSheet<bool>(
@@ -282,18 +300,20 @@ class _GoalDetail extends ConsumerWidget {
               children: [
                 Text(
                   withdraw
-                      ? 'Preleva da ${goal.name}'
-                      : 'Versa su ${goal.name}',
+                      ? l10n.goalWithdrawFrom(goal.name)
+                      : l10n.goalDepositTo(goal.name),
                   style: context.text.titleLarge,
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  withdraw ? 'Il denaro torna disponibile sul conto scelto.' : 'Il denaro viene accantonato nel salvadanaio e sottratto alla liquidità del conto.',
+                  withdraw
+                      ? l10n.goalWithdrawHint(context.money(saved))
+                      : l10n.goalDepositHint,
                   style: context.text.bodySmall,
                 ),
                 const SizedBox(height: 14),
                 EuroField(
-                  label: 'Importo',
+                  label: l10n.commonAmount,
                   autofocus: true,
                   onChanged: (c) => amount = c ?? 0,
                 ),
@@ -304,7 +324,9 @@ class _GoalDetail extends ConsumerWidget {
                   children: [
                     for (final a in accounts)
                       ChoiceChip(
-                        label: Text(a.isJoint ? '${a.name} · Nostro' : a.name),
+                        label: Text(
+                          a.isJoint ? '${a.name} · ${l10n.commonOurs}' : a.name,
+                        ),
                         selected: a.id == accountId,
                         onSelected: (_) => setState(() => accountId = a.id),
                       ),
@@ -315,7 +337,9 @@ class _GoalDetail extends ConsumerWidget {
                   width: double.infinity,
                   child: FilledButton(
                     onPressed: () => Navigator.pop(context, true),
-                    child: Text(withdraw ? 'Preleva' : 'Versa'),
+                    child: Text(
+                      withdraw ? l10n.goalWithdraw : l10n.goalDeposit,
+                    ),
                   ),
                 ),
               ],
@@ -325,6 +349,17 @@ class _GoalDetail extends ConsumerWidget {
       ),
     );
     if (confirmed != true || amount <= 0 || accountId == null) return;
+    // Non si preleva più di quanto accantonato: il salvadanaio non va in negativo.
+    if (withdraw && amount > saved) {
+      if (context.mounted) {
+        showSnack(
+          context,
+          l10n.goalWithdrawTooMuch(context.money(saved)),
+          icon: AppIcons.warning,
+        );
+      }
+      return;
+    }
     await ref
         .read(transactionServiceProvider)
         .moveGoalMoney(
@@ -340,16 +375,18 @@ class _GoalDetail extends ConsumerWidget {
     if (reached) {
       await showCelebration(
         context,
-        title: 'Obiettivo raggiunto!',
-        message:
-            '"${goal.name}" è completo: ${Money.format(goal.targetCents)} messi da parte. Che soddisfazione!',
+        title: l10n.goalReachedTitle,
+        message: l10n.goalReachedMessage(
+          goal.name,
+          context.money(goal.targetCents),
+        ),
         icon: AppIcons.duoTrophy,
         tint: goalColor(goal),
       );
     } else {
       showSnack(
         context,
-        withdraw ? 'Prelievo registrato' : 'Versamento registrato',
+        withdraw ? l10n.goalWithdrawDone : l10n.goalDepositDone,
         icon: withdraw ? AppIcons.arrowUpRight : AppIcons.savings,
       );
     }

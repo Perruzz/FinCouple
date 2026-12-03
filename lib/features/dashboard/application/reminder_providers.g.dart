@@ -49,7 +49,7 @@ final class ReminderEngineProvider
   }
 }
 
-String _$reminderEngineHash() => r'6012e51b8e77ec84bd9ce2d6a5de0536eb984db8';
+String _$reminderEngineHash() => r'a0b9f788c15e0380231eeadafaa9dae3883d8f7e';
 
 /// Promemoria intelligenti attuali (Home).
 

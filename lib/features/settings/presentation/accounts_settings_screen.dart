@@ -5,6 +5,7 @@ import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
 import '../../../core/domain/ids.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../core/theme/app_icons.dart';
@@ -25,29 +26,30 @@ class AccountsSettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Conti e privacy')),
+      appBar: AppBar(title: Text(context.l10n.settingsAccounts)),
       floatingActionButton: FinanceDataBuilder(
         builder: (context, data) => FloatingActionButton.extended(
           heroTag: 'fab-accounts',
           onPressed: () => showAccountForm(context, data),
           icon: const Icon(AppIcons.add),
-          label: const Text('Nuovo conto'),
+          label: Text(context.l10n.accountsNew),
         ),
       ),
       body: FinanceDataBuilder(
         builder: (context, data) {
+          final l10n = context.l10n;
           final sections = <(String, List<Account>)>[
             (
-              'Miei · ${data.me.displayName}',
+              l10n.accountsMine(data.me.displayName),
               data.accountsOf(data.me.id, includeArchived: true),
             ),
             if (data.other != null)
               (
-                'Di ${data.other!.displayName}',
+                l10n.accountsOf(data.other!.displayName),
                 data.accountsOf(data.other!.id, includeArchived: true),
               ),
             (
-              'Nostri · cointestati',
+              l10n.accountsJoint,
               data.accounts.where((a) => a.isJoint).toList(),
             ),
           ];
@@ -61,7 +63,7 @@ class AccountsSettingsScreen extends ConsumerWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Privato: invisibile al partner · Solo saldo: il partner vede solo il totale · Trasparente: visibilità completa. I conti cointestati sono sempre trasparenti.',
+                        l10n.accountsPrivacyNote,
                         style: context.text.bodySmall,
                       ),
                     ),
@@ -71,7 +73,7 @@ class AccountsSettingsScreen extends ConsumerWidget {
               for (final (title, accounts) in sections) ...[
                 SectionHeader(title),
                 if (accounts.isEmpty)
-                  Text('Nessun conto', style: context.text.bodySmall)
+                  Text(l10n.accountsNone, style: context.text.bodySmall)
                 else
                   AppCard(
                     padding: const EdgeInsets.symmetric(vertical: 4),
@@ -104,6 +106,7 @@ class _AccountRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final access = data.accessFor(account);
     return Opacity(
       opacity: account.isArchived ? 0.5 : 1,
@@ -116,11 +119,13 @@ class _AccountRow extends StatelessWidget {
           color: accountColor(context, account, data),
         ),
         title: Text(
-          account.isArchived ? '${account.name} (chiuso)' : account.name,
+          account.isArchived
+              ? l10n.accountsClosedName(account.name)
+              : account.name,
         ),
         subtitle: Text(
-          '${account.type.label} · ${account.isJoint ? 'Cointestato' : account.visibility.label}'
-          '${access == AccountAccess.balanceOnly ? ' · vedi solo il saldo' : ''}',
+          '${account.type.label} · ${account.isJoint ? l10n.accountsJointLabel : account.visibility.label}'
+          '${access == AccountAccess.balanceOnly ? ' · ${l10n.accountsBalanceOnlyYou}' : ''}',
         ),
         trailing: MoneyText(
           data.balanceOf(account.id),
@@ -175,7 +180,7 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
 
   Future<void> _save(FinanceData data) async {
     if (_name.text.trim().isEmpty) {
-      showSnack(context, 'Dai un nome al conto');
+      showSnack(context, context.l10n.accountsNameRequired);
       return;
     }
     final repo = ref.read(financeRepositoryProvider);
@@ -220,11 +225,44 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
     if (mounted) Navigator.of(context).pop();
   }
 
+  Future<void> _delete(Account account) async {
+    final l10n = context.l10n;
+    final repo = ref.read(financeRepositoryProvider);
+    if (await repo.isAccountInUse(account.id)) {
+      if (mounted) showSnack(context, l10n.accountsDeleteInUse);
+      return;
+    }
+    if (!mounted) return;
+    final ok = await confirmAction(
+      context,
+      title: l10n.accountsDeleteConfirm,
+      message: l10n.accountsDeleteMessage(account.name),
+      confirmLabel: l10n.commonDelete,
+      destructive: true,
+    );
+    if (!ok) return;
+    await repo.deleteAccount(account);
+    if (mounted) Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final data = ref.watch(financeDataOrNullProvider);
     if (data == null) return const SizedBox(height: 200, child: LoadingView());
     final account = widget.account;
+    // Un conto senza movimenti né pianificazioni si può eliminare; con dati
+    // collegati si archivia, così saldi e storico restano coerenti.
+    final unused =
+        account != null &&
+        !data.allTransactions.any(
+          (t) => t.accountId == account.id || t.toAccountId == account.id,
+        ) &&
+        !data.incomes.any((i) => i.accountId == account.id) &&
+        !data.allRecurring.any(
+          (r) => r.accountId == account.id || r.toAccountId == account.id,
+        ) &&
+        !data.allScheduled.any((s) => s.accountId == account.id);
     final canChooseOwner =
         !_isEdit &&
         !_joint &&
@@ -234,7 +272,7 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SheetHeader(title: _isEdit ? 'Modifica conto' : 'Nuovo conto'),
+          SheetHeader(title: _isEdit ? l10n.accountsEdit : l10n.accountsNew),
           Flexible(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
@@ -243,16 +281,16 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
                 children: [
                   if (!_isEdit)
                     SegmentedButton<bool>(
-                      segments: const [
+                      segments: [
                         ButtonSegment(
                           value: false,
-                          label: Text('Personale'),
-                          icon: Icon(AppIcons.user),
+                          label: Text(l10n.accountsPersonal),
+                          icon: const Icon(AppIcons.user),
                         ),
                         ButtonSegment(
                           value: true,
-                          label: Text('Cointestato'),
-                          icon: Icon(AppIcons.users),
+                          label: Text(l10n.accountsJointLabel),
+                          icon: const Icon(AppIcons.users),
                         ),
                       ],
                       selected: {_joint},
@@ -282,8 +320,8 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
                   const SizedBox(height: 14),
                   TextField(
                     controller: _name,
-                    decoration: const InputDecoration(
-                      labelText: 'Nome del conto',
+                    decoration: InputDecoration(
+                      labelText: l10n.accountsNameLabel,
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -295,21 +333,21 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
                   if (!_isEdit)
                     EuroField(
                       label: _type.isLiability
-                          ? 'Debito residuo (negativo)'
-                          : 'Saldo attuale',
+                          ? l10n.accountsDebtLabel
+                          : l10n.accountsCurrentBalance,
                       allowNegative: true,
                       onChanged: (c) => _opening = c ?? 0,
                     )
                   else ...[
                     InfoRow(
-                      label: 'Saldo attuale',
+                      label: l10n.accountsCurrentBalance,
                       value: MoneyText(data.balanceOf(account!.id)),
                     ),
                     EuroField(
                       label: _type.isInvestment
-                          ? 'Aggiorna valore di mercato'
-                          : 'Rettifica saldo (opzionale)',
-                      helper: 'Crea un movimento di rettifica: lo storico resta coerente.',
+                          ? l10n.accountsMarketValue
+                          : l10n.accountsAdjustBalance,
+                      helper: l10n.accountsAdjustHint,
                       allowNegative: true,
                       onChanged: (c) => _newBalance = c,
                     ),
@@ -317,7 +355,7 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
                   if (!_joint) ...[
                     const SizedBox(height: 16),
                     Text(
-                      'Visibilità per il partner',
+                      l10n.accountsVisibility,
                       style: context.text.labelLarge,
                     ),
                     const SizedBox(height: 8),
@@ -336,9 +374,9 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
                         } else {
                           final ok = await confirmAction(
                             context,
-                            title: 'Chiudere il conto?',
-                            message: 'Il conto viene archiviato: i movimenti restano nello storico e nei report.',
-                            confirmLabel: 'Chiudi conto',
+                            title: l10n.accountsCloseConfirm,
+                            message: l10n.accountsCloseMessage,
+                            confirmLabel: l10n.accountsClose,
                           );
                           if (!ok) return;
                           await repo.archiveAccount(account);
@@ -351,9 +389,20 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
                             : AppIcons.archive,
                       ),
                       label: Text(
-                        account.isArchived ? 'Riapri conto' : 'Chiudi conto',
+                        account.isArchived
+                            ? l10n.accountsReopen
+                            : l10n.accountsClose,
                       ),
                     ),
+                    if (unused)
+                      TextButton.icon(
+                        onPressed: () => _delete(account),
+                        style: TextButton.styleFrom(
+                          foregroundColor: context.colors.error,
+                        ),
+                        icon: const Icon(AppIcons.delete),
+                        label: Text(l10n.accountsDelete),
+                      ),
                   ],
                 ],
               ),
@@ -365,7 +414,7 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
               width: double.infinity,
               child: FilledButton(
                 onPressed: () => _save(data),
-                child: const Text('Salva'),
+                child: Text(l10n.commonSave),
               ),
             ),
           ),

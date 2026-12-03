@@ -3,6 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../domain/entities/entities.dart';
 import '../domain/finance_data.dart';
+import '../l10n/locale_providers.dart';
 import 'core_providers.dart';
 
 part 'data_providers.g.dart';
@@ -59,6 +60,9 @@ Stream<List<WishlistItem>> wishlistItems(Ref ref) =>
 @Riverpod(keepAlive: true)
 AsyncValue<FinanceData> financeData(Ref ref) {
   final session = ref.watch(sessionControllerProvider);
+  // Al cambio di lingua nasce una nuova fotografia: motori di calcolo e
+  // testi derivati (budget, previsioni, promemoria, report) si rigenerano.
+  ref.watch(appLocaleProvider);
   final sources = <AsyncValue<Object?>>[
     ref.watch(coupleProvider),
     ref.watch(partnersProvider),

@@ -6,6 +6,7 @@ import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
 import '../../../core/domain/ids.dart';
 import '../../../core/domain/macroarea.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
@@ -94,8 +95,8 @@ class _ShoppingTabState extends ConsumerState<ShoppingTab> {
                 child: TextField(
                   controller: _input,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                    hintText: 'Aggiungi alla lista…',
+                  decoration: InputDecoration(
+                    hintText: context.l10n.shoppingAddHint,
                     filled: false,
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
@@ -113,11 +114,11 @@ class _ShoppingTabState extends ConsumerState<ShoppingTab> {
         ),
         const SizedBox(height: 12),
         if (items.isEmpty)
-          const EmptyState(
+          EmptyState(
             icon: AppIcons.duoBasket,
-            title: 'Lista vuota',
+            title: context.l10n.shoppingEmpty,
             message:
-                'Ciò che aggiungete compare subito sul telefono del partner.',
+                context.l10n.shoppingEmptyHint,
           )
         else ...[
           AppCard(
@@ -139,7 +140,9 @@ class _ShoppingTabState extends ConsumerState<ShoppingTab> {
                       ),
                     ),
                     subtitle: Text(
-                      'di ${widget.data.nameOf(item.addedBy)}',
+                      context.l10n.shoppingAddedBy(
+                        widget.data.nameOf(item.addedBy),
+                      ),
                       style: context.text.labelSmall,
                     ),
                     secondary: IconButton(
@@ -166,7 +169,7 @@ class _ShoppingTabState extends ConsumerState<ShoppingTab> {
                       }
                     },
                     icon: const Icon(AppIcons.broom),
-                    label: const Text('Svuota presi'),
+                    label: Text(context.l10n.shoppingClearDone),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -174,7 +177,7 @@ class _ShoppingTabState extends ConsumerState<ShoppingTab> {
                   child: FilledButton.icon(
                     onPressed: () => _registerPurchase(done),
                     icon: const Icon(AppIcons.cartCheckout),
-                    label: const Text('Registra spesa'),
+                    label: Text(context.l10n.shoppingRecord),
                   ),
                 ),
               ],

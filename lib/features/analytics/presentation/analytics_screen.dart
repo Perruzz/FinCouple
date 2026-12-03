@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
+import '../../../core/l10n/l10n.dart';
+import '../../../core/services/app_lock.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
@@ -37,11 +39,11 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
     final month = ref.watch(analyticsMonthProvider);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Analisi & Report'),
+        title: Text(context.l10n.analyticsScreenTitle),
         actions: [
           FinanceDataBuilder(
             builder: (context, data) => IconButton(
-              tooltip: 'Esporta',
+              tooltip: context.l10n.exportTitle,
               icon: const Icon(AppIcons.share),
               onPressed: () => showExportSheet(context, data, _scope),
             ),
@@ -100,7 +102,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                 childAspectRatio: 1.7,
                 children: [
                   _Kpi(
-                    label: 'Entrate',
+                    label: context.l10n.chartIncome,
                     icon: AppIcons.arrowDownLeft,
                     color: fin.positive,
                     child: MoneyText(
@@ -110,7 +112,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                     ),
                   ),
                   _Kpi(
-                    label: 'Uscite',
+                    label: context.l10n.chartExpenses,
                     icon: AppIcons.arrowUpRight,
                     color: fin.negative,
                     child: MoneyText(
@@ -120,7 +122,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                     ),
                   ),
                   _Kpi(
-                    label: 'Risparmio',
+                    label: context.l10n.exportColSavings,
                     icon: AppIcons.duoSavings,
                     color: context.colors.primary,
                     child: MoneyText(
@@ -131,7 +133,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                     ),
                   ),
                   _Kpi(
-                    label: 'Tasso di risparmio',
+                    label: context.l10n.exportColSavingsRate,
                     icon: AppIcons.percent,
                     color: fin.info,
                     child: Text(
@@ -149,7 +151,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Spese fisse vs variabili',
+                      context.l10n.analyticsFixedVsVariable,
                       style: context.text.titleSmall,
                     ),
                     const SizedBox(height: 12),
@@ -175,7 +177,10 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                             ),
                             const SizedBox(width: 6),
                             Text(
-                              'Fisse ${Money.formatRounded(report.fixedExpenses)} (${Money.percent(report.fixedRatio)})',
+                              context.l10n.analyticsFixedAmount(
+                                context.moneyRounded(report.fixedExpenses),
+                                Money.percent(report.fixedRatio),
+                              ),
                               style: context.text.labelMedium,
                             ),
                           ],
@@ -186,7 +191,9 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                             LegendDot(color: fin.warning),
                             const SizedBox(width: 6),
                             Text(
-                              'Variabili ${Money.formatRounded(report.variableExpenses)}',
+                              context.l10n.analyticsVariableAmount(
+                                context.moneyRounded(report.variableExpenses),
+                              ),
                               style: context.text.labelMedium,
                             ),
                           ],
@@ -196,7 +203,9 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                     if (report.invested > 0) ...[
                       const SizedBox(height: 10),
                       Text(
-                        'Investiti e accantonati: ${Money.formatRounded(report.invested)}',
+                        context.l10n.analyticsInvested(
+                          context.moneyRounded(report.invested),
+                        ),
                         style: context.text.bodySmall,
                       ),
                     ],
@@ -209,18 +218,18 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Dove finiscono i soldi',
+                      context.l10n.analyticsWhereMoneyGoes,
                       style: context.text.titleSmall,
                     ),
                     Text(
-                      'Quota di ogni macroarea sulle uscite e sul reddito del mese',
+                      context.l10n.analyticsWhereMoneyGoesHint,
                       style: context.text.bodySmall,
                     ),
                     const SizedBox(height: 12),
                     if (report.byMacroarea.isEmpty)
-                      const EmptyState(
+                      EmptyState(
                         icon: AppIcons.duoLeaf,
-                        title: 'Nessuna spesa in questo mese',
+                        title: context.l10n.analyticsNoExpenses,
                         compact: true,
                       )
                     else ...[
@@ -282,17 +291,26 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Ultimi 6 mesi', style: context.text.titleSmall),
+                    Text(
+                      context.l10n.analyticsLastSixMonths,
+                      style: context.text.titleSmall,
+                    ),
                     const SizedBox(height: 4),
                     Row(
                       children: [
                         LegendDot(color: fin.positive),
                         const SizedBox(width: 4),
-                        Text('Entrate', style: context.text.labelSmall),
+                        Text(
+                          context.l10n.chartIncome,
+                          style: context.text.labelSmall,
+                        ),
                         const SizedBox(width: 12),
                         LegendDot(color: fin.negative),
                         const SizedBox(width: 4),
-                        Text('Uscite', style: context.text.labelSmall),
+                        Text(
+                          context.l10n.chartExpenses,
+                          style: context.text.labelSmall,
+                        ),
                       ],
                     ),
                     const SizedBox(height: 14),
@@ -311,7 +329,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Confronto con il mese precedente',
+                        context.l10n.analyticsVsPrevious,
                         style: context.text.titleSmall,
                       ),
                       const SizedBox(height: 8),
@@ -326,14 +344,14 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Esercenti principali',
+                        context.l10n.analyticsTopMerchants,
                         style: context.text.titleSmall,
                       ),
                       const SizedBox(height: 6),
                       for (final m in report.topMerchants)
                         InfoRow(
                           label: '${m.name} (${m.count})',
-                          value: Text(Money.format(m.amountCents)),
+                          value: Text(context.money(m.amountCents)),
                         ),
                     ],
                   ),
@@ -343,7 +361,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
               FilledButton.tonalIcon(
                 onPressed: () => showExportSheet(context, data, _scope),
                 icon: const Icon(AppIcons.download),
-                label: const Text('Esporta CSV, Excel o PDF'),
+                label: Text(context.l10n.dataExportTitle),
               ),
             ],
           );
@@ -431,7 +449,7 @@ class _MacroRow extends StatelessWidget {
                 ),
               ),
               Text(
-                Money.format(total.amountCents),
+                context.money(total.amountCents),
                 style: context.text.titleSmall,
               ),
             ],
@@ -451,7 +469,10 @@ class _MacroRow extends StatelessWidget {
               SizedBox(
                 width: 112,
                 child: Text(
-                  '${Money.percent(total.shareOfExpenses)} uscite · ${Money.percent(total.shareOfIncome)} reddito',
+                  context.l10n.analyticsShares(
+                    Money.percent(total.shareOfExpenses),
+                    Money.percent(total.shareOfIncome),
+                  ),
                   style: context.text.labelSmall,
                   textAlign: TextAlign.end,
                 ),
@@ -491,7 +512,7 @@ class _DeltaRow extends StatelessWidget {
             ),
           ),
           Text(
-            Money.formatRounded(delta.current),
+            context.moneyRounded(delta.current),
             style: context.text.labelLarge,
           ),
           const SizedBox(width: 10),
@@ -500,7 +521,10 @@ class _DeltaRow extends StatelessWidget {
             child: Align(
               alignment: Alignment.centerRight,
               child: pct == null
-                  ? Text('nuova', style: context.text.labelMedium)
+                  ? Text(
+                      context.l10n.analyticsNew,
+                      style: context.text.labelMedium,
+                    )
                   : TrendText(
                       up: up,
                       text: Money.percent(pct.abs()),
@@ -543,29 +567,43 @@ class _ExportSheetState extends State<_ExportSheet> {
   ExportPeriod _period = ExportPeriod.lastThreeMonths;
   ExportFormat? _busy;
 
+  /// Dialoghi di stampa e condivisione possono mettere l'app in pausa: al
+  /// ritorno il blocco biometrico non deve scattare.
+  AppLock get _lock =>
+      ProviderScope.containerOf(context).read(appLockProvider.notifier);
+
   Future<void> _print() async {
     try {
-      await ExportService(
-        widget.data,
-        period: _period,
-        scope: widget.scope,
-      ).printPdf();
+      await _lock.suspendWhile(
+        () => ExportService(
+          widget.data,
+          period: _period,
+          scope: widget.scope,
+        ).printPdf(),
+      );
     } catch (e) {
-      if (mounted) showSnack(context, 'Stampa non disponibile: $e');
+      if (mounted) showSnack(context, context.l10n.exportPrintFailed('$e'));
     }
   }
 
-  Future<void> _export(ExportFormat format) async {
+  Future<void> _export(ExportFormat format, BuildContext tileContext) async {
+    // Su iPad il foglio di condivisione va ancorato al pulsante premuto.
+    final box = tileContext.findRenderObject() as RenderBox?;
+    final origin = box == null || !box.hasSize
+        ? null
+        : box.localToGlobal(Offset.zero) & box.size;
     setState(() => _busy = format);
     try {
-      await ExportService(
-        widget.data,
-        period: _period,
-        scope: widget.scope,
-      ).share(format);
+      await _lock.suspendWhile(
+        () => ExportService(
+          widget.data,
+          period: _period,
+          scope: widget.scope,
+        ).share(format, origin: origin),
+      );
       await Haptics.success();
     } catch (e) {
-      if (mounted) showSnack(context, 'Esportazione non riuscita: $e');
+      if (mounted) showSnack(context, context.l10n.exportFailed('$e'));
     } finally {
       if (mounted) setState(() => _busy = null);
     }
@@ -580,10 +618,10 @@ class _ExportSheetState extends State<_ExportSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Esporta i dati', style: context.text.titleLarge),
+            Text(context.l10n.exportTitle, style: context.text.titleLarge),
             const SizedBox(height: 4),
             Text(
-              'Ambito: ${widget.data.scopeLabel(widget.scope)} · solo i dati che puoi vedere',
+              context.l10n.exportScope(widget.data.scopeLabel(widget.scope)),
               style: context.text.bodySmall,
             ),
             const SizedBox(height: 14),
@@ -616,11 +654,11 @@ class _ExportSheetState extends State<_ExportSheet> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Anteprima e stampa PDF',
+                            context.l10n.exportPrint,
                             style: context.text.titleSmall,
                           ),
                           Text(
-                            'Dialogo di stampa nativo (AirPrint / Android)',
+                            context.l10n.exportPrintHint,
                             style: context.text.bodySmall,
                           ),
                         ],
@@ -635,44 +673,51 @@ class _ExportSheetState extends State<_ExportSheet> {
               (
                 ExportFormat.csv,
                 AppIcons.exportCsv,
-                'Separatore ";" compatibile con Excel e Numbers',
+                context.l10n.exportCsvHint,
               ),
               (
                 ExportFormat.xlsx,
                 AppIcons.exportExcel,
-                'Fogli: Movimenti, Mensile, Macroaree, Obiettivi, Conti',
+                context.l10n.exportXlsxHint,
               ),
               (
                 ExportFormat.pdf,
                 AppIcons.exportPdf,
-                'Report impaginato con KPI, macroaree e movimenti',
+                context.l10n.exportPdfHint,
               ),
             ])
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
-                child: AppCard(
-                  onTap: _busy == null ? () => _export(format) : null,
-                  child: Row(
-                    children: [
-                      Icon(icon, color: context.colors.primary),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(format.label, style: context.text.titleSmall),
-                            Text(description, style: context.text.bodySmall),
-                          ],
+                child: Builder(
+                  builder: (tileContext) => AppCard(
+                    onTap: _busy == null
+                        ? () => _export(format, tileContext)
+                        : null,
+                    child: Row(
+                      children: [
+                        Icon(icon, color: context.colors.primary),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                format.label,
+                                style: context.text.titleSmall,
+                              ),
+                              Text(description, style: context.text.bodySmall),
+                            ],
+                          ),
                         ),
-                      ),
-                      if (_busy == format)
-                        const SizedBox.square(
-                          dimension: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      else
-                        const Icon(AppIcons.share),
-                    ],
+                        if (_busy == format)
+                          const SizedBox.square(
+                            dimension: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        else
+                          const Icon(AppIcons.share),
+                      ],
+                    ),
                   ),
                 ),
               ),

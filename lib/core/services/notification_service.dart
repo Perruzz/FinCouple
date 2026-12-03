@@ -7,6 +7,7 @@ import 'package:timezone/timezone.dart' as tz;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../domain/planned_notification.dart';
+import '../l10n/l10n.dart';
 
 /// Notifiche locali per i promemoria intelligenti (spese da definire,
 /// garanzie in scadenza, addebiti ricorrenti, scadenze degli obiettivi) e per
@@ -22,9 +23,7 @@ class NotificationService {
   String _lastSignature = '';
 
   static const _channelId = 'fincouple_reminders';
-  static const _channelName = 'Promemoria FinCouple';
   static const _updatesChannelId = 'fincouple_updates';
-  static const _updatesChannelName = 'Aggiornamenti app';
 
   /// Id fisso: una nuova release sostituisce l'avviso precedente.
   static const updateNotificationId = 0x0F1C0001;
@@ -90,19 +89,20 @@ class NotificationService {
     if (!_ready) await init();
     if (!_ready) return;
     try {
+      final l10n = L10n.current;
       await _plugin.show(
         id: updateNotificationId,
-        title: 'Nuova versione di FinCouple disponibile',
-        body: 'FinCouple $versionLabel · Tocca per aggiornare su GitHub',
-        notificationDetails: const NotificationDetails(
+        title: l10n.notifUpdateTitle,
+        body: l10n.notifUpdateBody(versionLabel),
+        notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             _updatesChannelId,
-            _updatesChannelName,
-            channelDescription: 'Avviso quando esce una nuova versione',
+            l10n.notifUpdatesChannel,
+            channelDescription: l10n.notifUpdatesChannelDesc,
             importance: Importance.defaultImportance,
             priority: Priority.defaultPriority,
           ),
-          iOS: DarwinNotificationDetails(),
+          iOS: const DarwinNotificationDetails(),
         ),
         payload: url,
       );
@@ -150,7 +150,10 @@ class NotificationService {
     if (!_ready) return;
     final signature = enabled
         ? notifications
-              .map((n) => '${n.key}@${n.date.toIso8601String()}:${n.title}')
+              .map(
+                (n) =>
+                    '${n.key}@${n.date.toIso8601String()}:${n.title}:${n.body}',
+              )
               .join('|')
         : 'disabled';
     if (signature == _lastSignature) return;
@@ -158,15 +161,16 @@ class NotificationService {
     try {
       await _plugin.cancelAllPendingNotifications();
       if (!enabled) return;
-      const details = NotificationDetails(
+      final l10n = L10n.current;
+      final details = NotificationDetails(
         android: AndroidNotificationDetails(
           _channelId,
-          _channelName,
-          channelDescription: 'Scadenze, stime da convertire e garanzie',
+          l10n.notifRemindersChannel,
+          channelDescription: l10n.notifRemindersChannelDesc,
           importance: Importance.defaultImportance,
           priority: Priority.defaultPriority,
         ),
-        iOS: DarwinNotificationDetails(),
+        iOS: const DarwinNotificationDetails(),
       );
       final now = tz.TZDateTime.now(tz.local);
       for (final n in notifications) {

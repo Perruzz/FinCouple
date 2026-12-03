@@ -127,6 +127,8 @@ abstract final class AppIcons {
   static const shieldCheck = PhRegular.shieldCheck;
   static const vibrate = PhRegular.vibrate;
   static const phone = PhRegular.deviceMobile;
+  static const language = PhRegular.globe;
+  static const translate = PhRegular.translate;
   static const camera = PhRegular.camera;
   static const gallery = PhRegular.images;
   static const imageBroken = PhRegular.imageBroken;

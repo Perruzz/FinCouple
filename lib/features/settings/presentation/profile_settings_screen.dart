@@ -5,6 +5,7 @@ import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
 import '../../../core/domain/icon_keys.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
@@ -20,7 +21,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Profilo e coppia')),
+      appBar: AppBar(title: Text(context.l10n.profileTitle)),
       body: FinanceDataBuilder(
         builder: (context, data) {
           final editable = data.partners
@@ -38,7 +39,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
               if (data.mode == DataMode.cloud && data.other != null)
                 MutedBox(
                   child: Text(
-                    'Il profilo di ${data.other!.displayName} può essere modificato solo dal suo telefono.',
+                    context.l10n.profileOtherReadOnly(data.other!.displayName),
                     style: context.text.bodySmall,
                   ),
                 ),
@@ -76,13 +77,13 @@ class _CoupleNameCardState extends ConsumerState<_CoupleNameCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Spazio di coppia', style: context.text.titleSmall),
+          Text(context.l10n.profileCoupleSpace, style: context.text.titleSmall),
           const SizedBox(height: 10),
           TextField(
             controller: _name,
-            decoration: const InputDecoration(
-              labelText: 'Nome',
-              prefixIcon: Icon(AppIcons.duoHouse),
+            decoration: InputDecoration(
+              labelText: context.l10n.commonName,
+              prefixIcon: const Icon(AppIcons.duoHouse),
             ),
           ),
           const SizedBox(height: 10),
@@ -96,9 +97,11 @@ class _CoupleNameCardState extends ConsumerState<_CoupleNameCard> {
                     .saveCouple(
                       widget.data.couple.copyWith(name: _name.text.trim()),
                     );
-                if (context.mounted) showSnack(context, 'Nome aggiornato');
+                if (context.mounted) {
+                  showSnack(context, context.l10n.profileNameUpdated);
+                }
               },
-              child: const Text('Salva'),
+              child: Text(context.l10n.commonSave),
             ),
           ),
         ],
@@ -143,8 +146,8 @@ class _PartnerCardState extends ConsumerState<_PartnerCard> {
               const SizedBox(width: 12),
               Text(
                 widget.partner.role == PartnerRole.a
-                    ? 'Partner A'
-                    : 'Partner B',
+                    ? context.l10n.profilePartnerA
+                    : context.l10n.profilePartnerB,
                 style: context.text.titleSmall,
               ),
             ],
@@ -152,7 +155,7 @@ class _PartnerCardState extends ConsumerState<_PartnerCard> {
           const SizedBox(height: 12),
           TextField(
             controller: _name,
-            decoration: const InputDecoration(labelText: 'Nome'),
+            decoration: InputDecoration(labelText: context.l10n.commonName),
           ),
           const SizedBox(height: 12),
           IconChoicePicker.avatar(
@@ -174,9 +177,11 @@ class _PartnerCardState extends ConsumerState<_PartnerCard> {
                         iconKey: _iconKey,
                       ),
                     );
-                if (context.mounted) showSnack(context, 'Profilo aggiornato');
+                if (context.mounted) {
+                  showSnack(context, context.l10n.profileUpdated);
+                }
               },
-              child: const Text('Salva'),
+              child: Text(context.l10n.commonSave),
             ),
           ),
         ],

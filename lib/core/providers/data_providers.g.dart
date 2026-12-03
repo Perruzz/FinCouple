@@ -465,7 +465,7 @@ final class FinanceDataProvider
   }
 }
 
-String _$financeDataHash() => r'9321b8988d4d4ab489c3aed071a9ab753fa3d615';
+String _$financeDataHash() => r'9298b037df870ec20d5111a1d76d3ccd333ba289';
 
 /// Accesso diretto ai dati quando la UI è già dentro il ramo "data".
 

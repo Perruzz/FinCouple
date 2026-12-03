@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/local/app_database.dart';
 import '../domain/entities/entities.dart';
 import '../domain/finance_data.dart';
+import '../l10n/l10n.dart';
 import '../services/cloud_service.dart';
 import 'firestore_codec.dart';
 import 'sync_visibility.dart';
@@ -175,9 +176,9 @@ class SyncEngine {
   };
 
   final _statusController = StreamController<SyncStatus>.broadcast();
-  SyncStatus _status = const SyncStatus(
+  late SyncStatus _status = SyncStatus(
     phase: SyncPhase.syncing,
-    message: 'Connessione a Firebase…',
+    message: L10n.current.syncConnecting,
   );
 
   final _listeners = <String, _Listener>{};
@@ -334,18 +335,18 @@ class SyncEngine {
       if (_offlineVisible) {
         phase = SyncPhase.offline;
         message = _pending > 0
-            ? 'Offline: le modifiche verranno inviate appena possibile'
-            : 'Offline: i dati restano disponibili su questo telefono';
+            ? L10n.current.syncOfflinePending
+            : L10n.current.syncOfflineIdle;
       } else {
         phase = SyncPhase.syncing;
-        message = 'Connessione a Firebase…';
+        message = L10n.current.syncConnecting;
       }
     } else if (!_initialSyncDone) {
       phase = SyncPhase.syncing;
-      message = 'Sincronizzazione in corso…';
+      message = L10n.current.syncInProgress;
     } else if (_inFlight.isNotEmpty) {
       phase = SyncPhase.syncing;
-      message = 'Invio modifiche…';
+      message = L10n.current.syncSending;
     } else if (_writeError != null) {
       phase = SyncPhase.error;
       message = _writeError;
@@ -711,9 +712,7 @@ class SyncEngine {
       _run(() async {
         final denied =
             error is FirebaseException && error.code == 'permission-denied';
-        const rulesMessage =
-            'Accesso negato da Firestore: verifica di aver pubblicato '
-            'firestore.rules e di far parte della coppia (vedi README).';
+        final rulesMessage = L10n.current.syncRulesDenied;
         if (key == 'couple') {
           await _coupleSub?.cancel();
           _coupleSub = null;
@@ -1053,9 +1052,7 @@ class SyncEngine {
           onError: (Object error) async {
             if (_isPermanent(error)) {
               debugPrint('Sync: $key rifiutata dal server: $error');
-              _writeError =
-                  'Alcune modifiche sono state rifiutate dalle regole di '
-                  'sicurezza di Firestore.';
+              _writeError = L10n.current.syncRejected;
               await _run(() async {
                 await write.rollback?.call();
                 await _completeOutbox(table, rowId, outboxId);

@@ -8,6 +8,7 @@ import '../domain/entities/entities.dart';
 import '../domain/enums.dart';
 import '../domain/finance_data.dart';
 import '../domain/macroarea.dart';
+import '../l10n/l10n.dart';
 import '../providers/data_providers.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
@@ -172,7 +173,7 @@ class PartnerAvatar extends StatelessWidget {
         partner == null ? AppIcons.joint : AppIcons.avatar(partner.iconKey),
         size: size * 0.52,
         color: BadgeTint.foreground(context, color),
-        semanticLabel: partner?.displayName ?? 'Nostro',
+        semanticLabel: partner?.displayName ?? context.l10n.commonOurs,
       ),
     );
   }
@@ -284,9 +285,9 @@ class ErrorView extends StatelessWidget {
     return EmptyState(
       icon: AppIcons.duoWarning,
       tint: context.fin.warning,
-      title: 'Qualcosa è andato storto',
+      title: context.l10n.commonErrorTitle,
       message: '$error',
-      actionLabel: onRetry == null ? null : 'Riprova',
+      actionLabel: onRetry == null ? null : context.l10n.commonRetry,
       onAction: onRetry,
     );
   }
@@ -337,9 +338,9 @@ class ScopeSwitcher extends StatelessWidget {
           ButtonSegment(
             value: s,
             label: Text(switch (s) {
-              BudgetScope.me => 'Io',
+              BudgetScope.me => context.l10n.scopeMe,
               BudgetScope.partner => data.other!.displayName,
-              BudgetScope.couple => 'Coppia',
+              BudgetScope.couple => context.l10n.scopeCouple,
             }, overflow: TextOverflow.ellipsis),
           ),
       ],

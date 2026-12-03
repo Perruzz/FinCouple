@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../domain/enums.dart';
+import '../l10n/l10n.dart';
 import '../providers/core_providers.dart';
 import '../services/cloud_service.dart';
 import 'sync_engine.dart';
@@ -70,15 +71,32 @@ class SyncController extends _$SyncController {
     _subscription = engine.statusStream.listen((status) => state = status);
     ref.listen(localWriteSignalProvider, (_, _) => engine.schedulePush());
     Future<void>.microtask(engine.start);
-    return const SyncStatus(
+    return SyncStatus(
       phase: SyncPhase.syncing,
-      message: 'Connessione a Firebase…',
+      message: L10n.current.syncConnecting,
     );
   }
 
   bool get isActive => _engine != null;
 
+  /// Ferma il motore (prima di svuotare il database locale): nessun listener
+  /// può più scrivere finché la sessione non riparte.
+  Future<void> shutdown() async {
+    final engine = _engine;
+    _engine = null;
+    await _subscription?.cancel();
+    _subscription = null;
+    await engine?.dispose();
+    state = SyncStatus.initial;
+  }
+
   /// "Sincronizza ora": con [full] riapre anche i listener in tempo reale.
   Future<void> syncNow({bool full = false}) async =>
       _engine?.syncNow(full: full);
 }
+
+/// Modifiche locali in coda per Firebase (outbox): servono per avvisare prima
+/// di un logout o di un reset che le farebbe perdere.
+final pendingChangesProvider = StreamProvider.autoDispose<int>(
+  (ref) => ref.watch(financeRepositoryProvider).watchPendingCount(),
+);

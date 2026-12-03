@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/split_calculator.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
@@ -96,17 +97,17 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
     final d = _draft;
     switch (step) {
       case _Step.profiles:
-        if (!d.me.isValid) return 'Inserisci il tuo nome';
+        if (!d.me.isValid) return context.l10n.wizardNameRequired;
         if (_isLocal && !d.partner.isValid) {
-          return 'Inserisci il nome del partner';
+          return context.l10n.wizardPartnerNameRequired;
         }
       case _Step.accountsMe:
         if (d.me.accounts.every((a) => a.name.trim().isEmpty)) {
-          return 'Aggiungi almeno un conto';
+          return context.l10n.wizardAccountRequired;
         }
       case _Step.accountsPartner:
         if (d.partner.accounts.every((a) => a.name.trim().isEmpty)) {
-          return 'Aggiungi almeno un conto del partner';
+          return context.l10n.wizardPartnerAccountRequired;
         }
       default:
         return null;
@@ -143,8 +144,8 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
         if (!mounted) return;
         await showCelebration(
           context,
-          title: 'Tutto pronto!',
-          message: 'Il vostro spazio di coppia è configurato. Potete modificare tutto dalle Impostazioni.',
+          title: context.l10n.wizardDoneTitle,
+          message: context.l10n.wizardDoneMessage,
           icon: AppIcons.duoConfetti,
         );
       }
@@ -161,7 +162,7 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _saving = false);
-        showSnack(context, 'Errore durante il salvataggio: $e');
+        showSnack(context, context.l10n.wizardSaveError('$e'));
       }
     }
   }
@@ -183,14 +184,14 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
   Widget build(BuildContext context) {
     ref.watch(onboardingDraftHolderProvider);
     if (_saving) {
-      return const Scaffold(
-        body: LoadingView(message: 'Creo il vostro spazio di coppia…'),
+      return Scaffold(
+        body: LoadingView(message: context.l10n.wizardCreating),
       );
     }
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(icon: const Icon(AppIcons.back), onPressed: _back),
-        title: Text('Passo ${_index + 1} di ${_steps.length}'),
+        title: Text(context.l10n.wizardStep(_index + 1, _steps.length)),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(8),
           child: Padding(
@@ -221,8 +222,8 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
                   onPressed: _next,
                   child: Text(
                     _index == _steps.length - 1
-                        ? 'Completa configurazione'
-                        : 'Continua',
+                        ? context.l10n.wizardFinish
+                        : context.l10n.commonContinue,
                   ),
                 ),
               ),
@@ -236,8 +237,9 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
   Widget _buildStep(_Step step) {
     final d = _draft;
     void touch() => ref.read(onboardingDraftHolderProvider.notifier).touch();
+    final l10n = context.l10n;
     final partnerName = d.partner.name.trim().isEmpty
-        ? 'il partner'
+        ? l10n.wizardThePartner
         : d.partner.name.trim();
     return switch (step) {
       _Step.profiles => _ProfilesStep(
@@ -247,24 +249,24 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
         onChanged: touch,
       ),
       _Step.salaryMe => _SalaryStep(
-        title: 'Il tuo stipendio',
+        title: l10n.wizardYourSalary,
         partner: d.me,
         onChanged: touch,
       ),
       _Step.salaryPartner => _SalaryStep(
-        title: 'Lo stipendio di $partnerName',
+        title: l10n.wizardPartnerSalary(partnerName),
         partner: d.partner,
         onChanged: touch,
       ),
       _Step.accountsMe => _AccountsStep(
-        title: 'I tuoi conti',
-        subtitle: 'Conto principale, carte, contanti, conto titoli… e chi può vederli.',
+        title: l10n.wizardYourAccounts,
+        subtitle: l10n.wizardYourAccountsHint,
         accounts: d.me.accounts,
         onChanged: touch,
       ),
       _Step.accountsPartner => _AccountsStep(
-        title: 'I conti di $partnerName',
-        subtitle: 'In modalità locale potete configurarli entrambi da qui.',
+        title: l10n.wizardPartnerAccounts(partnerName),
+        subtitle: l10n.wizardPartnerAccountsHint,
         accounts: d.partner.accounts,
         onChanged: touch,
       ),
@@ -331,8 +333,8 @@ class _ProfilesStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _StepScaffold(
-      title: 'Chi siete?',
-      subtitle: 'Nome e avatar vi identificano in tutta l\'app ("Mio", "Tuo", "Nostro").',
+      title: context.l10n.wizardWhoTitle,
+      subtitle: context.l10n.wizardWhoHint,
       children: [
         AppCard(
           child: Column(
@@ -341,9 +343,9 @@ class _ProfilesStep extends StatelessWidget {
               TextFormField(
                 initialValue: draft.me.name,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(
-                  labelText: 'Il tuo nome',
-                  prefixIcon: Icon(AppIcons.user),
+                decoration: InputDecoration(
+                  labelText: context.l10n.wizardYourName,
+                  prefixIcon: const Icon(AppIcons.user),
                 ),
                 onChanged: (v) {
                   draft.me.name = v;
@@ -371,9 +373,9 @@ class _ProfilesStep extends StatelessWidget {
                 TextFormField(
                   initialValue: draft.partner.name,
                   textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(
-                    labelText: 'Nome del partner',
-                    prefixIcon: Icon(AppIcons.duoHeart),
+                  decoration: InputDecoration(
+                    labelText: context.l10n.wizardPartnerName,
+                    prefixIcon: const Icon(AppIcons.duoHeart),
                   ),
                   onChanged: (v) {
                     draft.partner.name = v;
@@ -398,9 +400,9 @@ class _ProfilesStep extends StatelessWidget {
           TextFormField(
             initialValue: draft.coupleName,
             textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(
-              labelText: 'Nome dello spazio di coppia (opzionale)',
-              prefixIcon: Icon(AppIcons.duoHouse),
+            decoration: InputDecoration(
+              labelText: context.l10n.wizardCoupleName,
+              prefixIcon: const Icon(AppIcons.duoHouse),
             ),
             onChanged: (v) {
               draft.coupleName = v;
@@ -430,14 +432,14 @@ class _SalaryStep extends StatelessWidget {
     final yearly = partner.salaryCents * (12 + extras);
     return _StepScaffold(
       title: title,
-      subtitle: 'Netto mensile, giorno di accredito e mensilità aggiuntive. Un aumento futuro non modificherà lo storico.',
+      subtitle: context.l10n.wizardSalaryHint,
       children: [
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               EuroField(
-                label: 'Stipendio netto mensile',
+                label: context.l10n.wizardNetSalary,
                 initialCents: partner.salaryCents,
                 onChanged: (c) {
                   partner.salaryCents = c ?? 0;
@@ -446,7 +448,7 @@ class _SalaryStep extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               DayOfMonthField(
-                label: 'Giorno di accredito',
+                label: context.l10n.incomesPayDayLabel,
                 value: partner.payDay,
                 onChanged: (d) {
                   partner.payDay = d;
@@ -455,7 +457,7 @@ class _SalaryStep extends StatelessWidget {
               ),
               AppSwitchTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('13ª mensilità (dicembre)'),
+                title: Text(context.l10n.wizardThirteenth),
                 value: partner.thirteenth,
                 onChanged: (v) {
                   partner.thirteenth = v;
@@ -464,7 +466,7 @@ class _SalaryStep extends StatelessWidget {
               ),
               AppSwitchTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('14ª mensilità (luglio)'),
+                title: Text(context.l10n.wizardFourteenth),
                 value: partner.fourteenth,
                 onChanged: (v) {
                   partner.fourteenth = v;
@@ -473,9 +475,9 @@ class _SalaryStep extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               EuroField(
-                label: 'Entrate variabili (media mensile, opzionale)',
+                label: context.l10n.wizardVariable,
                 initialCents: partner.variableCents,
-                helper: 'Freelance, straordinari, affitti…',
+                helper: context.l10n.wizardVariableHint,
                 onChanged: (c) {
                   partner.variableCents = c ?? 0;
                   onChanged();
@@ -493,7 +495,10 @@ class _SalaryStep extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Netto annuo ${Money.formatRounded(yearly)} · equivalente mensile ${Money.formatRounded((yearly / 12).round())}',
+                    context.l10n.wizardYearly(
+                      Money.formatRounded(yearly),
+                      Money.formatRounded((yearly / 12).round()),
+                    ),
                     style: context.text.bodySmall,
                   ),
                 ),
@@ -547,10 +552,10 @@ class _AccountsEditor extends StatefulWidget {
 
 class _AccountsEditorState extends State<_AccountsEditor> {
   static const _suggestions = [
-    ('Carta prepagata', AccountType.prepaid),
-    ('Contanti', AccountType.cash),
-    ('Conto titoli / PAC', AccountType.investment),
-    ('Conto deposito', AccountType.savings),
+    AccountType.prepaid,
+    AccountType.cash,
+    AccountType.investment,
+    AccountType.savings,
   ];
 
   void _changed() {
@@ -577,7 +582,7 @@ class _AccountsEditorState extends State<_AccountsEditor> {
                           key: ValueKey('name-${a.id}'),
                           initialValue: a.name,
                           decoration: InputDecoration(
-                            labelText: 'Nome conto',
+                            labelText: context.l10n.accountsNameLabel,
                             prefixIcon: Icon(a.type.icon),
                           ),
                           onChanged: (v) {
@@ -588,7 +593,7 @@ class _AccountsEditorState extends State<_AccountsEditor> {
                       ),
                       if (widget.accounts.length > 1)
                         IconButton(
-                          tooltip: 'Rimuovi',
+                          tooltip: context.l10n.commonRemove,
                           onPressed: () {
                             widget.accounts.removeAt(i);
                             _changed();
@@ -616,8 +621,8 @@ class _AccountsEditorState extends State<_AccountsEditor> {
                   EuroField(
                     key: ValueKey('balance-${a.id}'),
                     label: a.type.isLiability
-                        ? 'Debito residuo (in negativo, es. -4800)'
-                        : 'Saldo attuale',
+                        ? context.l10n.wizardDebtLabel
+                        : context.l10n.accountsCurrentBalance,
                     initialCents: a.balanceCents,
                     allowNegative: true,
                     onChanged: (c) {
@@ -628,7 +633,7 @@ class _AccountsEditorState extends State<_AccountsEditor> {
                   if (!widget.joint) ...[
                     const SizedBox(height: 14),
                     Text(
-                      'Visibilità per il partner',
+                      context.l10n.accountsVisibility,
                       style: context.text.labelLarge,
                     ),
                     const SizedBox(height: 8),
@@ -650,7 +655,7 @@ class _AccountsEditorState extends State<_AccountsEditor> {
           children: [
             ActionChip(
               avatar: const Icon(AppIcons.add),
-              label: const Text('Altro conto'),
+              label: Text(context.l10n.wizardOtherAccount),
               onPressed: () {
                 widget.accounts.add(
                   AccountDraft(name: '', type: AccountType.checking),
@@ -660,18 +665,18 @@ class _AccountsEditorState extends State<_AccountsEditor> {
             ),
             if (!widget.joint)
               for (final s in _suggestions)
-                if (!widget.accounts.any((a) => a.type == s.$2))
+                if (!widget.accounts.any((a) => a.type == s))
                   ActionChip(
-                    avatar: Icon(s.$2.icon, size: 18),
-                    label: Text(s.$1),
+                    avatar: Icon(s.icon, size: 18),
+                    label: Text(s.label),
                     onPressed: () {
                       widget.accounts.add(
                         AccountDraft(
-                          name: s.$1,
-                          type: s.$2,
+                          name: s.label,
+                          type: s,
                           visibility:
-                              s.$2 == AccountType.investment ||
-                                  s.$2 == AccountType.savings
+                              s == AccountType.investment ||
+                                  s == AccountType.savings
                               ? AccountVisibility.balanceOnly
                               : AccountVisibility.transparent,
                         ),
@@ -701,13 +706,13 @@ class _JointStepState extends State<_JointStep> {
   Widget build(BuildContext context) {
     final d = widget.draft;
     return _StepScaffold(
-      title: 'Il conto "Nostro"',
-      subtitle: 'Un conto cointestato per affitto, bollette e spesa: sempre trasparente per entrambi.',
+      title: context.l10n.wizardJointTitle,
+      subtitle: context.l10n.wizardJointHint,
       children: [
         AppCard(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           child: AppSwitchTile(
-            title: const Text('Abbiamo un conto cointestato'),
+            title: Text(context.l10n.wizardHasJoint),
             value: d.hasJoint,
             onChanged: (v) => setState(() {
               d.hasJoint = v;
@@ -757,8 +762,8 @@ class _SplitStepState extends State<_SplitStep> {
           )
         : null;
     return _StepScaffold(
-      title: 'Come dividete le spese comuni?',
-      subtitle: 'È la regola predefinita: potrete sceglierne un\'altra per ogni singola spesa.',
+      title: context.l10n.wizardSplitTitle,
+      subtitle: context.l10n.wizardSplitHint,
       children: [
         for (final mode in SplitMode.coupleDefaults)
           Padding(
@@ -790,7 +795,9 @@ class _SplitStepState extends State<_SplitStep> {
                         Text(mode.label, style: context.text.titleSmall),
                         Text(
                           mode == SplitMode.proportional && proportional != null
-                              ? 'Con i vostri stipendi: ${SplitCalculator.ratioLabel(proportional)}'
+                              ? context.l10n.wizardSplitWithSalaries(
+                                  SplitCalculator.ratioLabel(proportional),
+                                )
                               : mode.description,
                           style: context.text.bodySmall,
                         ),
@@ -806,7 +813,10 @@ class _SplitStepState extends State<_SplitStep> {
         if (d.splitMode == SplitMode.custom) ...[
           const SizedBox(height: 8),
           Text(
-            'Quota tua: ${(d.customRatioBp / 100).round()}% · partner: ${100 - (d.customRatioBp / 100).round()}%',
+            context.l10n.wizardSplitShares(
+              (d.customRatioBp / 100).round(),
+              100 - (d.customRatioBp / 100).round(),
+            ),
             style: context.text.titleSmall,
           ),
           Slider(
@@ -835,8 +845,8 @@ class _ThemeStep extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return _StepScaffold(
-      title: 'Scegliete il vostro stile',
-      subtitle: 'Cinque palette pastello, ognuna con variante chiara e scura. L\'anteprima è dal vivo.',
+      title: context.l10n.wizardThemeTitle,
+      subtitle: context.l10n.wizardThemeHint,
       children: [
         for (final p in PastelPalette.values)
           Padding(
@@ -853,21 +863,21 @@ class _ThemeStep extends ConsumerWidget {
           ),
         const SizedBox(height: 8),
         SegmentedButton<ThemeMode>(
-          segments: const [
-            ButtonSegment(
-              value: ThemeMode.light,
-              label: Text('Chiaro'),
-              icon: Icon(AppIcons.lightMode),
-            ),
+          segments: [
             ButtonSegment(
               value: ThemeMode.system,
-              label: Text('Auto'),
-              icon: Icon(AppIcons.autoMode),
+              label: Text(context.l10n.themeModeSystem),
+              icon: const Icon(AppIcons.autoMode),
+            ),
+            ButtonSegment(
+              value: ThemeMode.light,
+              label: Text(context.l10n.themeModeLight),
+              icon: const Icon(AppIcons.lightMode),
             ),
             ButtonSegment(
               value: ThemeMode.dark,
-              label: Text('Scuro'),
-              icon: Icon(AppIcons.darkMode),
+              label: Text(context.l10n.themeModeDark),
+              icon: const Icon(AppIcons.darkMode),
             ),
           ],
           selected: {draft.themeMode},

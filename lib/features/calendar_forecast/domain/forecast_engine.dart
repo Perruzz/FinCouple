@@ -7,20 +7,32 @@ import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
 import '../../../core/domain/ids.dart';
 import '../../../core/domain/macroarea.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/utils/dates.dart';
 
 enum CalendarEventType {
-  salary('Stipendio'),
-  extraSalary('Mensilità extra'),
-  recurring('Addebito ricorrente'),
-  transfer('Trasferimento programmato'),
-  scheduled('Spesa programmata'),
-  uncertain('Spesa da definire'),
-  goalDeadline('Scadenza obiettivo'),
-  warranty('Fine garanzia');
+  salary,
+  extraSalary,
+  recurring,
+  transfer,
+  scheduled,
+  uncertain,
+  goalDeadline,
+  warranty;
 
-  const CalendarEventType(this.label);
-  final String label;
+  String get label {
+    final l10n = L10n.current;
+    return switch (this) {
+      salary => l10n.eventSalary,
+      extraSalary => l10n.eventExtraSalary,
+      recurring => l10n.eventRecurring,
+      transfer => l10n.eventTransfer,
+      scheduled => l10n.eventScheduled,
+      uncertain => l10n.eventUncertain,
+      goalDeadline => l10n.eventGoalDeadline,
+      warranty => l10n.eventWarranty,
+    };
+  }
 
   bool get isIncome => this == salary || this == extraSalary;
 }
@@ -211,17 +223,18 @@ class ForecastEngine {
               accountId: v.accountId,
               isPaid: paid,
             );
-            final extras = <String>[
+            // (etichetta, chiave fissa dell'id dell'accredito registrato)
+            final extras = <(String, String)>[
               if (v.hasThirteenth && month.month == v.thirteenthMonth)
-                '13ª mensilità',
+                (L10n.current.incomesThirteenth, '13ª mensilità'),
               if (v.hasFourteenth && month.month == v.fourteenthMonth)
-                '14ª mensilità',
+                (L10n.current.incomesFourteenth, '14ª mensilità'),
             ];
-            for (final extra in extras) {
+            for (final (label, extra) in extras) {
               yield CalendarEvent(
                 date: payDate,
                 type: CalendarEventType.extraSalary,
-                title: '$extra · ${partner.displayName}',
+                title: '$label · ${partner.displayName}',
                 amountCents: v.amountCents,
                 refId: v.id,
                 ownerId: partner.id,
@@ -305,7 +318,7 @@ class ForecastEngine {
       yield CalendarEvent(
         date: expiry,
         type: CalendarEventType.warranty,
-        title: 'Garanzia · ${r.displayTitle}',
+        title: L10n.current.eventWarrantyTitle(r.displayTitle),
         amountCents: r.totalCents ?? 0,
         refId: r.id,
         ownerId: r.ownerId,
@@ -378,10 +391,10 @@ class ForecastEngine {
     final (label, partner) = switch (kind) {
       LiquidityScopeKind.me => (data.me.displayName, data.me),
       LiquidityScopeKind.partner => (
-        data.other?.displayName ?? 'Partner',
+        data.other?.displayName ?? L10n.current.commonPartner,
         data.other,
       ),
-      LiquidityScopeKind.joint => ('Conto cointestato', null),
+      LiquidityScopeKind.joint => (L10n.current.eventJointAccount, null),
     };
     return LiquidityIndicator(
       kind: kind,

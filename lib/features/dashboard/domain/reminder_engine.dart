@@ -1,6 +1,7 @@
 import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/finance_data.dart';
 import '../../../core/domain/planned_notification.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/money.dart';
 import '../../calendar_forecast/domain/forecast_engine.dart';
@@ -45,17 +46,33 @@ class SmartReminder {
   final String? route;
 }
 
-/// Genera i promemoria intelligenti a partire dai dati della coppia.
+/// Genera i promemoria intelligenti a partire dai dati della coppia, nella
+/// lingua attiva ([L10n.current]).
 class ReminderEngine {
-  ReminderEngine(this.data, {required this.forecast, required this.ledger});
+  ReminderEngine(
+    this.data, {
+    required this.forecast,
+    required this.ledger,
+    this.hideAmounts = false,
+  });
 
   final FinanceData data;
   final ForecastEngine forecast;
   final LedgerSummary ledger;
 
+  /// "Privacy Occhio": niente importi nei testi (card in Home e notifiche,
+  /// che compaiono anche sulla schermata di blocco).
+  final bool hideAmounts;
+
   DateTime get _today => data.today;
 
+  String _money(int cents) => hideAmounts ? Money.masked : Money.format(cents);
+
+  String _rounded(int cents) =>
+      hideAmounts ? Money.masked : Money.formatRounded(cents);
+
   List<SmartReminder> current({int liquidityHorizon = 30}) {
+    final l10n = L10n.current;
     final list = <SmartReminder>[];
 
     // Spese "Da Definire" in avvicinamento: invito a convertire la stima.
@@ -68,11 +85,12 @@ class ReminderEngine {
             id: 'estimate-${s.id}',
             kind: ReminderKind.convertEstimate,
             title: days < 0
-                ? '${s.title}: stima da aggiornare'
+                ? l10n.reminderEstimateOverdue(s.title)
                 : '${s.title} ${Dates.countdown(s.dueDate, now: _today)}',
-            message:
-                'Avete stimato ${Money.formatRounded(s.minAmountCents ?? s.amountCents)} – ${Money.formatRounded(s.maxAmountCents ?? s.amountCents)}. '
-                'Convertite la stima nella spesa reale appena avete il preventivo.',
+            message: l10n.reminderEstimateMessage(
+              _rounded(s.minAmountCents ?? s.amountCents),
+              _rounded(s.maxAmountCents ?? s.amountCents),
+            ),
             date: s.dueDate,
             severity: days <= 3
                 ? ReminderSeverity.critical
@@ -89,8 +107,10 @@ class ReminderEngine {
             id: 'scheduled-${s.id}',
             kind: ReminderKind.scheduledDue,
             title: '${s.title} ${Dates.countdown(s.dueDate, now: _today)}',
-            message:
-                'Spesa programmata di ${Money.format(s.amountCents)} su ${data.accountLabel(s.accountId)}.',
+            message: l10n.reminderScheduledMessage(
+              _money(s.amountCents),
+              data.accountLabel(s.accountId),
+            ),
             date: s.dueDate,
             severity: days <= 1
                 ? ReminderSeverity.warning
@@ -104,8 +124,8 @@ class ReminderEngine {
           SmartReminder(
             id: 'overdue-${s.id}',
             kind: ReminderKind.scheduledDue,
-            title: '${s.title}: è stata pagata?',
-            message: 'La data prevista è passata: registrate la spesa o annullatela.',
+            title: l10n.reminderOverdueTitle(s.title),
+            message: l10n.reminderOverdueMessage,
             date: s.dueDate,
             severity: ReminderSeverity.warning,
             refId: s.id,
@@ -127,8 +147,10 @@ class ReminderEngine {
           id: 'recurring-${rule.id}-${Dates.iso(next)}',
           kind: ReminderKind.recurringDue,
           title: '${rule.title} ${Dates.countdown(next, now: _today)}',
-          message:
-              '${Money.format(rule.amountCents)} da ${data.accountLabel(rule.accountId)}.',
+          message: l10n.reminderRecurringMessage(
+            _money(rule.amountCents),
+            data.accountLabel(rule.accountId),
+          ),
           date: next,
           severity: ReminderSeverity.info,
           refId: rule.id,
@@ -144,10 +166,13 @@ class ReminderEngine {
         SmartReminder(
           id: 'warranty-${r.id}',
           kind: ReminderKind.warranty,
-          title:
-              'Garanzia ${r.displayTitle} ${Dates.countdown(r.warrantyExpiresOn!, now: _today)}',
-          message:
-              'Controllate che funzioni tutto prima del ${Dates.dayYear(r.warrantyExpiresOn!)}.',
+          title: l10n.reminderWarrantyTitle(
+            r.displayTitle,
+            Dates.countdown(r.warrantyExpiresOn!, now: _today),
+          ),
+          message: l10n.reminderWarrantyMessage(
+            Dates.dayYear(r.warrantyExpiresOn!),
+          ),
           date: r.warrantyExpiresOn!,
           severity: ReminderSeverity.warning,
           refId: r.id,
@@ -162,9 +187,12 @@ class ReminderEngine {
         SmartReminder(
           id: 'settlement',
           kind: ReminderKind.settlement,
-          title:
-              '${ledger.debtor?.displayName} deve ${Money.format(ledger.amount)} a ${ledger.creditor?.displayName}',
-          message: 'Registrate un bonifico di pareggio con "Salda il conto".',
+          title: l10n.reminderSettlementTitle(
+            ledger.debtor?.displayName ?? l10n.commonPartner,
+            _money(ledger.amount),
+            ledger.creditor?.displayName ?? l10n.commonPartner,
+          ),
+          message: l10n.reminderSettlementMessage,
           date: _today,
           severity: ledger.amount >= 20000
               ? ReminderSeverity.warning
@@ -183,9 +211,11 @@ class ReminderEngine {
         SmartReminder(
           id: 'goal-${g.id}',
           kind: ReminderKind.goalBehind,
-          title: '${g.name} è in ritardo',
-          message:
-              'Servono ${Money.formatRounded(GoalMath.requiredMonthly(g, saved, now: _today))}/mese per arrivare a ${Dates.monthShort(g.targetDate)}.',
+          title: l10n.reminderGoalBehindTitle(g.name),
+          message: l10n.reminderGoalBehindMessage(
+            _rounded(GoalMath.requiredMonthly(g, saved, now: _today)),
+            Dates.monthShort(g.targetDate),
+          ),
           date: g.targetDate,
           severity: health == GoalHealth.overdue
               ? ReminderSeverity.critical
@@ -207,9 +237,11 @@ class ReminderEngine {
         SmartReminder(
           id: 'liquidity-${indicator.kind.name}',
           kind: ReminderKind.lowLiquidity,
-          title: 'Liquidità in tensione · ${indicator.label}',
-          message:
-              'Spese programmate per ${Money.formatRounded(indicator.upcoming)} contro un saldo di ${Money.formatRounded(indicator.balance)}.',
+          title: l10n.reminderLiquidityTitle(indicator.label),
+          message: l10n.reminderLiquidityMessage(
+            _rounded(indicator.upcoming),
+            _rounded(indicator.balance),
+          ),
           date: _today,
           severity: ReminderSeverity.critical,
           route: '/calendar',
@@ -227,10 +259,14 @@ class ReminderEngine {
         SmartReminder(
           id: 'salary-${p.id}-${Dates.iso(next.date)}',
           kind: ReminderKind.salary,
-          title:
-              'Stipendio di ${p.displayName} ${Dates.countdown(next.date, now: _today)}',
-          message:
-              '${Money.format(next.amountCents)} in arrivo su ${data.accountLabel(next.accountId)}.',
+          title: l10n.reminderSalaryTitle(
+            p.displayName,
+            Dates.countdown(next.date, now: _today),
+          ),
+          message: l10n.reminderSalaryMessage(
+            _money(next.amountCents),
+            data.accountLabel(next.accountId),
+          ),
           date: next.date,
           severity: ReminderSeverity.info,
           route: '/calendar',
@@ -247,6 +283,7 @@ class ReminderEngine {
 
   /// Notifiche future da programmare sul dispositivo (prossimi 120 giorni).
   List<PlannedNotification> upcomingNotifications() {
+    final l10n = L10n.current;
     final list = <PlannedNotification>[];
     final limit = Dates.addDays(_today, 120);
 
@@ -259,11 +296,17 @@ class ReminderEngine {
           key: 'scheduled-${s.id}',
           date: when,
           title: s.isUncertain
-              ? '${s.title}: è ora di definire la cifra'
-              : '${s.title} in arrivo',
+              ? l10n.notifEstimateTitle(s.title)
+              : l10n.notifScheduledTitle(s.title),
           body: s.isUncertain
-              ? 'Stima ${Money.formatRounded(s.optimisticCents)} – ${Money.formatRounded(s.prudentialCents)}: convertila nella spesa reale.'
-              : '${Money.format(s.amountCents)} previsti il ${Dates.day(s.dueDate)}.',
+              ? l10n.notifEstimateBody(
+                  _rounded(s.optimisticCents),
+                  _rounded(s.prudentialCents),
+                )
+              : l10n.notifScheduledBody(
+                  _money(s.amountCents),
+                  Dates.day(s.dueDate),
+                ),
         ),
       );
     }
@@ -277,9 +320,8 @@ class ReminderEngine {
         PlannedNotification(
           key: 'warranty-${r.id}',
           date: when,
-          title: 'Garanzia in scadenza',
-          body:
-              '${r.displayTitle}: la garanzia scade il ${Dates.dayYear(expiry)}.',
+          title: l10n.notifWarrantyTitle,
+          body: l10n.notifWarrantyBody(r.displayTitle, Dates.dayYear(expiry)),
         ),
       );
     }
@@ -296,9 +338,11 @@ class ReminderEngine {
           PlannedNotification(
             key: 'recurring-${rule.id}-${Dates.iso(date)}',
             date: when,
-            title: '${rule.title} il ${Dates.day(date)}',
-            body:
-                'Addebito di ${Money.format(rule.amountCents)} su ${data.accountLabel(rule.accountId)}.',
+            title: l10n.notifRecurringTitle(rule.title, Dates.day(date)),
+            body: l10n.notifRecurringBody(
+              _money(rule.amountCents),
+              data.accountLabel(rule.accountId),
+            ),
           ),
         );
       }
@@ -312,9 +356,10 @@ class ReminderEngine {
         PlannedNotification(
           key: 'goal-${g.id}',
           date: when,
-          title: '${g.name}: manca un mese',
-          body:
-              'Mancano ${Money.formatRounded(GoalMath.remaining(g, data.savedFor(g)))} al traguardo.',
+          title: l10n.notifGoalTitle(g.name),
+          body: l10n.notifGoalBody(
+            _rounded(GoalMath.remaining(g, data.savedFor(g))),
+          ),
         ),
       );
     }

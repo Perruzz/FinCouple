@@ -2,6 +2,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
@@ -48,7 +49,7 @@ class _UpdateSheet extends StatelessWidget {
     } else {
       showSnack(
         context,
-        'Impossibile aprire il browser: visita ${release.htmlUrl}',
+        context.l10n.updateBrowserFailed(release.htmlUrl),
         icon: AppIcons.warning,
       );
     }
@@ -84,7 +85,7 @@ class _UpdateSheet extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Nuova versione disponibile',
+                        context.l10n.updateNewVersion,
                         style: context.text.titleLarge,
                       ),
                       const SizedBox(height: 6),
@@ -119,7 +120,10 @@ class _UpdateSheet extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
               child: Text(
-                'Pubblicata il ${Dates.dayYear(published)} · ${release.name}',
+                context.l10n.updatePublishedOn(
+                  Dates.dayYear(published),
+                  release.name,
+                ),
                 style: context.text.bodySmall,
               ),
             ),
@@ -149,7 +153,7 @@ class _UpdateSheet extends StatelessWidget {
               child: FilledButton.icon(
                 onPressed: () => _download(context),
                 icon: const Icon(AppIcons.download),
-                label: const Text('Scarica aggiornamento su GitHub'),
+                label: Text(context.l10n.updateDownload),
               ),
             ),
           ),
@@ -157,15 +161,15 @@ class _UpdateSheet extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 4),
             child: Text(
               directApk
-                  ? 'Scarica l\'APK e aprilo per installare sopra la versione attuale: i dati restano sul telefono.'
-                  : 'Si apre la pagina della release su GitHub con le istruzioni di installazione.',
+                  ? context.l10n.updateApkHint
+                  : context.l10n.updateReleasePageHint,
               style: context.text.bodySmall,
               textAlign: TextAlign.center,
             ),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Più tardi'),
+            child: Text(context.l10n.updateLater),
           ),
         ],
       ),
@@ -191,7 +195,7 @@ class ReleaseNotes extends StatelessWidget {
     final text = markdown.trim();
     if (text.isEmpty) {
       return Text(
-        'Nessuna nota di rilascio per questa versione.',
+        context.l10n.updateNoNotes,
         style: context.text.bodyMedium?.copyWith(
           color: context.fin.textSecondary,
         ),

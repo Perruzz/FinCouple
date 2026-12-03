@@ -123,7 +123,7 @@ abstract final class AppTheme {
       onTertiary: isDark ? const Color(0xFF10201C) : Colors.white,
       tertiaryContainer: p.tertiaryContainer,
       onTertiaryContainer: p.textPrimary,
-      error: isDark ? const Color(0xFFF2A09D) : const Color(0xFFC4554F),
+      error: isDark ? const Color(0xFFF2A09D) : const Color(0xFFB6433D),
       onError: isDark ? const Color(0xFF3B0D0B) : Colors.white,
       errorContainer: isDark
           ? const Color(0xFF5C2523)
@@ -150,10 +150,10 @@ abstract final class AppTheme {
     );
 
     final fin = FinColors(
-      positive: isDark ? const Color(0xFF8BD3A5) : const Color(0xFF3F8F5E),
-      negative: isDark ? const Color(0xFFF2A09D) : const Color(0xFFC4554F),
-      warning: isDark ? const Color(0xFFF2C46D) : const Color(0xFFCB8A1E),
-      info: isDark ? const Color(0xFF9FC2E8) : const Color(0xFF4F7FAE),
+      positive: isDark ? const Color(0xFF8BD3A5) : const Color(0xFF34764D),
+      negative: isDark ? const Color(0xFFF2A09D) : const Color(0xFFB6433D),
+      warning: isDark ? const Color(0xFFF2C46D) : const Color(0xFF8E6015),
+      info: isDark ? const Color(0xFF9FC2E8) : const Color(0xFF446D95),
       partnerA: p.partnerA,
       partnerB: p.partnerB,
       joint: p.joint,

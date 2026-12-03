@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/finance_data.dart';
 import '../../../core/domain/macroarea.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
@@ -49,10 +50,10 @@ class _ReceiptsArchiveScreenState extends ConsumerState<ReceiptsArchiveScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Archivio scontrini')),
+      appBar: AppBar(title: Text(context.l10n.receiptsArchiveTitle)),
       floatingActionButton: FloatingActionButton(
         heroTag: 'fab-receipts',
-        tooltip: 'Scansiona',
+        tooltip: context.l10n.quickScan,
         onPressed: () => context.push('/scanner'),
         child: const Icon(AppIcons.duoScan),
       ),
@@ -70,9 +71,9 @@ class _ReceiptsArchiveScreenState extends ConsumerState<ReceiptsArchiveScreen> {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
             children: [
               TextField(
-                decoration: const InputDecoration(
-                  hintText: 'Cerca esercente, prodotto, data…',
-                  prefixIcon: Icon(AppIcons.search),
+                decoration: InputDecoration(
+                  hintText: context.l10n.receiptsSearchHint,
+                  prefixIcon: const Icon(AppIcons.search),
                 ),
                 onChanged: (v) => setState(() => _query = v),
               ),
@@ -88,8 +89,8 @@ class _ReceiptsArchiveScreenState extends ConsumerState<ReceiptsArchiveScreen> {
                         avatar: const Icon(AppIcons.duoWarranty, size: 16),
                         label: Text(
                           expiring > 0
-                              ? 'Garanzie ($expiring in scadenza)'
-                              : 'Con garanzia',
+                              ? context.l10n.receiptsWarrantiesExpiring(expiring)
+                              : context.l10n.receiptsWithWarranty,
                         ),
                         selected: _onlyWarranty,
                         onSelected: (v) {
@@ -122,12 +123,14 @@ class _ReceiptsArchiveScreenState extends ConsumerState<ReceiptsArchiveScreen> {
                       : AppIcons.duoSearch,
                   actionIcon: AppIcons.scan,
                   title: data.receipts.isEmpty
-                      ? 'Archivio vuoto'
-                      : 'Nessun risultato',
+                      ? context.l10n.receiptsEmpty
+                      : context.l10n.txNoResults,
                   message: data.receipts.isEmpty
-                      ? 'Scansiona il primo scontrino: verrà salvato qui con la sua garanzia.'
+                      ? context.l10n.receiptsEmptyHint
                       : null,
-                  actionLabel: data.receipts.isEmpty ? 'Scansiona' : null,
+                  actionLabel: data.receipts.isEmpty
+                      ? context.l10n.quickScan
+                      : null,
                   onAction: () => context.push('/scanner'),
                 )
               else
@@ -184,11 +187,14 @@ class _ReceiptCard extends StatelessWidget {
                     const SizedBox(height: 6),
                     StatusPill(
                       switch (status) {
-                        WarrantyStatus.active =>
-                          'Garanzia fino al ${Dates.dayYear(receipt.warrantyExpiresOn!)}',
+                        WarrantyStatus.active => context.l10n.txWarrantyUntil(
+                          Dates.dayYear(receipt.warrantyExpiresOn!),
+                        ),
                         WarrantyStatus.expiring =>
-                          'Garanzia in scadenza ${Dates.countdown(receipt.warrantyExpiresOn!)}',
-                        WarrantyStatus.expired => 'Garanzia scaduta',
+                          context.l10n.receiptsWarrantyExpiring(
+                            Dates.countdown(receipt.warrantyExpiresOn!),
+                          ),
+                        WarrantyStatus.expired => context.l10n.receiptsWarrantyExpired,
                         WarrantyStatus.none => '',
                       },
                       color: switch (status) {

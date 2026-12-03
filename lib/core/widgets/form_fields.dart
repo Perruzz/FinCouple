@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../domain/enums.dart';
 import '../domain/icon_keys.dart';
+import '../l10n/l10n.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
 import '../utils/haptics.dart';
@@ -10,7 +11,8 @@ import '../utils/money.dart';
 import 'bouncy_tap.dart';
 import 'icon_badge.dart';
 
-/// Campo importo in euro con parsing italiano (1.250,50).
+/// Campo importo in euro con i separatori della lingua attiva
+/// (`1.250,50` / `1,250.50`).
 class EuroField extends StatefulWidget {
   const EuroField({
     super.key,
@@ -222,7 +224,7 @@ class DayOfMonthField extends StatelessWidget {
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
-                'il $value',
+                context.l10n.dayOfMonthValue(value),
                 style: context.text.titleSmall?.copyWith(
                   color: context.colors.onPrimaryContainer,
                 ),

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/domain/enums.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/sync/sync_engine.dart';
 import '../../../core/sync/sync_providers.dart';
@@ -12,6 +13,7 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/icon_badge.dart';
 import '../../app_update/presentation/update_settings_card.dart';
+import 'language_settings_screen.dart';
 
 /// Impostazioni: tutto ciò che è stato configurato nell'onboarding resta
 /// modificabile senza alterare lo storico.
@@ -20,10 +22,11 @@ class SettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final settings = ref.watch(settingsControllerProvider);
     final sync = ref.watch(syncControllerProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Impostazioni')),
+      appBar: AppBar(title: Text(l10n.settingsTitle)),
       body: FinanceDataBuilder(
         builder: (context, data) {
           return ListView(
@@ -44,7 +47,10 @@ class SettingsScreen extends ConsumerWidget {
                             style: context.text.titleMedium,
                           ),
                           Text(
-                            '${data.couple.name} · modalità ${data.mode.label}',
+                            l10n.settingsProfileSubtitle(
+                              data.couple.name,
+                              data.mode.label,
+                            ),
                             style: context.text.bodySmall,
                           ),
                         ],
@@ -54,90 +60,103 @@ class SettingsScreen extends ConsumerWidget {
                   ],
                 ),
               ),
-              const SectionHeader('Finanze'),
+              SectionHeader(l10n.settingsFinances),
               _Group(
                 children: [
-                  const _Tile(
+                  _Tile(
                     icon: AppIcons.duoBank,
-                    title: 'Conti e privacy',
-                    subtitle: 'Mio, Tuo, Nostro · visibilità per il partner',
+                    title: l10n.settingsAccounts,
+                    subtitle: l10n.settingsAccountsHint,
                     route: '/settings/accounts',
                   ),
-                  const _Tile(
+                  _Tile(
                     icon: AppIcons.duoCash,
-                    title: 'Stipendi ed entrate',
-                    subtitle: 'Netto, giorno di accredito, 13ª/14ª, aumenti',
+                    title: l10n.settingsIncomes,
+                    subtitle: l10n.settingsIncomesHint,
                     route: '/settings/incomes',
                   ),
-                  const _Tile(
+                  _Tile(
                     icon: AppIcons.duoRecurring,
-                    title: 'Spese fisse e ricorrenti',
-                    subtitle: 'Affitto, bollette, abbonamenti, PAC automatici',
+                    title: l10n.settingsRecurring,
+                    subtitle: l10n.settingsRecurringHint,
                     route: '/settings/recurring',
                   ),
                   _Tile(
                     icon: AppIcons.pie,
-                    title: 'Ripartizione spese di coppia',
+                    title: l10n.settingsSplit,
                     subtitle: data.splitModeLabel(data.couple.splitMode),
                     route: '/settings/split',
                   ),
                 ],
               ),
-              const SectionHeader('Aspetto e sicurezza'),
+              SectionHeader(l10n.settingsAppearance),
               _Group(
                 children: [
                   _Tile(
                     icon: AppIcons.palette,
-                    title: 'Tema pastello',
-                    subtitle: settings.palette.label,
+                    title: l10n.themeTitle,
+                    subtitle:
+                        '${settings.palette.label} · ${switch (settings.themeMode) {
+                          ThemeMode.system => l10n.themeModeSystem,
+                          ThemeMode.light => l10n.themeModeLight,
+                          ThemeMode.dark => l10n.themeModeDark,
+                        }}',
                     route: '/settings/theme',
                   ),
                   _Tile(
+                    icon: AppIcons.language,
+                    title: l10n.languageTitle,
+                    subtitle: appLanguageLabel(l10n, settings.language),
+                    route: '/settings/language',
+                  ),
+                  _Tile(
                     icon: AppIcons.fingerprint,
-                    title: 'Sicurezza e privacy',
+                    title: l10n.securityTitle,
                     subtitle: settings.biometricLock
-                        ? 'Sblocco biometrico attivo'
-                        : 'Sblocco biometrico disattivato',
+                        ? l10n.settingsBiometricOn
+                        : l10n.settingsBiometricOff,
                     route: '/settings/security',
                   ),
                 ],
               ),
-              const SectionHeader('Dati'),
+              SectionHeader(l10n.settingsData),
               _Group(
                 children: [
                   _Tile(
                     icon: data.mode == DataMode.cloud
                         ? AppIcons.cloudCheck
                         : AppIcons.cloud,
-                    title: 'Sincronizzazione cloud',
+                    title: l10n.settingsCloudSync,
                     subtitle: switch ((data.mode, sync.phase)) {
                       (DataMode.cloud, SyncPhase.error) =>
-                        'Errore: ${sync.message ?? ''}',
+                        l10n.settingsSyncError(sync.message ?? ''),
                       (DataMode.cloud, SyncPhase.offline) =>
-                        'Offline · ${sync.pending} modifiche in coda',
+                        l10n.settingsSyncOffline(sync.pending),
                       (DataMode.cloud, _) =>
                         sync.realtimeConnected
-                            ? 'Firebase · tempo reale attivo'
-                            : 'Firebase collegato',
-                      _ => 'Non attiva (${data.mode.label.toLowerCase()})',
+                            ? l10n.settingsSyncRealtime
+                            : l10n.settingsSyncConnected,
+                      _ => l10n.settingsSyncInactive(
+                        data.mode.label.toLowerCase(),
+                      ),
                     },
                     route: '/settings/cloud',
                   ),
-                  const _Tile(
+                  _Tile(
                     icon: AppIcons.share,
-                    title: 'Esporta e gestisci i dati',
-                    subtitle: 'CSV, Excel, PDF · reset della demo',
+                    title: l10n.settingsExport,
+                    subtitle: l10n.settingsExportHint,
                     route: '/settings/data',
                   ),
                   _Tile(
                     icon: AppIcons.qrCode,
-                    title: 'Codice di coppia',
+                    title: l10n.settingsCoupleCode,
                     subtitle: data.couple.inviteCode ?? '—',
                     route: '/couple/invite',
                   ),
                 ],
               ),
-              const SectionHeader('App'),
+              SectionHeader(l10n.settingsApp),
               const UpdateSettingsCard(),
               const SizedBox(height: 24),
               Center(
@@ -145,8 +164,9 @@ class SettingsScreen extends ConsumerWidget {
                   children: [
                     Text('FinCouple', style: context.text.titleSmall),
                     Text(
-                      'Finanze personali e di coppia · progetto open source',
+                      l10n.settingsFooter,
                       style: context.text.bodySmall,
+                      textAlign: TextAlign.center,
                     ),
                   ],
                 ),

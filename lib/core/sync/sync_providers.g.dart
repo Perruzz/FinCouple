@@ -85,7 +85,7 @@ final class SyncControllerProvider
   }
 }
 
-String _$syncControllerHash() => r'ac2961234267730dc08479d956e955cc020026de';
+String _$syncControllerHash() => r'50c25bbcd44388e0b9186f83b03899af442e3598';
 
 /// Avvia e gestisce il SyncEngine quando la sessione è in modalità cloud.
 

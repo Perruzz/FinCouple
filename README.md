@@ -12,11 +12,13 @@ scanner OCR degli scontrini e sincronizzazione in tempo reale con **Firebase**.
 [![Dart](https://img.shields.io/badge/Dart-3.14-0175C2?logo=dart&logoColor=white)](https://dart.dev)
 [![Firebase](https://img.shields.io/badge/Firebase-Auth%20%C2%B7%20Firestore%20%C2%B7%20Storage-FFCA28?logo=firebase&logoColor=black)](https://firebase.google.com)
 [![Piattaforme](https://img.shields.io/badge/piattaforme-Android%20%26%20iOS-6E7F80)](#installazione-sui-due-telefoni)
+[![Lingue](https://img.shields.io/badge/lingue-Italiano%20%C2%B7%20English-B48EAD)](#lingua-italiano-e-inglese)
 [![Licenza](https://img.shields.io/badge/licenza-MIT-3F8F5E)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/Perruzz/FinCouple?label=release&color=8FB8A8)](https://github.com/Perruzz/FinCouple/releases/latest)
-[![Test](https://img.shields.io/badge/test-82%20Flutter%20%2B%2025%20regole-success)](#qualità-del-codice-e-test)
+[![Test](https://img.shields.io/badge/test-157%20Flutter%20%2B%2026%20regole-success)](#qualità-del-codice-e-test)
 
 [Visione](#visione-e-problema-risolto) ·
+[Screenshot](#screenshot) ·
 [Privacy](#architettura-privacy-mio-tuo-nostro) ·
 [Funzionalità](#panoramica-funzionale) ·
 [Installazione](#installazione-sui-due-telefoni) ·
@@ -30,19 +32,20 @@ scanner OCR degli scontrini e sincronizzazione in tempo reale con **Firebase**.
 
 1. [Visione e problema risolto](#visione-e-problema-risolto)
 2. [In breve](#in-breve)
-3. [Architettura privacy "Mio, Tuo, Nostro"](#architettura-privacy-mio-tuo-nostro)
-4. [Panoramica funzionale](#panoramica-funzionale)
-5. [Design system: temi, icone e animazioni](#design-system-temi-icone-e-animazioni)
-6. [I motori di calcolo](#i-motori-di-calcolo)
-7. [Architettura tecnica](#architettura-tecnica)
-8. [Struttura del repository](#struttura-del-repository)
-9. [Avvio rapido (modalità Demo)](#avvio-rapido-modalità-demo)
-10. [Configurazione di Firebase](#configurazione-di-firebase)
-11. [Installazione sui due telefoni](#installazione-sui-due-telefoni)
-12. [Rilascio nuove versioni e aggiornamenti](#rilascio-nuove-versioni-e-aggiornamenti)
-13. [Qualità del codice e test](#qualità-del-codice-e-test)
-14. [Scelte progettuali e limiti noti](#scelte-progettuali-e-limiti-noti)
-15. [Crediti e licenza](#crediti-e-licenza)
+3. [Screenshot](#screenshot)
+4. [Architettura privacy "Mio, Tuo, Nostro"](#architettura-privacy-mio-tuo-nostro)
+5. [Panoramica funzionale](#panoramica-funzionale)
+6. [Design system: temi, icone e animazioni](#design-system-temi-icone-e-animazioni)
+7. [I motori di calcolo](#i-motori-di-calcolo)
+8. [Architettura tecnica](#architettura-tecnica)
+9. [Struttura del repository](#struttura-del-repository)
+10. [Avvio rapido (modalità Demo)](#avvio-rapido-modalità-demo)
+11. [Configurazione di Firebase](#configurazione-di-firebase)
+12. [Installazione sui due telefoni](#installazione-sui-due-telefoni)
+13. [Rilascio nuove versioni e aggiornamenti](#rilascio-nuove-versioni-e-aggiornamenti)
+14. [Qualità del codice e test](#qualità-del-codice-e-test)
+15. [Scelte progettuali e limiti noti](#scelte-progettuali-e-limiti-noti)
+16. [Crediti e licenza](#crediti-e-licenza)
 
 ---
 
@@ -70,8 +73,9 @@ di Firestore, non solo dall'interfaccia.
 
 FinCouple è pensata per l'uso privato di una coppia (un telefono Android e un
 iPhone) e come progetto portfolio: non è pubblicata sugli store. Interfaccia,
-messaggi e formati sono interamente in **italiano**, con importi in euro come
-`€ 1.250,50`.
+messaggi, report e dati demo sono disponibili in **italiano** (lingua
+predefinita) e in **inglese**; gli importi sono sempre in euro, con i formati
+della lingua scelta: `€ 1.250,50` in italiano, `€1,250.50` in inglese.
 
 ---
 
@@ -83,9 +87,148 @@ messaggi e formati sono interamente in **italiano**, con importi in euro come
 | **Privacy granulare** | Matrice "Mio, Tuo, Nostro" applicata da `firestore.rules`, `storage.rules` e dal dominio dell'app |
 | **Reverse budgeting** | Budget libero del mese e del giorno, capacità PAC, simulatore What-If |
 | **Offline-first** | Drift/SQLite è la fonte di verità della UI, outbox + `SyncEngine` verso Firestore |
-| **Design premium** | 5 palette pastello Light/Soft Dark, icone vettoriali Phosphor, micro-interazioni aptiche |
+| **Design premium** | 5 palette pastello, tema *Sistema / Chiaro / Scuro* con transizione animata, contrasto WCAG AA verificato, icone vettoriali Phosphor, micro-interazioni aptiche |
+| **Due lingue** | Italiano e inglese (oppure *Sistema*, con ripiego sull'italiano): schermate, notifiche, report PDF/CSV/XLSX e dati demo |
+| **Sicurezza** | Blocco biometrico anche al ritorno dal background (ritardo configurabile), copertura nel selettore delle app, Privacy Occhio su ogni schermata |
 | **Auto-updater** | Controllo giornaliero delle GitHub Releases, notifica locale e banner in Home |
-| **Qualità** | 0 problemi con `flutter analyze`, 82 test Flutter (3 flussi E2E) + 25 test delle regole sugli emulatori |
+| **Qualità** | 0 problemi con `flutter analyze`, 157 test Flutter (3 flussi E2E + 5 test d'integrazione su lingua, tema e schermi stretti) + 26 test delle regole sugli emulatori |
+
+---
+
+## Screenshot
+
+Schermate reali dell'app in **modalità Demo** (Giulia e Marco, dati di esempio),
+catturate sul simulatore iPhone 17 (iOS 27.2) con palette e luminosità diverse.
+Le immagini sono in [`docs/screenshots/`](docs/screenshots).
+
+**Dashboard e movimenti**
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/01-dashboard.png" width="250" alt="Dashboard"><br>
+      <sub><b>Dashboard</b><br>Budget libero di oggi e Liquidità reale (saldo − spese programmate) · <i>Matcha Sage, chiaro</i></sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/02-dashboard-soft-dark.png" width="250" alt="Dashboard in Soft Dark"><br>
+      <sub><b>Dashboard in Soft Dark</b><br>Stessi dati, variante scura riposante · <i>Lavender Mist, scuro</i></sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/03-movimenti.png" width="250" alt="Movimenti"><br>
+      <sub><b>Movimenti</b><br>Filtri Tutti / Miei / Di Marco / Di coppia, totali del periodo e quote di coppia</sub>
+    </td>
+  </tr>
+</table>
+
+**Obiettivi e Reverse Budgeting**
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/04-reverse-budgeting.png" width="250" alt="Reverse Budgeting"><br>
+      <sub><b>Reverse Budgeting</b><br>Prima gli obiettivi, poi quello che resta da spendere</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/05-obiettivi.png" width="250" alt="Obiettivi"><br>
+      <sub><b>Obiettivi</b><br>Salvadanai di coppia e personali con stato <i>In linea / In ritardo</i></sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/06-what-if.png" width="250" alt="Simulatore What-If"><br>
+      <sub><b>Simulatore What-If</b><br>Mesi di anticipo e PAC residuo al variare della quota · <i>Peach Blossom, chiaro</i></sub>
+    </td>
+  </tr>
+</table>
+
+**Calendario e spese future**
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/07-calendario.png" width="250" alt="Calendario"><br>
+      <sub><b>Calendario</b><br>Stipendi, addebiti ricorrenti, spese programmate, scadenze e garanzie</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/08-prossime-spese.png" width="250" alt="Prossime spese"><br>
+      <sub><b>Prossime spese</b><br>Anche a importo incerto: range Min–Max «Da definire»</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/09-previsione-liquidita.png" width="250" alt="Previsione a 60 giorni"><br>
+      <sub><b>Previsione a 60 giorni</b><br>Stima prudenziale e scenario ottimistico · <i>Peach Blossom, scuro</i></sub>
+    </td>
+  </tr>
+</table>
+
+**Coppia e privacy**
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/10-chi-deve-cosa.png" width="250" alt="Chi deve cosa"><br>
+      <sub><b>Chi deve cosa</b><br>Ledger dare/avere, «Salda il conto» e spese di coppia del mese</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/11-coppia-soft-dark.png" width="250" alt="Coppia in Soft Dark"><br>
+      <sub><b>Coppia in Soft Dark</b><br><i>Peach Blossom, scuro</i></sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/12-conti-privacy.png" width="250" alt="Conti e privacy"><br>
+      <sub><b>Conti e privacy</b><br>Livelli <i>Privato / Solo saldo / Trasparente</i> e conti cointestati</sub>
+    </td>
+  </tr>
+</table>
+
+**Analisi e impostazioni**
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/13-analisi.png" width="250" alt="Analisi e report"><br>
+      <sub><b>Analisi e report</b><br>KPI del mese, fisse vs variabili, tasso di risparmio, export</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/14-analisi-categorie.png" width="250" alt="Spese per macroarea"><br>
+      <sub><b>Spese per macroarea</b><br>Quota sulle uscite e sul reddito, andamento a 6 mesi</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/15-impostazioni.png" width="250" alt="Impostazioni"><br>
+      <sub><b>Impostazioni</b><br>Finanze, aspetto, lingua, sicurezza e dati</sub>
+    </td>
+  </tr>
+</table>
+
+**Temi e lingua**
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/16-tema-chiaro.png" width="250" alt="Tema e colori"><br>
+      <sub><b>Tema e colori</b><br>5 palette pastello e luminosità <i>Sistema / Chiaro / Scuro</i></sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/17-tema-scuro.png" width="250" alt="Anteprima dal vivo"><br>
+      <sub><b>Anteprima dal vivo</b><br>Il cambio di tema è una transizione animata · <i>Lavender Mist, scuro</i></sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/18-lingua.png" width="250" alt="Lingua"><br>
+      <sub><b>Lingua</b><br><i>Sistema / Italiano / English</i> con anteprima dei formati</sub>
+    </td>
+  </tr>
+</table>
+
+**La stessa app in inglese**
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/19-home-english.png" width="250" alt="Home in inglese"><br>
+      <sub><b>Home in inglese</b><br>Testi, date e importi nel formato inglese (<code>€22.78</code>)</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/20-coppia-english.png" width="250" alt="Ledger in inglese"><br>
+      <sub><b>Ledger in inglese</b><br>«Marco owes Giulia»: anche i dati demo sono tradotti</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -213,28 +356,47 @@ couples/{coupleId}                       spazio di coppia + members {uid: partne
 
 ### Report ed export CSV / XLSX / PDF
 - KPI del mese, spese per macroarea in % delle uscite **e del reddito**, confronto mese su mese, fisse/variabili, tasso di risparmio, esercenti principali, andamento a 6 mesi.
-- Export in **CSV** (separatore `;`, compatibile con Excel italiano), **Excel .xlsx** (fogli Movimenti, Mensile, Macroaree, Obiettivi, Conti) e **PDF** impaginato, con anteprima di stampa nativa.
+- Export in **CSV** (in italiano separatore `;` e virgola decimale, compatibile con Excel italiano; in inglese `,` e punto decimale), **Excel .xlsx** (fogli Movimenti, Mensile, Macroaree, Obiettivi, Conti) e **PDF** impaginato, con anteprima di stampa nativa. Intestazioni, macroaree, date e importi seguono la lingua dell'app.
+- I file vengono condivisi con il foglio di condivisione di sistema (salvataggio in *File*, Drive, e-mail…): nessun permesso di archiviazione richiesto né su Android né su iOS.
 
 ### Aggiornamenti automatici da GitHub
-- Card **Impostazioni → App → Aggiornamenti App** con versione installata, data e ora dell'ultimo controllo, pulsante **"Controlla aggiornamenti"** e interruttore del controllo automatico.
+- Card **Impostazioni → App → Aggiornamenti app** con versione installata, data e ora dell'ultimo controllo, pulsante **"Controlla aggiornamenti"** e interruttore del controllo automatico.
 - Bottom sheet con numero di versione, **note di rilascio** (il Markdown della release GitHub) e pulsante **"Scarica aggiornamento su GitHub"**: APK diretto su Android se allegato, altrimenti pagina della release.
 - **Controllo automatico ogni 24 ore**: task periodico `workmanager` su Android (anche ad app chiusa) e controllo all'avvio/ritorno in primo piano su entrambe le piattaforme; **notifica locale una sola volta per versione** e **banner discreto in Home**. Dettagli in [Rilascio nuove versioni e aggiornamenti](#rilascio-nuove-versioni-e-aggiornamenti).
 
-### Sicurezza e promemoria
-- **Sblocco biometrico** (Face ID / Touch ID / impronta) all'avvio e dopo 30 s in background.
-- **Privacy Occhio**: un tocco sull'occhio sfoca tutti gli importi.
+### Sicurezza, privacy e dati
+- **Sblocco biometrico** (Face ID / Touch ID / impronta, con ripiego sul codice del dispositivo) all'avvio a freddo e **a ogni ritorno dal background** (`AppLifecycleState.resumed`), con **blocco automatico** configurabile: *Subito* (predefinito), *Dopo 30 s*, *Dopo 1 minuto*, *Dopo 5 minuti*. Il prompt biometrico, la fotocamera dello scanner e la condivisione degli export non fanno scattare blocchi a catena.
+- **Copertura nel selettore delle app**: quando l'app perde il primo piano i dati vengono coperti, così l'anteprima delle app recenti non mostra i saldi.
+- **Privacy Occhio**: un tocco sull'occhio in Home (o l'interruttore in *Sicurezza e privacy*) nasconde **tutti gli importi in ogni schermata**, compresi i testi dei promemoria e delle notifiche.
 - **Promemoria intelligenti** in Home e come notifiche locali: stime da convertire, spese in arrivo, garanzie in scadenza, conti da saldare, obiettivi in ritardo, liquidità in tensione, stipendio in arrivo.
+- **Modifiche sempre complete**: movimenti, conti, obiettivi, spese programmate e ricorrenze si modificano o eliminano, e un movimento eliminato si ripristina con *Annulla*; un conto creato per errore e mai usato si elimina, uno con storico si archivia. Modificare una spesa condivisa mantiene le quote di allora; Saldi, Budget libero, Capacità PAC e "Chi deve cosa" si ricalcolano subito.
+- **Uscita sicura**: *Impostazioni → Dati* svuota questo telefono (disconnessione, arresto della sincronizzazione, database locale, foto degli scontrini, notifiche programmate e cursori di sync) e avvisa se ci sono modifiche non ancora sincronizzate; i dati su Firebase restano intatti.
+
+### Lingua: italiano e inglese
+- **Impostazioni → Lingua** offre tre scelte: **Sistema** (segue la lingua del telefono: inglese se il telefono è in inglese, italiano in tutti gli altri casi), **Italiano** e **English**. Il cambio è immediato, senza riavvio e senza perdere la schermata aperta.
+- Tradotti schermate, stati vuoti, avvisi, notifiche, macroaree e sottocategorie, report **PDF/CSV/XLSX** e i testi dei **dati demo**: in modalità Demo l'app propone di rigenerare gli esempi nella nuova lingua.
+- **Formati coerenti**: la valuta resta sempre l'euro; cambiano separatori e date (`€ 1.250,50` e `3 dic 2026` in italiano, `€1,250.50` e `Dec 3, 2026` in inglese). Il tastierino accetta il separatore decimale della lingua scelta, mentre lo scanner OCR legge gli scontrini sempre con le regole italiane.
+- Implementazione con `flutter_localizations` e **ARB** (`lib/l10n/app_it.arb` è il modello, `app_en.arb` la traduzione): `AppLocalizations` generato da `flutter gen-l10n`, `context.l10n` nei widget e `L10n.current` per motori, notifiche ed export.
 
 ---
 
 ## Design system: temi, icone e animazioni
 
-### 5 temi pastello
+### 5 temi pastello e luminosità
 *Matcha Sage, Lavender Mist, Peach Blossom, Sky Serene, Buttercream Sand*, ognuno
-in variante **Light** e **Soft Dark**. Il cambio di palette o di luminosità è
-una **transizione cromatica continua**: `MaterialApp` anima il tema con
-`AnimatedTheme` (550 ms, `easeInOutCubic`) e i colori semantici dell'app
-(`FinColors`, una `ThemeExtension`) vengono interpolati con `lerp`.
+in variante **Light** e **Soft Dark**. In *Impostazioni → Tema e colori* la
+**luminosità** si sceglie tra **Sistema** (segue il tema del telefono, anche
+quando cambia con l'app aperta), **Chiaro** e **Scuro**; la scelta è salvata sul
+dispositivo. Il cambio di palette o di luminosità è una **transizione cromatica
+continua**: `MaterialApp` anima il tema con `AnimatedTheme` (550 ms,
+`easeInOutCubic`) e i colori semantici dell'app (`FinColors`, una
+`ThemeExtension`) vengono interpolati con `lerp`.
+
+**Contrasto verificato**: in tutte e 10 le combinazioni (5 palette × chiaro e
+scuro) testo principale e secondario, colori semantici (entrate, uscite,
+avvisi) e pulsanti rispettano il rapporto **WCAG AA di 4,5:1**, come il testo
+sulle card a gradiente in Soft Dark; lo controlla
+`test/core/theme_contrast_test.dart`.
 
 ### Icone vettoriali, zero emoji
 - Un unico set, **[Phosphor Icons](https://phosphoricons.com)** negli stili *Regular* (UI di servizio), *Fill* (stati attivi), *Bold* (glifi piccoli) e *Duotone* (soggetti: macroaree, conti, obiettivi, azioni rapide, stati vuoti).
@@ -368,17 +530,19 @@ flowchart TB
 ```text
 fincouple/
 ├── lib/
-│   ├── main.dart                     # bootstrap: locale it_IT, Firebase opzionale, notifiche, task giornaliero
-│   ├── app.dart                      # MaterialApp.router, temi animati, blocco biometrico, manutenzione
+│   ├── main.dart                     # bootstrap: lingua, Firebase opzionale, notifiche, task giornaliero
+│   ├── app.dart                      # MaterialApp.router, lingua e temi animati, blocco biometrico, manutenzione
+│   ├── l10n/                         # app_it.arb (modello) · app_en.arb + AppLocalizations generato
 │   ├── core/
 │   │   ├── data/                     # Drift (tabelle, database) + FinanceRepository
 │   │   ├── domain/                   # entità, enum, macroaree, chiavi icona, FinanceData (privacy)
+│   │   ├── l10n/                     # AppLanguage (Sistema/IT/EN), L10n, provider della lingua
 │   │   ├── providers/                # sessione, impostazioni, flussi di dati
 │   │   ├── router/                   # go_router + transizioni animate
-│   │   ├── services/                 # Firebase (Auth, pairing, Storage), biometria, notifiche
+│   │   ├── services/                 # Firebase (Auth, pairing, Storage), biometria, blocco app, notifiche, reset
 │   │   ├── sync/                     # SyncEngine Firestore, codec, visibilità "Mio, Tuo, Nostro"
 │   │   ├── theme/                    # 5 palette × light/dark, AppIcons, glifi Phosphor
-│   │   ├── utils/                    # euro, date, haptics
+│   │   ├── utils/                    # euro e date nella lingua attiva, haptics
 │   │   └── widgets/                  # card, IconBadge, BouncyTap, importi animati, grafici, celebrazioni…
 │   └── features/
 │       ├── onboarding/               # benvenuto, modalità, wizard, cloud, pairing, dati demo
@@ -390,14 +554,16 @@ fincouple/
 │       ├── couple_sync/              # ledger, salda il conto, wishlist, lista spesa, invito
 │       ├── analytics/                # report ed export CSV/XLSX/PDF
 │       ├── app_update/               # GitHub Releases: servizio, task workmanager, card, banner
-│       └── settings/                 # conti, stipendi, ricorrenze, tema, sicurezza, cloud, dati
+│       └── settings/                 # conti, stipendi, ricorrenze, tema, lingua, sicurezza, cloud, dati
 ├── assets/fonts/phosphor/            # font Phosphor Icons (MIT) Regular · Fill · Bold · Duotone
 ├── android/app/google-services.json  # config Firebase Android (NON versionato)
 ├── ios/Runner/GoogleService-Info.plist  # config Firebase iOS (NON versionato)
 ├── firestore.rules · storage.rules   # regole di sicurezza ("Mio, Tuo, Nostro")
 ├── firebase.json                     # regole + emulatori per i test (Firebase CLI)
-├── firebase/rules.test.mjs           # 25 test delle regole sugli emulatori
-├── test/                             # motori, privacy, sync, parser, icone, aggiornamenti, E2E
+├── firebase/rules.test.mjs           # 26 test delle regole sugli emulatori
+├── docs/screenshots/                 # screenshot del README
+├── l10n.yaml                         # configurazione di flutter gen-l10n
+├── test/                             # motori, privacy, sync, lingua, contrasto, blocco, parser, E2E
 └── README.md
 ```
 
@@ -430,10 +596,13 @@ flutter doctor
 ```bash
 git clone https://github.com/Perruzz/FinCouple.git
 cd FinCouple
-flutter pub get
+flutter pub get          # genera anche le traduzioni (AppLocalizations)
 dart run build_runner build --delete-conflicting-outputs
 flutter run
 ```
+
+Dopo aver modificato i file ARB in `lib/l10n/` basta `flutter gen-l10n` (o un
+nuovo `flutter run`) per rigenerare `AppLocalizations`.
 
 Al primo avvio scegli **"Esplora la demo"**: trovi Giulia e Marco con un anno di
 movimenti, tre conti con privacy diverse, un conto cointestato, sette obiettivi
@@ -560,7 +729,7 @@ sequenceDiagram
 - **Silenzioso** se il telefono è offline, se GitHub limita le richieste (60/ora senza token) o se non esistono release.
 - In locale (`SharedPreferences`) restano l'orario dell'**ultimo controllo**, l'**ultimo tag notificato** (`update.last_notified_tag`, così ogni versione si notifica una sola volta) e la release disponibile, mostrata anche offline.
 - **Android**: task periodico giornaliero con `workmanager` (solo con rete, anche ad app chiusa; Android può posticiparlo per risparmiare batteria) più il controllo all'avvio. **iOS**: controllo all'avvio e al ritorno in primo piano, se sono passate almeno 24 ore.
-- Il controllo automatico si disattiva in *Impostazioni → App → Aggiornamenti App*; il pulsante **Controlla aggiornamenti** interroga GitHub subito.
+- Il controllo automatico si disattiva in *Impostazioni → App → Aggiornamenti app*; il pulsante **Controlla aggiornamenti** interroga GitHub subito.
 
 ### Pubblicare una nuova versione
 
@@ -613,24 +782,30 @@ Xcode/AltStore partendo dal tag: `git pull && git checkout v1.1.0 && flutter run
 
 ```bash
 flutter analyze        # 0 problemi con flutter_lints + regole aggiuntive (strict-casts, strict-raw-types…)
-flutter test           # 82 test: motori, privacy, sync Firestore, parser, icone, aggiornamenti, 3 flussi E2E
+flutter test           # 157 test: motori, privacy, sync, lingua, contrasto, blocco, parser, aggiornamenti, E2E
 ```
 
-L'app è compilata ed eseguita su **emulatore Android 16 (API 36)** e
-**simulatore iPhone 18 Pro (iOS 27.2)**.
+L'app è compilata ed eseguita su **emulatore Android 16 (API 36)** e su
+simulatore iPhone (iOS 27.2); gli screenshot della versione 1.1 vengono da un
+**iPhone 17**.
 
 | Suite | Cosa verifica |
 |---|---|
 | `test/core/money_and_dates_test.dart` | formattazione e parsing degli euro, date con fine mese e ora legale, ripartizioni, mapping enum ⇄ snake_case, round-trip JSON |
+| `test/core/l10n_test.dart` | italiano e inglese completi, **ordine dei parametri** in entrambe le lingue, scelta *Sistema* con ripiego sull'italiano, euro e date nei due formati, etichette di enum e macroaree |
+| `test/core/theme_contrast_test.dart` | **contrasto WCAG AA** (4,5:1) di testi, colori semantici e pulsanti nelle 5 palette chiare e scure, testo sul gradiente in Soft Dark |
+| `test/core/settings_and_lock_test.dart` | tema *Sistema / Chiaro / Scuro* e lingua (anche *Sistema* con lingua non supportata) salvati in locale, **blocco al ritorno dal background** con e senza ritardo, copertura nel selettore app, nessun blocco con fotocamera e condivisione, cursori di sync azzerati dal reset |
 | `test/core/privacy_and_balances_test.dart` | matrice privacy, saldo pubblicato per i conti *Solo saldo*, idee regalo e obiettivi privati, saldi e salvadanai, stipendi versionati |
 | `test/core/firestore_sync_test.dart` | visibilità "Mio, Tuo, Nostro" delle copie condivise, codec Firestore e **due telefoni** su un Firestore simulato (`fake_cloud_firestore`) |
 | `test/core/icons_and_emoji_test.dart` | **nessuna emoji** in `lib/`, conversione delle emoji storiche in chiavi icona, glifi duotone completi |
-| `firebase/rules.test.mjs` | **25 test delle regole** sugli emulatori: pairing, conti *Privato / Solo saldo / Trasparente*, movimenti, copie condivise, lapidi, vincoli sugli importi, scontrini, foto su Storage |
+| `firebase/rules.test.mjs` | **26 test delle regole** sugli emulatori: pairing, conti *Privato / Solo saldo / Trasparente*, movimenti, copie condivise, lapidi, vincoli sugli importi, scontrini, foto su Storage |
 | `test/features/engines_test.dart` | reverse budgeting voce per voce, capacità PAC, ledger e pareggi, ricorrenze, liquidità reale, proiezioni, What-If |
 | `test/features/app_update_test.dart` | **comparatore semantico delle versioni**, parsing delle release GitHub, servizio con API simulata (offline, 404, rate limit, 24 ore), notifica una sola volta per tag, card *Aggiornamenti App* |
 | `test/features/receipt_parser_test.dart` | scontrini reali italiani: supermercato, ristorante, elettronica, carburante |
+| `test/features/audit_edge_cases_test.dart` | casi limite: stipendi a zero senza divisioni per zero, scadenze a fine mese (28/30/31), quote congelate quando si modifica una spesa condivisa, eliminazioni coerenti (la spesa programmata convertita torna in previsione, l'obiettivo completato si riapre, un conto con movimenti si archivia) |
 | `test/features/demo_seed_test.dart` | coerenza dei 12 mesi demo e privacy tra i due punti di vista |
 | `test/integration/app_smoke_test.dart` | 3 flussi E2E: demo con **23 schermate** senza eccezioni né overflow e banner di aggiornamento, onboarding, inserimento rapido dal tastierino |
+| `test/integration/l10n_theme_privacy_test.dart` | lingua e tema cambiati **dal vivo**, Privacy Occhio senza importi in chiaro, cambio di scheda, tutte le schermate a **320 pt** in italiano e inglese senza overflow né etichette tagliate |
 
 ---
 

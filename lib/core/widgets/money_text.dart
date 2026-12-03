@@ -3,6 +3,7 @@ import 'dart:ui' show FontFeature, ImageFilter;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../providers/core_providers.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
@@ -90,7 +91,7 @@ class MoneyText extends ConsumerWidget {
               key: const ValueKey('hidden'),
               imageFilter: ImageFilter.blur(sigmaX: 7, sigmaY: 7),
               child: Text(
-                '€ ••••,••',
+                Money.masked,
                 style: base,
                 textAlign: textAlign,
                 maxLines: 1,
@@ -113,7 +114,7 @@ class PrivacyEyeButton extends ConsumerWidget {
       settingsControllerProvider.select((s) => s.privacyMode),
     );
     return IconButton(
-      tooltip: hidden ? 'Mostra importi' : 'Nascondi importi',
+      tooltip: hidden ? context.l10n.privacyShow : context.l10n.privacyHide,
       color: color,
       onPressed: () {
         Haptics.selection();
@@ -130,4 +131,40 @@ class PrivacyEyeButton extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Stato della "Privacy Occhio" per tutto l'albero dei widget (inserito in
+/// `MaterialApp.builder`): permette di mascherare anche gli importi dentro
+/// testi composti, tooltip e assi dei grafici, dove non si usa [MoneyText].
+class PrivacyScope extends InheritedWidget {
+  const PrivacyScope({super.key, required this.hidden, required super.child});
+
+  final bool hidden;
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<PrivacyScope>()?.hidden ??
+      false;
+
+  @override
+  bool updateShouldNotify(PrivacyScope oldWidget) =>
+      hidden != oldWidget.hidden;
+}
+
+/// Formattazione degli importi che rispetta la "Privacy Occhio".
+extension PrivacyMoney on BuildContext {
+  bool get amountsHidden => PrivacyScope.of(this);
+
+  /// `€ 1.250,50`, oppure `€ ••••,••` se gli importi sono nascosti.
+  String money(int cents, {bool showSign = false, bool decimals = true}) =>
+      amountsHidden
+      ? Money.masked
+      : Money.format(cents, showSign: showSign, decimals: decimals);
+
+  /// `€ 1.250` (senza decimali) o importo mascherato.
+  String moneyRounded(int cents) =>
+      amountsHidden ? Money.masked : Money.formatRounded(cents);
+
+  /// `€ 1,2k` per assi e chip compatti, o `€ •••` se nascosto.
+  String moneyCompact(int cents) =>
+      amountsHidden ? Money.maskedShort : Money.compact(cents);
 }

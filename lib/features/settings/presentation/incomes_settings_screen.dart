@@ -6,16 +6,17 @@ import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
 import '../../../core/domain/ids.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/haptics.dart';
-import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
+import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/sheets.dart';
 
 /// Stipendi ed entrate versionati: un aumento crea una nuova versione dalla
@@ -26,7 +27,7 @@ class IncomesSettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Stipendi ed entrate')),
+      appBar: AppBar(title: Text(context.l10n.settingsIncomes)),
       body: FinanceDataBuilder(
         builder: (context, data) {
           return ListView(
@@ -36,7 +37,7 @@ class IncomesSettingsScreen extends ConsumerWidget {
                 SectionHeader(
                   p.displayName,
                   leading: PartnerAvatar(partner: p, size: 30, ring: false),
-                  action: _canEdit(data, p.id) ? 'Aggiungi' : null,
+                  action: _canEdit(data, p.id) ? context.l10n.commonAdd : null,
                   onAction: () => showIncomeForm(context, partnerId: p.id),
                 ),
                 _PartnerIncomes(data: data, partnerId: p.id),
@@ -65,7 +66,10 @@ class _PartnerIncomes extends StatelessWidget {
       (Income i) => i.seriesId,
     );
     if (bySeries.isEmpty) {
-      return Text('Nessuna entrata configurata', style: context.text.bodySmall);
+      return Text(
+        context.l10n.incomesNone,
+        style: context.text.bodySmall,
+      );
     }
     final canEdit = IncomesSettingsScreen._canEdit(data, partnerId);
     return Column(
@@ -99,9 +103,13 @@ class _SeriesCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final current =
         versions.firstWhereOrNull((v) => v.isValidOn(data.today)) ??
         versions.first;
+    // Serie interrotta (es. cambio lavoro): resta nello storico ma non vale più.
+    final ended =
+        current.validTo != null && current.validTo!.isBefore(data.today);
     return AppCard(
       onTap: canEdit
           ? () => showIncomeForm(
@@ -126,28 +134,29 @@ class _SeriesCard extends ConsumerWidget {
                 child: Text(current.label, style: context.text.titleSmall),
               ),
               Text(
-                Money.format(current.amountCents),
-                style: context.text.titleMedium,
+                context.money(current.amountCents),
+                style: context.text.titleMedium?.copyWith(
+                  decoration: ended ? TextDecoration.lineThrough : null,
+                ),
               ),
             ],
           ),
           const SizedBox(height: 6),
           Text(
             [
-              'Accredito il ${current.payDay}',
-              if (current.hasThirteenth) '13ª',
-              if (current.hasFourteenth) '14ª',
+              if (ended) l10n.incomesEndedOn(Dates.dayYear(current.validTo!)),
+              l10n.incomesPayDay(current.payDay),
+              if (current.hasThirteenth) l10n.incomesThirteenthShort,
+              if (current.hasFourteenth) l10n.incomesFourteenthShort,
               if (current.accountId != null)
                 data.accountLabel(current.accountId),
-              current.autoPost
-                  ? 'registrazione automatica'
-                  : 'registrazione manuale',
+              current.autoPost ? l10n.incomesAutoPost : l10n.incomesManualPost,
             ].join(' · '),
             style: context.text.bodySmall,
           ),
           if (versions.length > 1) ...[
             const Divider(height: 22),
-            Text('Storico', style: context.text.labelLarge),
+            Text(l10n.incomesHistory, style: context.text.labelLarge),
             for (final v in versions)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
@@ -155,12 +164,17 @@ class _SeriesCard extends ConsumerWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        'dal ${Dates.dayYear(v.validFrom)}${v.validTo != null ? ' al ${Dates.dayYear(v.validTo!)}' : ''}',
+                        v.validTo != null
+                            ? l10n.incomesValidRange(
+                                Dates.dayYear(v.validFrom),
+                                Dates.dayYear(v.validTo!),
+                              )
+                            : l10n.incomesValidFrom(Dates.dayYear(v.validFrom)),
                         style: context.text.bodySmall,
                       ),
                     ),
                     Text(
-                      Money.format(v.amountCents),
+                      context.money(v.amountCents),
                       style: context.text.labelLarge,
                     ),
                   ],
@@ -198,7 +212,7 @@ class _IncomeForm extends ConsumerStatefulWidget {
 
 class _IncomeFormState extends ConsumerState<_IncomeForm> {
   late final TextEditingController _label = TextEditingController(
-    text: widget.income?.label ?? 'Stipendio',
+    text: widget.income?.label ?? IncomeKind.salary.label,
   );
   late IncomeKind _kind = widget.income?.kind ?? IncomeKind.salary;
   late int _amount = widget.income?.amountCents ?? 0;
@@ -222,7 +236,7 @@ class _IncomeFormState extends ConsumerState<_IncomeForm> {
 
   Future<void> _save(FinanceData data) async {
     if (_amount <= 0) {
-      showSnack(context, 'Inserisci l\'importo netto');
+      showSnack(context, context.l10n.incomesAmountRequired);
       return;
     }
     final repo = ref.read(financeRepositoryProvider);
@@ -233,7 +247,9 @@ class _IncomeFormState extends ConsumerState<_IncomeForm> {
       coupleId: data.couple.id,
       partnerId: widget.partnerId,
       seriesId: base?.seriesId ?? Ids.newId(),
-      label: _label.text.trim().isEmpty ? 'Entrata' : _label.text.trim(),
+      label: _label.text.trim().isEmpty
+          ? TxKind.income.label
+          : _label.text.trim(),
       kind: _kind,
       amountCents: _amount,
       payDay: _payDay,
@@ -260,6 +276,7 @@ class _IncomeFormState extends ConsumerState<_IncomeForm> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final data = ref.watch(financeDataOrNullProvider);
     if (data == null) return const SizedBox(height: 200, child: LoadingView());
     final accounts = data
@@ -271,7 +288,7 @@ class _IncomeFormState extends ConsumerState<_IncomeForm> {
         mainAxisSize: MainAxisSize.min,
         children: [
           SheetHeader(
-            title: _isEdit ? 'Modifica entrata' : 'Nuova entrata',
+            title: _isEdit ? l10n.incomesEdit : l10n.incomesNew,
             subtitle: data.nameOf(widget.partnerId),
           ),
           Flexible(
@@ -292,52 +309,52 @@ class _IncomeFormState extends ConsumerState<_IncomeForm> {
                   const SizedBox(height: 12),
                   TextField(
                     controller: _label,
-                    decoration: const InputDecoration(labelText: 'Descrizione'),
+                    decoration: InputDecoration(
+                      labelText: l10n.commonDescription,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   EuroField(
                     label: _kind == IncomeKind.variable
-                        ? 'Media mensile stimata'
-                        : 'Netto mensile',
+                        ? l10n.incomesVariableAverage
+                        : l10n.incomesNetMonthly,
                     initialCents: _amount,
                     onChanged: (c) => _amount = c ?? 0,
                   ),
                   const SizedBox(height: 12),
                   DayOfMonthField(
-                    label: 'Giorno di accredito',
+                    label: l10n.incomesPayDayLabel,
                     value: _payDay,
                     onChanged: (d) => setState(() => _payDay = d),
                   ),
                   if (_kind == IncomeKind.salary) ...[
                     AppSwitchTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('13ª mensilità'),
+                      title: Text(l10n.incomesThirteenth),
                       value: _thirteenth,
                       onChanged: (v) => setState(() => _thirteenth = v),
                     ),
                     AppSwitchTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('14ª mensilità'),
+                      title: Text(l10n.incomesFourteenth),
                       value: _fourteenth,
                       onChanged: (v) => setState(() => _fourteenth = v),
                     ),
                     AppSwitchTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Spalma le mensilità extra nel budget'),
-                      subtitle: const Text(
-                        'Il budget mensile include 1/12 di 13ª e 14ª',
-                      ),
+                      title: Text(l10n.incomesAmortize),
+                      subtitle: Text(l10n.incomesAmortizeHint),
                       value: _amortize,
                       onChanged: (v) => setState(() => _amortize = v),
                     ),
                   ],
                   AppSwitchTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Registra automaticamente l\'accredito'),
+                    title: Text(l10n.incomesAutoPostToggle),
                     value: _autoPost,
                     onChanged: (v) => setState(() => _autoPost = v),
                   ),
-                  Text('Conto di accredito', style: context.text.labelLarge),
+                  Text(l10n.incomesAccount, style: context.text.labelLarge),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
@@ -358,12 +375,12 @@ class _IncomeFormState extends ConsumerState<_IncomeForm> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Da quando vale la modifica?',
+                            l10n.incomesEffectiveTitle,
                             style: context.text.titleSmall,
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'I mesi precedenti restano calcolati con il vecchio importo.',
+                            l10n.incomesEffectiveHint,
                             style: context.text.bodySmall,
                           ),
                           const SizedBox(height: 8),
@@ -391,9 +408,9 @@ class _IncomeFormState extends ConsumerState<_IncomeForm> {
                       onPressed: () async {
                         final ok = await confirmAction(
                           context,
-                          title: 'Interrompere questa entrata?',
-                          message: 'L\'entrata smette di valere da oggi; lo storico resta invariato.',
-                          confirmLabel: 'Interrompi',
+                          title: l10n.incomesStopConfirm,
+                          message: l10n.incomesStopMessage,
+                          confirmLabel: l10n.incomesStopAction,
                         );
                         if (!ok) return;
                         final repo = ref.read(financeRepositoryProvider);
@@ -410,7 +427,7 @@ class _IncomeFormState extends ConsumerState<_IncomeForm> {
                         if (context.mounted) Navigator.of(context).pop();
                       },
                       icon: const Icon(AppIcons.stopCircle),
-                      label: const Text('Interrompi entrata (cambio lavoro)'),
+                      label: Text(l10n.incomesStop),
                     ),
                   ],
                 ],
@@ -423,7 +440,7 @@ class _IncomeFormState extends ConsumerState<_IncomeForm> {
               width: double.infinity,
               child: FilledButton(
                 onPressed: () => _save(data),
-                child: const Text('Salva'),
+                child: Text(l10n.commonSave),
               ),
             ),
           ),

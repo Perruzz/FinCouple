@@ -1,3 +1,4 @@
+import '../../l10n/l10n.dart';
 import '../../utils/dates.dart';
 import '../macroarea.dart';
 import 'sync_entity.dart';
@@ -61,7 +62,7 @@ class Receipt implements SyncEntity {
 
   String get displayTitle => (merchant != null && merchant!.trim().isNotEmpty)
       ? merchant!.trim()
-      : 'Scontrino';
+      : L10n.current.receiptDefaultTitle;
 
   WarrantyStatus warrantyStatus({DateTime? now}) {
     if (warrantyExpiresOn == null) return WarrantyStatus.none;

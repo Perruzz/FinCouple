@@ -6,6 +6,8 @@ import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
 import '../../../core/domain/ids.dart';
 import '../../../core/domain/macroarea.dart';
+import '../../../core/domain/split_calculator.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/utils/dates.dart';
 
@@ -34,6 +36,9 @@ class TransactionDraft {
     this.goalId,
     this.partnerId,
     this.createdAt,
+    this.originalAmountCents,
+    this.originalShareACents,
+    this.originalSplitMode,
   }) : date = date ?? Dates.today();
 
   /// Precompila il form a partire da un movimento esistente (modifica).
@@ -51,6 +56,10 @@ class TransactionDraft {
         note: t.note,
         isShared: t.isShared,
         splitMode: t.splitMode ?? SplitMode.proportional,
+        // Percentuale personalizzata "congelata" al momento della registrazione.
+        customRatioBp: t.isShared && t.splitMode == SplitMode.custom
+            ? _frozenRatioBp(t.amountCents, t.shareACents)
+            : null,
         exactShareA: t.splitMode == SplitMode.exact ? t.shareACents : null,
         isFixed: t.isFixed,
         receiptId: t.receiptId,
@@ -58,6 +67,9 @@ class TransactionDraft {
         goalId: t.goalId,
         partnerId: t.partnerId,
         createdAt: t.createdAt,
+        originalAmountCents: t.isShared ? t.amountCents : null,
+        originalShareACents: t.isShared ? t.shareACents : null,
+        originalSplitMode: t.isShared ? t.splitMode : null,
       );
 
   String? id;
@@ -81,17 +93,50 @@ class TransactionDraft {
   String? partnerId;
   DateTime? createdAt;
 
+  /// Quote originali di una spesa condivisa in modifica: la ripartizione è
+  /// "congelata" alla registrazione, quindi correggere nota o data di una
+  /// vecchia spesa proporzionale non la ricalcola con gli stipendi di oggi.
+  final int? originalAmountCents;
+  final int? originalShareACents;
+  final SplitMode? originalSplitMode;
+
   bool get isEdit => id != null;
 
+  static int? _frozenRatioBp(int amount, int shareA) => amount > 0
+      ? (shareA * SplitCalculator.fullBp / amount).round().clamp(
+          0,
+          SplitCalculator.fullBp,
+        )
+      : null;
+
+  /// Quota di A già congelata da riusare in modifica (null = calcolo nuovo).
+  int? frozenShareA() {
+    final originalAmount = originalAmountCents;
+    final originalShareA = originalShareACents;
+    if (!isEdit ||
+        originalAmount == null ||
+        originalShareA == null ||
+        originalSplitMode != splitMode ||
+        splitMode == SplitMode.exact) {
+      return null;
+    }
+    final ratio = _frozenRatioBp(originalAmount, originalShareA);
+    // Percentuale personalizzata cambiata dall'utente: nuovo calcolo.
+    if (splitMode == SplitMode.custom && customRatioBp != ratio) return null;
+    if (amountCents == originalAmount) return originalShareA;
+    return ratio == null ? null : SplitCalculator.split(amountCents, ratio).a;
+  }
+
   String? validate() {
-    if (amountCents <= 0) return 'Inserisci un importo';
-    if (accountId == null) return 'Scegli il conto';
+    final l10n = L10n.current;
+    if (amountCents <= 0) return l10n.txErrorAmount;
+    if (accountId == null) return l10n.txErrorAccount;
     if (kind == TxKind.transfer &&
         (toAccountId == null || toAccountId == accountId)) {
-      return 'Scegli un conto di destinazione diverso';
+      return l10n.recurringDifferentTarget;
     }
     if (kind == TxKind.expense && category == null) {
-      return 'Scegli la macroarea';
+      return l10n.txErrorCategory;
     }
     return null;
   }
@@ -116,14 +161,20 @@ class TransactionService {
     var shareA = 0;
     var shareB = 0;
     if (shared) {
-      final split = data.splitFor(
-        d.amountCents,
-        d.splitMode,
-        overrideBp: d.splitMode == SplitMode.custom ? d.customRatioBp : null,
-        exactShareA: d.exactShareA,
-      );
-      shareA = split.a;
-      shareB = split.b;
+      final frozenA = d.frozenShareA();
+      if (frozenA != null) {
+        shareA = frozenA;
+        shareB = d.amountCents - frozenA;
+      } else {
+        final split = data.splitFor(
+          d.amountCents,
+          d.splitMode,
+          overrideBp: d.splitMode == SplitMode.custom ? d.customRatioBp : null,
+          exactShareA: d.exactShareA,
+        );
+        shareA = split.a;
+        shareB = split.b;
+      }
     }
     final now = DateTime.now();
     final tx = FinTransaction(
@@ -165,11 +216,68 @@ class TransactionService {
     return t == null || t.isEmpty ? null : t;
   }
 
-  Future<void> delete(FinTransaction t) => _repo.deleteTransaction(t);
+  /// Elimina un movimento mantenendo coerenti spese programmate e obiettivi:
+  /// una spesa nata dalla conversione di una spesa programmata la riporta a
+  /// "pianificata" (torna nelle previsioni e nella liquidità reale) e un
+  /// versamento su obiettivo aggiorna lo stato "completato".
+  Future<void> delete(FinTransaction t, {FinanceData? data}) async {
+    await _repo.deleteTransaction(t);
+    await _afterRemovalChange(t, data, removed: true);
+  }
 
   /// Annulla una cancellazione (snackbar "Annulla").
-  Future<void> restore(FinTransaction t) =>
-      _repo.saveTransaction(t.copyWith(deletedAt: null));
+  Future<void> restore(FinTransaction t, {FinanceData? data}) async {
+    await _repo.saveTransaction(t.copyWith(deletedAt: null));
+    await _afterRemovalChange(t, data, removed: false);
+  }
+
+  Future<void> _afterRemovalChange(
+    FinTransaction t,
+    FinanceData? data, {
+    required bool removed,
+  }) async {
+    final scheduledId = t.scheduledId;
+    if (scheduledId != null) {
+      final s = await _repo.getScheduled(scheduledId);
+      if (s != null && s.deletedAt == null) {
+        if (removed &&
+            s.status == ScheduledStatus.converted &&
+            s.convertedTransactionId == t.id) {
+          await _repo.saveScheduled(
+            s.copyWith(
+              status: ScheduledStatus.planned,
+              convertedTransactionId: null,
+            ),
+          );
+        } else if (!removed && s.status == ScheduledStatus.planned) {
+          await _repo.saveScheduled(
+            s.copyWith(
+              status: ScheduledStatus.converted,
+              convertedTransactionId: t.id,
+            ),
+          );
+        }
+      }
+    }
+    final goalId = t.goalId;
+    if (data == null || goalId == null || !t.kind.isGoal) return;
+    final goal = await _repo.getGoal(goalId);
+    if (goal == null || goal.deletedAt != null) return;
+    // La fotografia può precedere o seguire la cancellazione: si ricava il
+    // saldo dell'obiettivo senza il movimento e poi lo si riaggiunge.
+    final effect = t.kind == TxKind.goalDeposit ? t.amountCents : -t.amountCents;
+    final included = data.allTransactions.any((x) => x.id == t.id);
+    final without = data.savedFor(goal) - (included ? effect : 0);
+    await _syncGoalCompletion(goal, removed ? without : without + effect);
+  }
+
+  Future<void> _syncGoalCompletion(Goal goal, int saved) async {
+    if (!goal.isCompleted && saved >= goal.targetCents) {
+      await _repo.saveGoal(goal.copyWith(completedAt: DateTime.now()));
+    } else if (goal.isCompleted && saved < goal.targetCents) {
+      await _repo.saveGoal(goal.copyWith(completedAt: null));
+    }
+  }
 
   /// "Salda il conto": registra il bonifico di pareggio tra i partner.
   Future<FinTransaction> settle({
@@ -190,7 +298,7 @@ class TransactionService {
       toAccountId: toAccountId,
       partnerId: debtorId,
       occurredOn: Dates.dateOnly(date ?? now),
-      merchant: 'Pareggio conti',
+      merchant: L10n.current.txSettlementMerchant,
       isShared: false,
       shareACents: 0,
       shareBCents: 0,
@@ -220,7 +328,9 @@ class TransactionService {
       accountId: accountId,
       partnerId: account?.ownerId ?? data.me.id,
       occurredOn: Dates.today(),
-      merchant: '${withdraw ? 'Prelievo da' : 'Versamento su'} ${goal.name}',
+      merchant: withdraw
+          ? L10n.current.txGoalWithdrawalMerchant(goal.name)
+          : L10n.current.txGoalDepositMerchant(goal.name),
       isShared: false,
       shareACents: 0,
       shareBCents: 0,
@@ -233,11 +343,7 @@ class TransactionService {
 
     // Completa (o riapre) l'obiettivo in base al nuovo saldo.
     final saved = data.savedFor(goal) + (withdraw ? -amountCents : amountCents);
-    if (!goal.isCompleted && saved >= goal.targetCents) {
-      await _repo.saveGoal(goal.copyWith(completedAt: now));
-    } else if (goal.isCompleted && saved < goal.targetCents) {
-      await _repo.saveGoal(goal.copyWith(completedAt: null));
-    }
+    await _syncGoalCompletion(goal, saved);
     return tx;
   }
 
@@ -276,8 +382,8 @@ class TransactionService {
       partnerId: account.ownerId ?? data.me.id,
       occurredOn: Dates.today(),
       merchant: account.type.isInvestment
-          ? 'Aggiornamento valore di mercato'
-          : 'Rettifica saldo',
+          ? L10n.current.txMarketValueMerchant
+          : L10n.current.txAdjustmentMerchant,
       isShared: false,
       shareACents: 0,
       shareBCents: 0,

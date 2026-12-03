@@ -6,16 +6,17 @@ import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
 import '../../../core/domain/ids.dart';
 import '../../../core/domain/macroarea.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/haptics.dart';
-import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
+import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/sheets.dart';
 
 /// Spese fisse e ricorrenti (anche PAC automatici e rate dei debiti).
@@ -25,15 +26,16 @@ class RecurringSettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Spese ricorrenti')),
+      appBar: AppBar(title: Text(context.l10n.recurringTitle)),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'fab-recurring',
         onPressed: () => showRecurringForm(context),
         icon: const Icon(AppIcons.add),
-        label: const Text('Ricorrenza'),
+        label: Text(context.l10n.recurringFab),
       ),
       body: FinanceDataBuilder(
         builder: (context, data) {
+          final l10n = context.l10n;
           final expenses = data.recurring
               .where((r) => r.kind == RecurringKind.expense)
               .toList();
@@ -53,33 +55,32 @@ class RecurringSettingsScreen extends ConsumerWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Equivalente mensile delle spese ricorrenti',
+                        l10n.recurringMonthlyEquivalent,
                         style: context.text.bodySmall,
                       ),
                     ),
                     Text(
-                      Money.format(monthlyTotal),
+                      context.money(monthlyTotal),
                       style: context.text.titleSmall,
                     ),
                   ],
                 ),
               ),
-              const SectionHeader('Spese'),
+              SectionHeader(l10n.recurringExpenses),
               if (expenses.isEmpty)
                 EmptyState(
                   icon: AppIcons.duoRecurring,
-                  title: 'Nessuna spesa ricorrente',
-                  message:
-                      'Affitto, bollette e abbonamenti si registrano da soli.',
-                  actionLabel: 'Aggiungi ricorrenza',
+                  title: l10n.recurringEmptyTitle,
+                  message: l10n.recurringEmptyMessage,
+                  actionLabel: l10n.recurringAdd,
                   onAction: () => showRecurringForm(context),
                   compact: true,
                 ),
               for (final r in expenses) _RuleCard(rule: r, data: data),
-              const SectionHeader('Trasferimenti automatici'),
+              SectionHeader(l10n.recurringTransfers),
               if (transfers.isEmpty)
                 Text(
-                  'Quote verso il conto cointestato, PAC, rate dei finanziamenti…',
+                  l10n.recurringTransfersHint,
                   style: context.text.bodySmall,
                 ),
               for (final r in transfers) _RuleCard(rule: r, data: data),
@@ -99,6 +100,7 @@ class _RuleCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final next = rule.nextOccurrence(data.today);
     final editable =
         data.mode != DataMode.cloud ||
@@ -132,11 +134,11 @@ class _RuleCard extends ConsumerWidget {
                           '${data.accountLabel(rule.accountId)} → ${data.accountLabel(rule.toAccountId)}'
                         else
                           data.accountLabel(rule.accountId),
-                        if (rule.isShared) 'di coppia',
+                        if (rule.isShared) l10n.recurringShared,
                         if (rule.isPaused)
-                          'in pausa'
+                          l10n.recurringPaused
                         else if (next != null)
-                          'prossima ${Dates.relative(next)}',
+                          l10n.recurringNext(Dates.relativeInline(next)),
                       ].join(' · '),
                       style: context.text.bodySmall,
                       maxLines: 2,
@@ -149,19 +151,21 @@ class _RuleCard extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    Money.format(rule.amountCents),
+                    context.money(rule.amountCents),
                     style: context.text.titleSmall,
                   ),
                   if (rule.frequency != Frequency.monthly)
                     Text(
-                      '${Money.formatRounded(rule.monthlyEquivalentCents)}/mese',
+                      l10n.recurringPerMonth(
+                        context.moneyRounded(rule.monthlyEquivalentCents),
+                      ),
                       style: context.text.labelSmall,
                     ),
                 ],
               ),
               if (editable)
                 IconButton(
-                  tooltip: rule.isPaused ? 'Riattiva' : 'Metti in pausa',
+                  tooltip: rule.isPaused ? l10n.recurringResume : l10n.recurringPause,
                   onPressed: () => ref
                       .read(financeRepositoryProvider)
                       .saveRecurring(rule.copyWith(isPaused: !rule.isPaused)),
@@ -220,12 +224,12 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
 
   Future<void> _save(FinanceData data) async {
     if (_title.text.trim().isEmpty || _amount <= 0 || _accountId == null) {
-      showSnack(context, 'Titolo, importo e conto sono obbligatori');
+      showSnack(context, context.l10n.recurringRequired);
       return;
     }
     if (_kind == RecurringKind.transfer &&
         (_toAccountId == null || _toAccountId == _accountId)) {
-      showSnack(context, 'Scegli un conto di destinazione diverso');
+      showSnack(context, context.l10n.recurringDifferentTarget);
       return;
     }
     final account = data.accountById[_accountId];
@@ -289,6 +293,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final data = ref.watch(financeDataOrNullProvider);
     if (data == null) return const SizedBox(height: 200, child: LoadingView());
     final sources = data.writableAccounts;
@@ -297,8 +302,8 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
         mainAxisSize: MainAxisSize.min,
         children: [
           SheetHeader(
-            title: _isEdit ? 'Modifica ricorrenza' : 'Nuova ricorrenza',
-            subtitle: 'Le modifiche valgono per le prossime scadenze: i movimenti già registrati non cambiano.',
+            title: _isEdit ? l10n.recurringEdit : l10n.recurringNew,
+            subtitle: l10n.recurringEditHint,
           ),
           Flexible(
             child: SingleChildScrollView(
@@ -307,16 +312,16 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SegmentedButton<RecurringKind>(
-                    segments: const [
+                    segments: [
                       ButtonSegment(
                         value: RecurringKind.expense,
-                        label: Text('Spesa'),
-                        icon: Icon(AppIcons.duoReceipt),
+                        label: Text(RecurringKind.expense.label),
+                        icon: const Icon(AppIcons.duoReceipt),
                       ),
                       ButtonSegment(
                         value: RecurringKind.transfer,
-                        label: Text('Trasferimento'),
-                        icon: Icon(AppIcons.swap),
+                        label: Text(RecurringKind.transfer.label),
+                        icon: const Icon(AppIcons.swap),
                       ),
                     ],
                     selected: {_kind},
@@ -326,14 +331,14 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
                   const SizedBox(height: 12),
                   TextField(
                     controller: _title,
-                    decoration: const InputDecoration(
-                      labelText: 'Titolo',
-                      hintText: 'es. Affitto, Netflix, PAC ETF',
+                    decoration: InputDecoration(
+                      labelText: l10n.commonTitle,
+                      hintText: l10n.recurringTitleHint,
                     ),
                   ),
                   const SizedBox(height: 12),
                   EuroField(
-                    label: 'Importo per scadenza',
+                    label: l10n.recurringAmount,
                     initialCents: _amount,
                     onChanged: (c) => _amount = c ?? 0,
                   ),
@@ -353,15 +358,15 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
                   const SizedBox(height: 8),
                   if (_frequency != Frequency.weekly)
                     DayOfMonthField(
-                      label: 'Giorno di addebito',
+                      label: l10n.recurringDay,
                       value: _day,
                       onChanged: (d) => setState(() => _day = d),
                     ),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(AppIcons.playCircle),
-                    title: Text('Dal ${Dates.month(_start)}'),
-                    subtitle: const Text('Mese della prima scadenza'),
+                    title: Text(l10n.recurringFromMonth(Dates.month(_start))),
+                    subtitle: Text(l10n.recurringFirstMonth),
                     onTap: () async {
                       final picked = await pickMonth(context, initial: _start);
                       if (picked != null) setState(() => _start = picked);
@@ -369,8 +374,8 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
                   ),
                   Text(
                     _kind == RecurringKind.transfer
-                        ? 'Da conto'
-                        : 'Conto addebitato',
+                        ? l10n.recurringFromAccount
+                        : l10n.recurringChargedAccount,
                     style: context.text.labelLarge,
                   ),
                   const SizedBox(height: 8),
@@ -382,7 +387,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
                         ChoiceChip(
                           label: Text(
                             a.isJoint
-                                ? '${a.name} · Nostro'
+                                ? '${a.name} · ${l10n.commonOurs}'
                                 : '${a.name} · ${data.nameOf(a.ownerId)}',
                           ),
                           selected: _accountId == a.id,
@@ -392,7 +397,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
                   ),
                   if (_kind == RecurringKind.transfer) ...[
                     const SizedBox(height: 12),
-                    Text('Verso conto', style: context.text.labelLarge),
+                    Text(l10n.recurringToAccount, style: context.text.labelLarge),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 6,
@@ -405,7 +410,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
                             avatar: Icon(a.type.icon, size: 16),
                             label: Text(
                               a.isJoint
-                                  ? '${a.name} · Nostro'
+                                  ? '${a.name} · ${l10n.commonOurs}'
                                   : '${a.name} · ${data.nameOf(a.ownerId)}',
                             ),
                             selected: _toAccountId == a.id,
@@ -416,7 +421,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
                     ),
                   ] else ...[
                     const SizedBox(height: 12),
-                    Text('Macroarea', style: context.text.labelLarge),
+                    Text(l10n.commonMacroarea, style: context.text.labelLarge),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 6,
@@ -434,9 +439,11 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
                     if (data.isPaired)
                       AppSwitchTile(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('Spesa di coppia'),
+                        title: Text(l10n.recurringCoupleExpense),
                         subtitle: Text(
-                          'Ripartita ${data.splitModeLabel(data.couple.splitMode)}',
+                          l10n.recurringSplitAs(
+                            data.splitModeLabel(data.couple.splitMode),
+                          ),
                         ),
                         value:
                             _shared ||
@@ -447,22 +454,20 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
                       ),
                     AppSwitchTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Spesa fissa'),
-                      subtitle: const Text(
-                        'Esclusa dal budget variabile (affitto, bollette…)',
-                      ),
+                      title: Text(l10n.recurringFixed),
+                      subtitle: Text(l10n.recurringFixedHint),
                       value: _fixed,
                       onChanged: (v) => setState(() => _fixed = v),
                     ),
                   ],
                   AppSwitchTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Registra automaticamente alla scadenza'),
+                    title: Text(l10n.recurringAutoPost),
                     value: _autoPost,
                     onChanged: (v) => setState(() => _autoPost = v),
                   ),
                   Text(
-                    'Promemoria $_reminder giorni prima',
+                    l10n.recurringReminder(_reminder),
                     style: context.text.labelLarge,
                   ),
                   Slider(
@@ -480,10 +485,10 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
                       onPressed: () async {
                         final ok = await confirmAction(
                           context,
-                          title: 'Eliminare la ricorrenza?',
-                          message: 'I movimenti già registrati restano nello storico.',
+                          title: l10n.recurringDeleteConfirm,
+                          message: l10n.recurringDeleteMessage,
                           destructive: true,
-                          confirmLabel: 'Elimina',
+                          confirmLabel: l10n.commonDelete,
                         );
                         if (!ok) return;
                         await ref
@@ -492,7 +497,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
                         if (context.mounted) Navigator.of(context).pop();
                       },
                       icon: const Icon(AppIcons.delete),
-                      label: const Text('Elimina ricorrenza'),
+                      label: Text(l10n.recurringDelete),
                     ),
                 ],
               ),
@@ -504,7 +509,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
               width: double.infinity,
               child: FilledButton(
                 onPressed: () => _save(data),
-                child: const Text('Salva'),
+                child: Text(l10n.commonSave),
               ),
             ),
           ),

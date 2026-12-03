@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/utils/dates.dart';
 import 'goal_math.dart';
 
@@ -137,8 +138,10 @@ class BudgetEngine {
                 : income.label,
             amount,
             detail: income.amortizeExtras && income.extraMonthsCount > 0
-                ? 'Include ${income.extraMonthsCount == 2 ? '13ª e 14ª' : 'mensilità extra'} spalmate'
-                : 'Accredito il ${income.payDay}',
+                ? (income.extraMonthsCount == 2
+                      ? L10n.current.budgetIncludesBothExtras
+                      : L10n.current.budgetIncludesExtra)
+                : L10n.current.incomesPayDay(income.payDay),
             refId: income.id,
           ),
         );
@@ -197,7 +200,7 @@ class BudgetEngine {
         BudgetLine(
           goal.name,
           share,
-          detail: 'Entro ${Dates.monthShort(goal.targetDate)}',
+          detail: L10n.current.budgetGoalBy(Dates.monthShort(goal.targetDate)),
           refId: goal.id,
         ),
       );
@@ -224,8 +227,8 @@ class BudgetEngine {
           s.title,
           share,
           detail: monthsUntil == 1
-              ? 'In scadenza questo mese'
-              : 'Accantonamento su $monthsUntil mesi',
+              ? L10n.current.budgetDueThisMonth
+              : L10n.current.budgetProvisionMonths(monthsUntil),
           refId: s.id,
         ),
       );
@@ -241,7 +244,7 @@ class BudgetEngine {
         BudgetLine(
           t.title,
           share,
-          detail: 'Registrata questo mese',
+          detail: L10n.current.budgetRecordedThisMonth,
           refId: t.id,
         ),
       );

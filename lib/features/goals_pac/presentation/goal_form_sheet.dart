@@ -6,6 +6,7 @@ import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
 import '../../../core/domain/icon_keys.dart';
 import '../../../core/domain/ids.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../core/theme/app_icons.dart';
@@ -95,7 +96,7 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
   Future<void> _save(FinanceData data) async {
     if (_name.text.trim().isEmpty || _target <= 0) {
       await Haptics.error();
-      if (mounted) showSnack(context, 'Inserisci nome e importo obiettivo');
+      if (mounted) showSnack(context, context.l10n.goalFormRequired);
       return;
     }
     final now = DateTime.now();
@@ -161,7 +162,7 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
         mainAxisSize: MainAxisSize.min,
         children: [
           SheetHeader(
-            title: _isEdit ? 'Modifica obiettivo' : 'Nuovo obiettivo',
+            title: _isEdit ? context.l10n.goalFormEdit : context.l10n.goalFormNew,
           ),
           Flexible(
             child: SingleChildScrollView(
@@ -198,8 +199,8 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
                     controller: _name,
                     textCapitalization: TextCapitalization.sentences,
                     decoration: InputDecoration(
-                      labelText: 'Nome obiettivo',
-                      hintText: 'es. Auto usata senza finanziamento',
+                      labelText: context.l10n.goalFormName,
+                      hintText: context.l10n.goalFormNameHint,
                       prefixIcon: Padding(
                         padding: const EdgeInsets.all(8),
                         child: IconBadge(
@@ -216,7 +217,7 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
                     children: [
                       Expanded(
                         child: EuroField(
-                          label: 'Obiettivo',
+                          label: context.l10n.goalFormTarget,
                           initialCents: _target,
                           onChanged: (c) => setState(() => _target = c ?? 0),
                         ),
@@ -225,8 +226,8 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
                       Expanded(
                         child: EuroField(
                           label: _isEdit
-                              ? 'Già messo da parte (iniziale)'
-                              : 'Già messo da parte',
+                              ? context.l10n.goalFormInitialEdit
+                              : context.l10n.goalFormInitial,
                           initialCents: _initial,
                           onChanged: (c) => setState(() => _initial = c ?? 0),
                         ),
@@ -237,7 +238,7 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(AppIcons.duoCalendar),
-                    title: const Text('Data obiettivo'),
+                    title: Text(context.l10n.goalFormDate),
                     subtitle: Text(
                       '${Dates.month(_date)} · ${Dates.countdown(_date)}',
                     ),
@@ -251,16 +252,16 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
                   ),
                   if (!_isEdit && data.isPaired)
                     SegmentedButton<bool>(
-                      segments: const [
+                      segments: [
                         ButtonSegment(
                           value: true,
-                          label: Text('Di coppia'),
-                          icon: Icon(AppIcons.users),
+                          label: Text(context.l10n.goalsCouple),
+                          icon: const Icon(AppIcons.users),
                         ),
                         ButtonSegment(
                           value: false,
-                          label: Text('Personale'),
-                          icon: Icon(AppIcons.user),
+                          label: Text(context.l10n.accountsPersonal),
+                          icon: const Icon(AppIcons.user),
                         ),
                       ],
                       selected: {_isCouple},
@@ -271,10 +272,8 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
                   if (!_isCouple)
                     AppSwitchTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Privato'),
-                      subtitle: const Text(
-                        'Il partner non lo vede (perfetto per un regalo a sorpresa)',
-                      ),
+                      title: Text(context.l10n.visibilityPrivate),
+                      subtitle: Text(context.l10n.goalFormPrivateHint),
                       value: _isPrivate,
                       onChanged: (v) => setState(() => _isPrivate = v),
                     ),
@@ -284,19 +283,19 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Per arrivarci servono ${Money.formatRounded(requiredMonthly)} al mese',
+                          context.l10n.goalFormRequiredMonthly(
+                            Money.formatRounded(requiredMonthly),
+                          ),
                           style: context.text.titleSmall,
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Il motore di reverse budgeting li accantona prima di calcolare il budget libero.',
+                          context.l10n.goalFormEngineHint,
                           style: context.text.bodySmall,
                         ),
                         AppSwitchTile(
                           contentPadding: EdgeInsets.zero,
-                          title: const Text(
-                            'Imposta una quota mensile diversa',
-                          ),
+                          title: Text(context.l10n.goalFormCustomPlan),
                           value: _customPlan,
                           onChanged: (v) => setState(() {
                             _customPlan = v;
@@ -305,7 +304,7 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
                         ),
                         if (_customPlan)
                           EuroField(
-                            label: 'Quota mensile',
+                            label: context.l10n.goalFormMonthly,
                             initialCents: _plan,
                             onChanged: (c) => setState(() => _plan = c ?? 0),
                           ),
@@ -313,7 +312,7 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  Text('Icona', style: context.text.labelLarge),
+                  Text(context.l10n.goalFormIcon, style: context.text.labelLarge),
                   const SizedBox(height: 8),
                   IconChoicePicker(
                     selected: _iconKey,
@@ -323,7 +322,7 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
                     onSelected: (key) => setState(() => _iconKey = key),
                   ),
                   const SizedBox(height: 14),
-                  Text('Colore', style: context.text.labelLarge),
+                  Text(context.l10n.goalFormColor, style: context.text.labelLarge),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 10,
@@ -352,13 +351,25 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
                     ],
                   ),
                   const SizedBox(height: 14),
-                  Text('Priorità', style: context.text.labelLarge),
+                  Text(
+                    context.l10n.goalFormPriority,
+                    style: context.text.labelLarge,
+                  ),
                   const SizedBox(height: 8),
                   SegmentedButton<int>(
-                    segments: const [
-                      ButtonSegment(value: 1, label: Text('Alta')),
-                      ButtonSegment(value: 2, label: Text('Media')),
-                      ButtonSegment(value: 3, label: Text('Bassa')),
+                    segments: [
+                      ButtonSegment(
+                        value: 1,
+                        label: Text(context.l10n.goalPriorityHigh),
+                      ),
+                      ButtonSegment(
+                        value: 2,
+                        label: Text(context.l10n.goalPriorityMedium),
+                      ),
+                      ButtonSegment(
+                        value: 3,
+                        label: Text(context.l10n.goalPriorityLow),
+                      ),
                     ],
                     selected: {_priority},
                     showSelectedIcon: false,
@@ -375,7 +386,9 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
               width: double.infinity,
               child: FilledButton(
                 onPressed: () => _save(data),
-                child: Text(_isEdit ? 'Salva modifiche' : 'Crea obiettivo'),
+                child: Text(
+                  _isEdit ? context.l10n.goalFormSave : context.l10n.goalsCreate,
+                ),
               ),
             ),
           ),

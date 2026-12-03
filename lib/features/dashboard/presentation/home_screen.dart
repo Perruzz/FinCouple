@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/domain/finance_data.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
@@ -43,10 +44,10 @@ class _QuickAddFab extends StatelessWidget {
         pressedScale: 0.94,
         child: FloatingActionButton.extended(
           heroTag: 'fab-home',
-          tooltip: 'Tieni premuto per scansionare uno scontrino',
+          tooltip: context.l10n.homeFabTooltip,
           onPressed: () => showQuickAdd(context),
           icon: const Icon(AppIcons.add),
-          label: const Text('Spesa veloce'),
+          label: Text(context.l10n.homeFab),
         ),
       ),
     );
@@ -58,15 +59,16 @@ class _HomeBody extends StatelessWidget {
 
   final FinanceData data;
 
-  String get _greeting {
+  String _greeting(AppLocalizations l10n) {
     final hour = DateTime.now().hour;
-    if (hour < 12) return 'Buongiorno';
-    if (hour < 18) return 'Buon pomeriggio';
-    return 'Buonasera';
+    if (hour < 12) return l10n.homeGoodMorning;
+    if (hour < 18) return l10n.homeGoodAfternoon;
+    return l10n.homeGoodEvening;
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final sections = <Widget>[
       const UpdateBanner(),
       DemoBanner(data: data),
@@ -83,8 +85,8 @@ class _HomeBody extends StatelessWidget {
         const SizedBox(height: 18),
       ],
       SectionHeader(
-        'Obiettivi',
-        action: 'Vedi tutti',
+        l10n.navGoals,
+        action: l10n.commonSeeAll,
         onAction: () => context.go('/goals'),
       ),
       GoalsPreview(data: data),
@@ -92,8 +94,8 @@ class _HomeBody extends StatelessWidget {
       MonthOverviewCard(data: data),
       const SizedBox(height: 18),
       SectionHeader(
-        'Ultimi movimenti',
-        action: 'Vedi tutti',
+        l10n.homeRecent,
+        action: l10n.commonSeeAll,
         onAction: () => context.go('/transactions'),
       ),
       RecentTransactions(data: data),
@@ -110,8 +112,10 @@ class _HomeBody extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '$_greeting, ${data.me.displayName}',
+                '${_greeting(l10n)}, ${data.me.displayName}',
                 style: context.text.titleLarge,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
               Text(Dates.full(data.today), style: context.text.bodySmall),
             ],

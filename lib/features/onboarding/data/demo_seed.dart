@@ -7,6 +7,7 @@ import '../../../core/domain/icon_keys.dart';
 import '../../../core/domain/ids.dart';
 import '../../../core/domain/macroarea.dart';
 import '../../../core/domain/split_calculator.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/utils/dates.dart';
 
 /// Risultato della generazione dei dati demo.
@@ -37,6 +38,10 @@ class DemoSeed {
   final DateTime now;
   final math.Random _random = math.Random(2026);
 
+  /// Testi della demo nella lingua attiva al momento della generazione
+  /// ("Rigenera i dati demo" li ricrea nella nuova lingua).
+  final AppLocalizations _t = L10n.current;
+
   late final String coupleId = Ids.newId();
   late final String giulia = Ids.newId();
   late final String marco = Ids.newId();
@@ -51,7 +56,7 @@ class DemoSeed {
 
   // ---------------------------------------------------------------- conti
   late final Account gMain = _account(
-    'Conto Principale',
+    _t.draftMainAccount,
     AccountType.checking,
     giulia,
     180000,
@@ -59,7 +64,7 @@ class DemoSeed {
     0,
   );
   late final Account gCard = _account(
-    'Carta Prepagata',
+    _t.accountTypePrepaid,
     AccountType.prepaid,
     giulia,
     18000,
@@ -67,7 +72,7 @@ class DemoSeed {
     1,
   );
   late final Account gCash = _account(
-    'Contanti',
+    _t.accountTypeCash,
     AccountType.cash,
     giulia,
     6000,
@@ -75,7 +80,7 @@ class DemoSeed {
     2,
   );
   late final Account gPac = _account(
-    'Conto Titoli PAC',
+    _t.demoAccBrokerage,
     AccountType.investment,
     giulia,
     380000,
@@ -83,7 +88,7 @@ class DemoSeed {
     3,
   );
   late final Account mMain = _account(
-    'Conto Principale',
+    _t.draftMainAccount,
     AccountType.checking,
     marco,
     240000,
@@ -91,7 +96,7 @@ class DemoSeed {
     0,
   );
   late final Account mSavings = _account(
-    'Conto Deposito',
+    _t.accountTypeSavings,
     AccountType.savings,
     marco,
     520000,
@@ -99,7 +104,7 @@ class DemoSeed {
     1,
   );
   late final Account mCash = _account(
-    'Contanti',
+    _t.accountTypeCash,
     AccountType.cash,
     marco,
     9000,
@@ -107,7 +112,7 @@ class DemoSeed {
     2,
   );
   late final Account mLoan = _account(
-    'Finanziamento auto',
+    _t.demoAccCarLoan,
     AccountType.loan,
     marco,
     -620000,
@@ -118,7 +123,7 @@ class DemoSeed {
     id: Ids.newId(),
     coupleId: coupleId,
     isJoint: true,
-    name: 'Conto Casa',
+    name: _t.draftHouseAccount,
     type: AccountType.checking,
     visibility: AccountVisibility.transparent,
     openingBalanceCents: 190000,
@@ -160,7 +165,7 @@ class DemoSeed {
     _income(
       giulia,
       giuliaSalarySeries,
-      'Stipendio',
+      _t.incomeKindSalary,
       195000,
       27,
       gMain.id,
@@ -172,7 +177,7 @@ class DemoSeed {
     _income(
       giulia,
       giuliaSalarySeries,
-      'Stipendio',
+      _t.incomeKindSalary,
       205000,
       27,
       gMain.id,
@@ -183,7 +188,7 @@ class DemoSeed {
     _income(
       marco,
       Ids.newId(),
-      'Stipendio',
+      _t.incomeKindSalary,
       235000,
       10,
       mMain.id,
@@ -193,7 +198,7 @@ class DemoSeed {
     _income(
       marco,
       Ids.newId(),
-      'Lezioni private',
+      _t.demoIncomeLessons,
       15000,
       20,
       mMain.id,
@@ -246,7 +251,7 @@ class DemoSeed {
   // ------------------------------------------------------------ ricorrenze
   late final List<RecurringRule> recurring = [
     _rule(
-      'Affitto',
+      _t.demoRent,
       95000,
       joint.id,
       1,
@@ -255,7 +260,7 @@ class DemoSeed {
       shared: true,
     ),
     _rule(
-      'Luce e gas',
+      _t.demoUtilities,
       12000,
       joint.id,
       15,
@@ -265,7 +270,7 @@ class DemoSeed {
       frequency: Frequency.bimonthly,
     ),
     _rule(
-      'Internet fibra',
+      _t.demoFiber,
       2790,
       joint.id,
       5,
@@ -296,7 +301,7 @@ class DemoSeed {
       split: SplitMode.equal,
     ),
     _rule(
-      'Palestra',
+      _t.subGym,
       4500,
       mMain.id,
       3,
@@ -305,7 +310,7 @@ class DemoSeed {
       owner: marco,
     ),
     _rule(
-      'Telefono',
+      _t.demoPhone,
       999,
       gMain.id,
       22,
@@ -314,7 +319,7 @@ class DemoSeed {
       owner: giulia,
     ),
     _rule(
-      'Telefono',
+      _t.demoPhone,
       799,
       mMain.id,
       22,
@@ -323,7 +328,7 @@ class DemoSeed {
       owner: marco,
     ),
     _rule(
-      'Assicurazione auto',
+      _t.demoCarInsurance,
       48000,
       mMain.id,
       14,
@@ -333,11 +338,11 @@ class DemoSeed {
       frequency: Frequency.yearly,
       startMonth: DateTime(now.year, now.month - 7),
     ),
-    _transferRule('Quota Conto Casa', 95000, gMain.id, joint.id, 28, giulia),
-    _transferRule('Quota Conto Casa', 115000, mMain.id, joint.id, 11, marco),
-    _transferRule('PAC ETF mondo', 20000, gMain.id, gPac.id, 28, giulia),
+    _transferRule(_t.demoHouseShare, 95000, gMain.id, joint.id, 28, giulia),
+    _transferRule(_t.demoHouseShare, 115000, mMain.id, joint.id, 11, marco),
+    _transferRule(_t.demoEtfPlan, 20000, gMain.id, gPac.id, 28, giulia),
     _transferRule(
-      'Rata finanziamento auto',
+      _t.demoCarLoanPayment,
       20000,
       mMain.id,
       mLoan.id,
@@ -345,7 +350,7 @@ class DemoSeed {
       marco,
     ),
     _transferRule(
-      'Accantonamento deposito',
+      _t.demoSavingsTransfer,
       15000,
       mMain.id,
       mSavings.id,
@@ -422,7 +427,7 @@ class DemoSeed {
 
   // ------------------------------------------------------------- obiettivi
   late final Goal carGoal = _goal(
-    'Auto usata senza finanziamento',
+    _t.demoGoalCar,
     IconKeys.car,
     GoalKind.car,
     1600000,
@@ -432,7 +437,7 @@ class DemoSeed {
     color: 3,
   );
   late final Goal emergencyGoal = _goal(
-    'Fondo Emergenza Coppia',
+    _t.demoGoalEmergency,
     IconKeys.lifebuoy,
     GoalKind.emergency,
     1000000,
@@ -442,7 +447,7 @@ class DemoSeed {
     color: 0,
   );
   late final Goal houseGoal = _goal(
-    'Anticipo Casa',
+    _t.demoGoalHouse,
     IconKeys.house,
     GoalKind.house,
     4000000,
@@ -453,7 +458,7 @@ class DemoSeed {
     plan: 20000,
   );
   late final Goal photoGoal = _goal(
-    'Corso di fotografia',
+    _t.demoGoalPhoto,
     IconKeys.camera,
     GoalKind.education,
     120000,
@@ -464,7 +469,7 @@ class DemoSeed {
     color: 2,
   );
   late final Goal bikeGoal = _goal(
-    'Bici da corsa',
+    _t.demoGoalBike,
     IconKeys.bicycle,
     GoalKind.other,
     250000,
@@ -475,7 +480,7 @@ class DemoSeed {
     color: 6,
   );
   late final Goal surpriseGoal = _goal(
-    'Regalo anniversario',
+    _t.demoGoalAnniversary,
     IconKeys.gift,
     GoalKind.other,
     80000,
@@ -487,7 +492,7 @@ class DemoSeed {
     private: true,
   );
   late final Goal tripGoal = _goal(
-    'Vacanza in Grecia',
+    _t.demoGoalGreece,
     IconKeys.airplane,
     GoalKind.travel,
     200000,
@@ -764,13 +769,14 @@ class DemoSeed {
                 fixed: true,
               ),
             );
+            // (etichetta, chiave fissa dell'id deterministico)
             final extras = [
               if (income.hasThirteenth && month.month == income.thirteenthMonth)
-                '13ª mensilità',
+                (_t.incomesThirteenth, '13ª mensilità'),
               if (income.hasFourteenth && month.month == income.fourteenthMonth)
-                '14ª mensilità',
+                (_t.incomesFourteenth, '14ª mensilità'),
             ];
-            for (final extra in extras) {
+            for (final (label, extra) in extras) {
               _add(
                 _tx(
                   id: Ids.incomeOccurrence(
@@ -783,7 +789,7 @@ class DemoSeed {
                   account: income.accountId!,
                   partner: income.partnerId,
                   date: payDate,
-                  merchant: extra,
+                  merchant: label,
                   fixed: true,
                 ),
               );
@@ -915,7 +921,7 @@ class DemoSeed {
           date: day,
           category: Macroarea.alimentari,
           sub: 'Mercato',
-          merchant: 'Mercato rionale',
+          merchant: _t.demoLocalMarket,
         );
       }
 
@@ -966,7 +972,7 @@ class DemoSeed {
           merchant: _pick([
             'Poke House',
             'Piadineria Romagnola',
-            'Delivery sushi',
+            _t.demoSushiDelivery,
           ]),
         );
       }
@@ -1004,7 +1010,7 @@ class DemoSeed {
           date: day,
           category: Macroarea.salute,
           sub: 'Farmacia',
-          merchant: 'Farmacia Comunale',
+          merchant: _t.demoPharmacy,
         );
       }
 
@@ -1057,7 +1063,7 @@ class DemoSeed {
             to: gCash.id,
             partner: giulia,
             date: day,
-            merchant: 'Prelievo bancomat',
+            merchant: _t.demoAtm,
           ),
         );
         _add(
@@ -1068,7 +1074,7 @@ class DemoSeed {
             to: mCash.id,
             partner: marco,
             date: day,
-            merchant: 'Prelievo bancomat',
+            merchant: _t.demoAtm,
           ),
         );
         _add(
@@ -1079,7 +1085,7 @@ class DemoSeed {
             to: gCard.id,
             partner: giulia,
             date: day,
-            merchant: 'Ricarica carta',
+            merchant: _t.demoCardTopUp,
           ),
         );
       }
@@ -1098,8 +1104,8 @@ class DemoSeed {
               account: gPac.id,
               partner: giulia,
               date: day,
-              merchant: 'Rivalutazione PAC',
-              note: 'Valore di mercato aggiornato',
+              merchant: _t.demoPacRevaluation,
+              note: _t.demoMarketValueNote,
             ),
           );
         }
@@ -1117,7 +1123,7 @@ class DemoSeed {
             to: debtorIsGiulia ? mMain.id : gMain.id,
             partner: debtorIsGiulia ? giulia : marco,
             date: day,
-            merchant: 'Pareggio di fine mese',
+            merchant: _t.demoMonthEndSettle,
           ),
         );
         _ledgerA = 0;
@@ -1161,7 +1167,7 @@ class DemoSeed {
         account: from.id,
         partner: from.ownerId ?? giulia,
         date: date,
-        merchant: 'Versamento ${goal.name}',
+        merchant: _t.txGoalDepositMerchant(goal.name),
         goalId: goal.id,
       ),
     );
@@ -1210,7 +1216,7 @@ class DemoSeed {
         date: washer,
         category: Macroarea.shopping,
         warrantyMonths: 24,
-        note: 'Lavatrice 9 kg classe A',
+        note: _t.demoWasher,
         raw: 'UNIEURO S.P.A.\nLAVATRICE 9KG A\nTOTALE EURO 449,00\nGaranzia 24 mesi',
       ),
     );
@@ -1253,7 +1259,7 @@ class DemoSeed {
         date: headphonesDate,
         category: Macroarea.shopping,
         warrantyMonths: 24,
-        note: 'Cuffie Bluetooth',
+        note: _t.demoHeadphones,
         raw: 'EURONICS\nCUFFIE BLUETOOTH ANC\nTOTALE COMPLESSIVO 129,00\nPAGAMENTO ELETTRONICO',
       ),
     );
@@ -1301,7 +1307,7 @@ class DemoSeed {
 
     return [
       s(
-        'Viaggio estivo in Puglia',
+        _t.demoSummerTrip,
         DateTime(summerYear, 8),
         min: 120000,
         max: 160000,
@@ -1309,10 +1315,10 @@ class DemoSeed {
         category: Macroarea.viaggi,
         periodEnd: DateTime(summerYear, 8, 31),
         reminder: 45,
-        note: 'Non ancora prenotato: volo + masseria',
+        note: _t.demoSummerTripNote,
       ),
       s(
-        'Regalo compleanno mamma',
+        _t.demoMomGift,
         Dates.addDays(now, 12),
         min: 6000,
         max: 10000,
@@ -1322,7 +1328,7 @@ class DemoSeed {
         reminder: 14,
       ),
       s(
-        'Cena anniversario',
+        _t.demoAnniversaryDinner,
         Dates.addDays(now, 9),
         amount: 14000,
         shared: true,
@@ -1331,7 +1337,7 @@ class DemoSeed {
         reminder: 5,
       ),
       s(
-        'Revisione auto',
+        _t.demoCarService,
         Dates.addDays(now, 20),
         amount: 7900,
         owner: marco,
@@ -1340,7 +1346,7 @@ class DemoSeed {
         reminder: 7,
       ),
       s(
-        'Dentista (pulizia + otturazione)',
+        _t.demoDentist,
         Dates.addDays(now, 38),
         min: 15000,
         max: 30000,
@@ -1350,7 +1356,7 @@ class DemoSeed {
         reminder: 21,
       ),
       s(
-        'Bollo auto',
+        _t.demoCarTax,
         Dates.addDays(now, 64),
         amount: 23800,
         owner: marco,
@@ -1359,7 +1365,7 @@ class DemoSeed {
         reminder: 10,
       ),
       s(
-        'Manutenzione caldaia',
+        _t.demoBoiler,
         Dates.addDays(now, 95),
         amount: 11000,
         shared: true,
@@ -1397,21 +1403,21 @@ class DemoSeed {
 
     return [
       w(
-        'Robot aspirapolvere',
+        _t.demoRobotVacuum,
         WishlistType.wishlist,
         giulia,
         cents: 29900,
         priority: 1,
-        note: 'Con mappatura laser',
+        note: _t.demoRobotVacuumNote,
       ),
       w(
-        'Macchina da caffè espresso',
+        _t.demoEspresso,
         WishlistType.wishlist,
         marco,
         cents: 45000,
       ),
       w(
-        'Divano nuovo per il soggiorno',
+        _t.demoSofa,
         WishlistType.wishlist,
         giulia,
         cents: 120000,
@@ -1423,22 +1429,22 @@ class DemoSeed {
         giulia,
         cents: 24900,
         forPartner: marco,
-        note: 'Per il compleanno di Marco',
+        note: _t.demoForMarcoBirthday,
       ),
       w(
-        'Weekend alle terme',
+        _t.demoSpaWeekend,
         WishlistType.gift,
         marco,
         cents: 32000,
         forPartner: giulia,
         priority: 1,
-        note: 'Sorpresa per Giulia',
+        note: _t.demoSurpriseGiulia,
       ),
-      w('Detersivo lavatrice', WishlistType.shopping, marco),
-      w('Carta forno', WishlistType.shopping, giulia),
-      w('Caffè in grani', WishlistType.shopping, marco),
-      w('Olio extravergine', WishlistType.shopping, giulia, priority: 1),
-      w('Pane integrale', WishlistType.shopping, giulia, done: true),
+      w(_t.demoDetergent, WishlistType.shopping, marco),
+      w(_t.demoBakingPaper, WishlistType.shopping, giulia),
+      w(_t.demoCoffeeBeans, WishlistType.shopping, marco),
+      w(_t.demoOliveOil, WishlistType.shopping, giulia, priority: 1),
+      w(_t.demoBread, WishlistType.shopping, giulia, done: true),
     ];
   }
 }

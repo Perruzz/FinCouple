@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
@@ -31,7 +32,7 @@ class _ModeChoiceScreenState extends ConsumerState<ModeChoiceScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _loading = false);
-        showSnack(context, 'Impossibile avviare la demo: $e');
+        showSnack(context, context.l10n.modeDemoFailed('$e'));
       }
     }
   }
@@ -39,8 +40,8 @@ class _ModeChoiceScreenState extends ConsumerState<ModeChoiceScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Scaffold(
-        body: LoadingView(message: 'Preparo 12 mesi di dati di esempio…'),
+      return Scaffold(
+        body: LoadingView(message: context.l10n.modeDemoLoading),
       );
     }
     return Scaffold(
@@ -49,10 +50,13 @@ class _ModeChoiceScreenState extends ConsumerState<ModeChoiceScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
           children: [
-            Text('Come volete iniziare?', style: context.text.headlineMedium),
+            Text(
+              context.l10n.modeTitle,
+              style: context.text.headlineMedium,
+            ),
             const SizedBox(height: 6),
             Text(
-              'Potrete cambiare modalità in qualsiasi momento dalle Impostazioni.',
+              context.l10n.modeSubtitle,
               style: context.text.bodyMedium?.copyWith(
                 color: context.fin.textSecondary,
               ),
@@ -60,16 +64,16 @@ class _ModeChoiceScreenState extends ConsumerState<ModeChoiceScreen> {
             const SizedBox(height: 24),
             _ModeCard(
               icon: AppIcons.duoFlask,
-              title: 'Esplora la demo',
-              body: 'Una coppia di esempio con un anno di movimenti, obiettivi, scontrini e spese da definire. Nessuna configurazione.',
-              badge: 'Consigliato per provare',
+              title: context.l10n.modeDemoTitle,
+              body: context.l10n.modeDemoBody,
+              badge: context.l10n.modeDemoBadge,
               onTap: _startDemo,
             ).entrance(0),
             const SizedBox(height: 12),
             _ModeCard(
               icon: AppIcons.duoPhone,
-              title: 'Solo su questo telefono',
-              body: 'Configurate stipendi, conti e privacy di entrambi su un unico dispositivo. Tutto resta offline.',
+              title: context.l10n.modeLocalTitle,
+              body: context.l10n.modeLocalBody,
               onTap: () {
                 ref.read(onboardingDraftHolderProvider.notifier).reset();
                 context.push('/onboarding/setup?role=local');
@@ -78,8 +82,8 @@ class _ModeChoiceScreenState extends ConsumerState<ModeChoiceScreen> {
             const SizedBox(height: 12),
             _ModeCard(
               icon: AppIcons.duoCloud,
-              title: 'Sincronizza con il partner',
-              body: 'Ognuno usa il proprio telefono (Android o iPhone): Firebase sincronizza tutto in tempo reale, anche offline, e le regole di sicurezza proteggono i conti privati.',
+              title: context.l10n.modeCloudTitle,
+              body: context.l10n.modeCloudBody,
               onTap: () {
                 ref.read(onboardingDraftHolderProvider.notifier).reset();
                 context.push('/onboarding/cloud');

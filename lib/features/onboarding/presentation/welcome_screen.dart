@@ -2,10 +2,12 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/icon_badge.dart';
+import '../../settings/presentation/language_settings_screen.dart';
 
 /// Benvenuto con tre slide animate sui pilastri dell'app.
 class WelcomeScreen extends StatefulWidget {
@@ -19,22 +21,12 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   final _controller = PageController();
   int _page = 0;
 
-  static const _slides = [
-    (
-      AppIcons.duoUsers,
-      'Mio, Tuo, Nostro',
-      'Conti personali e cointestati con una matrice privacy su misura: privato, solo saldo o trasparente.',
-    ),
-    (
-      AppIcons.duoTarget,
-      'Obiettivi e reverse budgeting',
-      'Scopri quanto potete spendere oggi senza intaccare l\'auto, la casa o il fondo emergenza — e quanto investire nel PAC.',
-    ),
-    (
-      AppIcons.duoReceipt,
-      'Scontrini, calendario, previsioni',
-      'Scansiona gli scontrini sul telefono, pianifica le spese "da definire" e guarda la liquidità reale dei prossimi giorni.',
-    ),
+  static const _slideCount = 3;
+
+  List<(IconData, String, String)> _slides(AppLocalizations l10n) => [
+    (AppIcons.duoUsers, l10n.welcomeSlide1Title, l10n.welcomeSlide1Body),
+    (AppIcons.duoTarget, l10n.welcomeSlide2Title, l10n.welcomeSlide2Body),
+    (AppIcons.duoReceipt, l10n.welcomeSlide3Title, l10n.welcomeSlide3Body),
   ];
 
   @override
@@ -45,7 +37,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
 
   void _next() {
     Haptics.light();
-    if (_page < _slides.length - 1) {
+    if (_page < _slideCount - 1) {
       _controller.nextPage(
         duration: const Duration(milliseconds: 420),
         curve: Curves.easeOutCubic,
@@ -57,6 +49,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final slides = _slides(l10n);
     return Scaffold(
       body: Container(
         decoration: BoxDecoration(
@@ -72,20 +66,27 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
         child: SafeArea(
           child: Column(
             children: [
-              Align(
-                alignment: Alignment.topRight,
-                child: TextButton(
-                  onPressed: () => context.go('/onboarding/mode'),
-                  child: const Text('Salta'),
-                ),
+              Row(
+                children: [
+                  TextButton.icon(
+                    onPressed: () => showLanguagePicker(context),
+                    icon: const Icon(AppIcons.language, size: 18),
+                    label: Text(nativeLanguageName(L10n.locale)),
+                  ),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: () => context.go('/onboarding/mode'),
+                    child: Text(l10n.welcomeSkip),
+                  ),
+                ],
               ),
               Expanded(
                 child: PageView.builder(
                   controller: _controller,
-                  itemCount: _slides.length,
+                  itemCount: slides.length,
                   onPageChanged: (p) => setState(() => _page = p),
                   itemBuilder: (context, i) {
-                    final (icon, title, body) = _slides[i];
+                    final (icon, title, body) = slides[i];
                     return Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 32),
                       child: Column(
@@ -157,7 +158,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  for (var i = 0; i < _slides.length; i++)
+                  for (var i = 0; i < slides.length; i++)
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 300),
                       margin: const EdgeInsets.symmetric(horizontal: 4),
@@ -179,7 +180,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   child: FilledButton(
                     onPressed: _next,
                     child: Text(
-                      _page == _slides.length - 1 ? 'Iniziamo' : 'Avanti',
+                      _page == slides.length - 1
+                          ? l10n.welcomeStart
+                          : l10n.commonNext,
                     ),
                   ),
                 ),

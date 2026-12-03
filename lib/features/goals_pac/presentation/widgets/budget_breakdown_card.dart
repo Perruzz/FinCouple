@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/l10n/l10n.dart';
 import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/money.dart';
@@ -24,12 +25,12 @@ class BudgetBreakdownCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Reverse budgeting · ${budget.title}',
+            context.l10n.budgetTitle(budget.title),
             style: context.text.titleMedium,
           ),
           const SizedBox(height: 4),
           Text(
-            'Prima gli obiettivi, poi quello che resta da spendere.',
+            context.l10n.budgetSubtitle,
             style: context.text.bodySmall,
           ),
           const SizedBox(height: 16),
@@ -51,14 +52,14 @@ class BudgetBreakdownCard extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           _Line(
-            label: 'Entrate mensili',
+            label: context.l10n.budgetIncome,
             cents: budget.income,
             color: fin.positive,
             sign: '',
             lines: budget.incomeLines,
           ),
           _Line(
-            label: 'Spese fisse e ricorrenti',
+            label: context.l10n.budgetFixed,
             cents: -budget.fixedCosts,
             color: fin.negative,
             ratio: budget.fixedCosts / income,
@@ -66,21 +67,21 @@ class BudgetBreakdownCard extends StatelessWidget {
           ),
           if (budget.autoInvestments > 0)
             _Line(
-              label: 'Investimenti automatici',
+              label: context.l10n.budgetAutoInvest,
               cents: -budget.autoInvestments,
               color: fin.info,
               ratio: budget.autoInvestments / income,
               lines: budget.investmentLines,
             ),
           _Line(
-            label: 'Accantonamento obiettivi',
+            label: context.l10n.budgetGoals,
             cents: -budget.goalsProvision,
             color: context.colors.primary,
             ratio: budget.goalsProvision / income,
             lines: budget.goalLines,
           ),
           _Line(
-            label: 'Spese programmate',
+            label: context.l10n.budgetScheduled,
             cents: -budget.scheduledProvision,
             color: fin.warning,
             ratio: budget.scheduledProvision / income,
@@ -88,7 +89,7 @@ class BudgetBreakdownCard extends StatelessWidget {
           ),
           const Divider(height: 22),
           InfoRow(
-            label: 'Budget libero spendibile',
+            label: context.l10n.budgetFree,
             emphasize: true,
             value: MoneyText(
               budget.safeToSpendMonth,
@@ -100,11 +101,11 @@ class BudgetBreakdownCard extends StatelessWidget {
             ),
           ),
           InfoRow(
-            label: 'Già speso (variabili) questo mese',
+            label: context.l10n.budgetSpent,
             value: MoneyText(budget.spentVariable),
           ),
           InfoRow(
-            label: 'Spesa variabile attesa',
+            label: context.l10n.budgetExpected,
             value: MoneyText(budget.expectedVariable),
           ),
           const SizedBox(height: 10),
@@ -122,13 +123,16 @@ class BudgetBreakdownCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Surplus investibile (Capacità PAC)',
+                        context.l10n.budgetPacTitle,
                         style: context.text.labelLarge?.copyWith(
                           color: context.colors.onPrimaryContainer,
                         ),
                       ),
                       Text(
-                        'Al netto della spesa attesa e di un cuscinetto del ${Money.percent(budget.bufferRatio)} (${Money.formatRounded(budget.bufferAmount)})',
+                        context.l10n.budgetPacHint(
+                          Money.percent(budget.bufferRatio),
+                          context.moneyRounded(budget.bufferAmount),
+                        ),
                         style: context.text.bodySmall?.copyWith(
                           color: context.colors.onPrimaryContainer.withValues(
                             alpha: 0.8,
@@ -151,7 +155,7 @@ class BudgetBreakdownCard extends StatelessWidget {
           if (budget.partial) ...[
             const SizedBox(height: 8),
             Text(
-              'I conti privati del partner non sono inclusi.',
+              context.l10n.budgetPrivateExcluded,
               style: context.text.labelSmall,
             ),
           ],
@@ -191,7 +195,7 @@ class _Line extends StatelessWidget {
         subtitle: ratio == null
             ? null
             : Text(
-                '${Money.percent(ratio!.clamp(0.0, 9.99))} delle entrate',
+                context.l10n.budgetOfIncome(Money.percent(ratio!.clamp(0.0, 9.99))),
                 style: context.text.labelSmall,
               ),
         trailing: MoneyText(cents, style: context.text.titleSmall),
@@ -199,7 +203,10 @@ class _Line extends StatelessWidget {
           if (lines.isEmpty)
             Align(
               alignment: Alignment.centerLeft,
-              child: Text('Nessuna voce', style: context.text.bodySmall),
+              child: Text(
+                context.l10n.budgetNoItems,
+                style: context.text.bodySmall,
+              ),
             )
           else
             for (final l in lines)
@@ -223,7 +230,7 @@ class _Line extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      Money.format(l.amountCents),
+                      context.money(l.amountCents),
                       style: context.text.labelMedium,
                     ),
                   ],

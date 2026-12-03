@@ -3,8 +3,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/domain/enums.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/services/cloud_service.dart';
+import '../../../core/services/local_reset.dart';
 import '../../../core/sync/sync_engine.dart';
 import '../../../core/sync/sync_providers.dart';
 import '../../../core/theme/app_icons.dart';
@@ -20,14 +22,15 @@ class CloudSettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final session = ref.watch(sessionControllerProvider);
     final status = ref.watch(syncControllerProvider);
     final user = ref.watch(cloudUserProvider).value;
     final cloud = CloudService.instance;
-    final pending = ref.watch(_pendingProvider).value ?? 0;
+    final pending = ref.watch(pendingChangesProvider).value ?? 0;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Sincronizzazione cloud')),
+      appBar: AppBar(title: Text(l10n.settingsCloudSync)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
         children: [
@@ -56,13 +59,13 @@ class CloudSettingsScreen extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(switch (status.phase) {
-                              SyncPhase.idle => 'Tutto sincronizzato',
-                              SyncPhase.syncing => 'Sincronizzazione in corso',
-                              SyncPhase.offline => 'Offline',
-                              SyncPhase.error => 'Errore di sincronizzazione',
+                              SyncPhase.idle => l10n.cloudSynced,
+                              SyncPhase.syncing => l10n.cloudSyncing,
+                              SyncPhase.offline => l10n.cloudOffline,
+                              SyncPhase.error => l10n.cloudSyncError,
                             }, style: context.text.titleMedium),
                             Text(
-                              user?.email ?? 'Non autenticato',
+                              user?.email ?? l10n.cloudNotSignedIn,
                               style: context.text.bodySmall,
                             ),
                           ],
@@ -72,18 +75,20 @@ class CloudSettingsScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   InfoRow(
-                    label: 'Tempo reale',
+                    label: l10n.cloudRealtime,
                     value: Text(
-                      status.realtimeConnected ? 'Connesso' : 'Non connesso',
+                      status.realtimeConnected
+                          ? l10n.cloudConnected
+                          : l10n.cloudDisconnected,
                     ),
                   ),
-                  InfoRow(label: 'Modifiche in coda', value: Text('$pending')),
+                  InfoRow(label: l10n.cloudQueued, value: Text('$pending')),
                   InfoRow(
-                    label: 'Ultima sincronizzazione',
+                    label: l10n.cloudLastSync,
                     value: Text(
                       status.lastSyncAt == null
                           ? '—'
-                          : '${Dates.relative(status.lastSyncAt!)} ${status.lastSyncAt!.hour.toString().padLeft(2, '0')}:${status.lastSyncAt!.minute.toString().padLeft(2, '0')}',
+                          : Dates.relativeWithTime(status.lastSyncAt!),
                     ),
                   ),
                   if (status.message != null && status.phase != SyncPhase.idle)
@@ -103,7 +108,7 @@ class CloudSettingsScreen extends ConsumerWidget {
                               .read(syncControllerProvider.notifier)
                               .syncNow(full: true),
                           icon: const Icon(AppIcons.sync),
-                          label: const Text('Sincronizza ora'),
+                          label: Text(l10n.cloudSyncNow),
                         ),
                       ),
                     ],
@@ -118,39 +123,34 @@ class CloudSettingsScreen extends ConsumerWidget {
                 children: [
                   ListTile(
                     leading: const Icon(AppIcons.server),
-                    title: const Text('Progetto Firebase'),
+                    title: Text(l10n.cloudFirebaseProject),
                     subtitle: Text(cloud.projectId ?? '—'),
                   ),
                   ListTile(
                     leading: const Icon(AppIcons.qrCode),
-                    title: const Text('Invita il partner'),
+                    title: Text(l10n.cloudInvitePartner),
                     trailing: const Icon(AppIcons.chevronRight),
                     onTap: () => context.push('/couple/invite'),
                   ),
                   ListTile(
                     leading: Icon(AppIcons.logout, color: context.colors.error),
                     title: Text(
-                      'Esci dall\'account',
+                      l10n.cloudSignOut,
                       style: TextStyle(color: context.colors.error),
                     ),
-                    subtitle: const Text(
-                      'I dati restano su Firebase; questo telefono viene svuotato',
-                    ),
+                    subtitle: Text(l10n.cloudSignOutHint),
                     onTap: () async {
                       final ok = await confirmAction(
                         context,
-                        title: 'Uscire dall\'account?',
-                        message: 'Le modifiche non ancora sincronizzate andranno perse. I dati sul cloud restano al sicuro.',
-                        confirmLabel: 'Esci',
+                        title: l10n.cloudSignOutConfirm,
+                        message: pending > 0
+                            ? l10n.dataWipeCloudPendingMessage(pending)
+                            : l10n.cloudSignOutMessage,
+                        confirmLabel: l10n.cloudSignOutAction,
                         destructive: true,
                       );
                       if (!ok) return;
-                      await cloud.signOut(ref.read(sharedPreferencesProvider));
-                      await ref.read(financeRepositoryProvider).wipeAll();
-                      ref.invalidate(cloudUserProvider);
-                      await ref
-                          .read(sessionControllerProvider.notifier)
-                          .reset();
+                      await resetThisDevice(ref, signOut: true);
                     },
                   ),
                 ],
@@ -162,13 +162,14 @@ class CloudSettingsScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Modalità attuale: ${session.mode.label}',
+                    l10n.cloudCurrentMode(session.mode.label),
                     style: context.text.titleMedium,
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Per sincronizzare due telefoni (Android + iPhone) in tempo reale serve il progetto Firebase configurato nell\'app, con accesso Email/Password, Firestore e le regole di sicurezza del repository. '
-                    'Il passaggio al cloud crea un nuovo spazio di coppia: i dati ${session.mode == DataMode.demo ? 'demo' : 'locali'} di questo telefono verranno sostituiti.',
+                    session.mode == DataMode.demo
+                        ? l10n.cloudSetupExplainDemo
+                        : l10n.cloudSetupExplainLocal,
                     style: context.text.bodySmall,
                   ),
                   const SizedBox(height: 14),
@@ -178,18 +179,18 @@ class CloudSettingsScreen extends ConsumerWidget {
                       onPressed: () async {
                         final ok = await confirmAction(
                           context,
-                          title: 'Passare al cloud?',
-                          message: 'Tornerai alla configurazione iniziale per accedere a Firebase e collegare il partner.',
-                          confirmLabel: 'Continua',
+                          title: l10n.cloudSwitchConfirm,
+                          message: session.mode == DataMode.local
+                              ? l10n.cloudSwitchMessageLocal
+                              : l10n.cloudSwitchMessage,
+                          confirmLabel: l10n.commonContinue,
+                          destructive: session.mode == DataMode.local,
                         );
                         if (!ok) return;
-                        await ref.read(financeRepositoryProvider).wipeAll();
-                        await ref
-                            .read(sessionControllerProvider.notifier)
-                            .reset();
+                        await resetThisDevice(ref);
                       },
                       icon: const Icon(AppIcons.cloudUpload),
-                      label: const Text('Configura la sincronizzazione'),
+                      label: Text(l10n.cloudSetup),
                     ),
                   ),
                 ],
@@ -199,8 +200,8 @@ class CloudSettingsScreen extends ConsumerWidget {
             MutedBox(
               child: Text(
                 cloud.isAvailable
-                    ? 'Firebase è configurato in questa build (progetto ${cloud.projectId}).'
-                    : 'Firebase non è configurato in questa build: servono android/app/google-services.json e ios/Runner/GoogleService-Info.plist del tuo progetto (vedi README).',
+                    ? l10n.cloudConfigured(cloud.projectId ?? '—')
+                    : l10n.cloudNotConfigured,
                 style: context.text.bodySmall,
               ),
             ),
@@ -211,6 +212,3 @@ class CloudSettingsScreen extends ConsumerWidget {
   }
 }
 
-final _pendingProvider = StreamProvider.autoDispose<int>(
-  (ref) => ref.watch(financeRepositoryProvider).watchPendingCount(),
-);

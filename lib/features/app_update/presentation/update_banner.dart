@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
@@ -55,13 +56,13 @@ class UpdateBanner extends ConsumerWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'FinCouple ${release.label} è disponibile',
+                                  context.l10n.updateBannerTitle(release.label),
                                   style: context.text.titleSmall?.copyWith(
                                     color: context.colors.onPrimaryContainer,
                                   ),
                                 ),
                                 Text(
-                                  'Tocca per le novità e il download',
+                                  context.l10n.updateBannerHint,
                                   style: context.text.bodySmall?.copyWith(
                                     color: context.colors.onPrimaryContainer
                                         .withValues(alpha: 0.8),
@@ -71,7 +72,7 @@ class UpdateBanner extends ConsumerWidget {
                             ),
                           ),
                           IconButton(
-                            tooltip: 'Nascondi',
+                            tooltip: context.l10n.commonHide,
                             visualDensity: VisualDensity.compact,
                             color: context.colors.onPrimaryContainer,
                             onPressed: () {

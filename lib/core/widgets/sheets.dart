@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
+import '../utils/dates.dart';
 import '../utils/haptics.dart';
 
 /// Apre un bottom sheet morbido che si adatta alla tastiera.
@@ -33,7 +35,7 @@ Future<bool> confirmAction(
   BuildContext context, {
   required String title,
   required String message,
-  String confirmLabel = 'Conferma',
+  String? confirmLabel,
   bool destructive = false,
 }) async {
   final result = await showDialog<bool>(
@@ -44,7 +46,7 @@ Future<bool> confirmAction(
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
-          child: const Text('Annulla'),
+          child: Text(context.l10n.commonCancel),
         ),
         FilledButton(
           style: destructive
@@ -54,7 +56,7 @@ Future<bool> confirmAction(
                 )
               : null,
           onPressed: () => Navigator.pop(context, true),
-          child: Text(confirmLabel),
+          child: Text(confirmLabel ?? context.l10n.commonConfirm),
         ),
       ],
     ),
@@ -145,7 +147,6 @@ Future<DateTime?> pickDate(
     initialDate: initial ?? now,
     firstDate: first ?? DateTime(now.year - 10),
     lastDate: last ?? DateTime(now.year + 15),
-    locale: const Locale('it', 'IT'),
   );
 }
 
@@ -168,20 +169,6 @@ class _MonthPicker extends StatefulWidget {
 
 class _MonthPickerState extends State<_MonthPicker> {
   late int _year = widget.initial.year;
-  static const _names = [
-    'Gen',
-    'Feb',
-    'Mar',
-    'Apr',
-    'Mag',
-    'Giu',
-    'Lug',
-    'Ago',
-    'Set',
-    'Ott',
-    'Nov',
-    'Dic',
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -222,7 +209,9 @@ class _MonthPickerState extends State<_MonthPicker> {
               children: [
                 for (var m = 1; m <= 12; m++)
                   ChoiceChip(
-                    label: Center(child: Text(_names[m - 1])),
+                    label: Center(
+                      child: Text(Dates.monthOnly(DateTime(_year, m))),
+                    ),
                     selected:
                         widget.initial.year == _year &&
                         widget.initial.month == m,

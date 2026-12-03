@@ -28,6 +28,7 @@ import '../../features/settings/presentation/accounts_settings_screen.dart';
 import '../../features/settings/presentation/cloud_settings_screen.dart';
 import '../../features/settings/presentation/data_settings_screen.dart';
 import '../../features/settings/presentation/incomes_settings_screen.dart';
+import '../../features/settings/presentation/language_settings_screen.dart';
 import '../../features/settings/presentation/profile_settings_screen.dart';
 import '../../features/settings/presentation/recurring_settings_screen.dart';
 import '../../features/settings/presentation/security_settings_screen.dart';
@@ -272,6 +273,7 @@ GoRouter appRouter(Ref ref) {
           _route('recurring', (s) => const RecurringSettingsScreen()),
           _route('split', (s) => const SplitSettingsScreen()),
           _route('theme', (s) => const ThemeSettingsScreen()),
+          _route('language', (s) => const LanguageSettingsScreen()),
           _route('security', (s) => const SecuritySettingsScreen()),
           _route('cloud', (s) => const CloudSettingsScreen()),
           _route('data', (s) => const DataSettingsScreen()),
@@ -299,14 +301,18 @@ class FadeThroughBranchContainer extends StatelessWidget {
     return Stack(
       children: [
         for (var i = 0; i < children.length; i++)
-          _BranchView(active: i == currentIndex, child: children[i]),
+          _BranchView(
+            key: ValueKey('branch-$i'),
+            active: i == currentIndex,
+            child: children[i],
+          ),
       ],
     );
   }
 }
 
 class _BranchView extends StatelessWidget {
-  const _BranchView({required this.active, required this.child});
+  const _BranchView({super.key, required this.active, required this.child});
 
   final bool active;
   final Widget child;
@@ -318,22 +324,23 @@ class _BranchView extends StatelessWidget {
         ignoring: !active,
         child: ExcludeSemantics(
           excluding: !active,
-          child: TickerMode(
-            enabled: active,
-            child: AnimatedOpacity(
-              opacity: active ? 1 : 0,
-              duration: const Duration(milliseconds: 260),
-              curve: Curves.easeOut,
-              child: AnimatedSlide(
-                offset: active ? Offset.zero : const Offset(0, 0.012),
+          // Le animazioni di ingresso/uscita stanno FUORI dal TickerMode: con
+          // i ticker spenti la dissolvenza della scheda lasciata non partiva
+          // e, se questa stava sopra nello Stack (es. Obiettivi → Calendario),
+          // restava visibile al posto della nuova.
+          child: AnimatedOpacity(
+            opacity: active ? 1 : 0,
+            duration: const Duration(milliseconds: 260),
+            curve: Curves.easeOut,
+            child: AnimatedSlide(
+              offset: active ? Offset.zero : const Offset(0, 0.012),
+              duration: const Duration(milliseconds: 320),
+              curve: Curves.easeOutCubic,
+              child: AnimatedScale(
+                scale: active ? 1 : 0.985,
                 duration: const Duration(milliseconds: 320),
                 curve: Curves.easeOutCubic,
-                child: AnimatedScale(
-                  scale: active ? 1 : 0.985,
-                  duration: const Duration(milliseconds: 320),
-                  curve: Curves.easeOutCubic,
-                  child: child,
-                ),
+                child: TickerMode(enabled: active, child: child),
               ),
             ),
           ),

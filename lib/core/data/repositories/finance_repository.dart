@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../../domain/entities/entities.dart';
 import '../../domain/enums.dart';
 import '../../domain/ids.dart';
+import '../../l10n/l10n.dart';
 import '../local/app_database.dart';
 
 /// Insieme di entità da scrivere in un'unica transazione (seed demo,
@@ -41,6 +42,7 @@ class FinanceRepository {
     this._db, {
     required this.enqueueForSync,
     this.onLocalWrite,
+    this.onWipe,
   });
 
   final AppDatabase _db;
@@ -50,6 +52,10 @@ class FinanceRepository {
 
   /// Notifica al SyncEngine che ci sono modifiche da inviare.
   final void Function()? onLocalWrite;
+
+  /// Pulizia dello stato collegato al database (cursori di sincronizzazione)
+  /// eseguita dopo ogni [wipeAll].
+  final Future<void> Function()? onWipe;
 
   AppDatabase get database => _db;
 
@@ -150,6 +156,13 @@ class FinanceRepository {
   Future<Receipt?> getReceipt(String id) => (_db.select(
     _db.receipts,
   )..where((t) => t.id.equals(id))).getSingleOrNull();
+
+  Future<ScheduledExpense?> getScheduled(String id) => (_db.select(
+    _db.scheduledExpenses,
+  )..where((t) => t.id.equals(id))).getSingleOrNull();
+
+  Future<Goal?> getGoal(String id) =>
+      (_db.select(_db.goals)..where((t) => t.id.equals(id))).getSingleOrNull();
 
   Future<bool> hasAnyCouple() async =>
       (await _db.select(_db.couples).get()).isNotEmpty;
@@ -293,6 +306,52 @@ class FinanceRepository {
 
   Future<void> restoreAccount(Account a) =>
       saveAccount(a.copyWith(archivedAt: null));
+
+  /// Eliminazione (logica) di un conto creato per errore: consentita solo se
+  /// nessun movimento, entrata, ricorrenza o spesa programmata lo usa, così
+  /// saldi e storico non cambiano. Altrimenti il conto va archiviato.
+  Future<void> deleteAccount(Account a) async {
+    final inUse = await isAccountInUse(a.id);
+    if (inUse) {
+      throw StateError('Il conto ${a.id} ha dati collegati: va archiviato');
+    }
+    await saveAccount(a.copyWith(deletedAt: DateTime.now()));
+  }
+
+  /// Vero se il conto compare in movimenti, entrate, ricorrenze o spese
+  /// programmate non eliminate.
+  Future<bool> isAccountInUse(String accountId) async {
+    final tx = await (_db.select(_db.transactions)
+          ..where(
+            (t) =>
+                (t.accountId.equals(accountId) |
+                    t.toAccountId.equals(accountId)) &
+                t.deletedAt.isNull(),
+          )
+          ..limit(1))
+        .get();
+    if (tx.isNotEmpty) return true;
+    final incomes = await (_db.select(_db.incomes)
+          ..where((t) => t.accountId.equals(accountId) & t.deletedAt.isNull())
+          ..limit(1))
+        .get();
+    if (incomes.isNotEmpty) return true;
+    final rules = await (_db.select(_db.recurringRules)
+          ..where(
+            (t) =>
+                (t.accountId.equals(accountId) |
+                    t.toAccountId.equals(accountId)) &
+                t.deletedAt.isNull(),
+          )
+          ..limit(1))
+        .get();
+    if (rules.isNotEmpty) return true;
+    final scheduled = await (_db.select(_db.scheduledExpenses)
+          ..where((t) => t.accountId.equals(accountId) & t.deletedAt.isNull())
+          ..limit(1))
+        .get();
+    return scheduled.isNotEmpty;
+  }
 
   // ------------------------------------------------------- operazioni
   /// Aggiorna uno stipendio "da una certa data": chiude la versione attuale e
@@ -488,10 +547,12 @@ class FinanceRepository {
             income.isValidOn(payDate)) {
           final entries = <(String, String?)>[
             (income.label, null),
+            // Il secondo campo entra nell'id deterministico: resta fisso
+            // (in italiano) per non duplicare gli accrediti al cambio lingua.
             if (income.hasThirteenth && month.month == income.thirteenthMonth)
-              ('13ª mensilità', '13ª mensilità'),
+              (L10n.current.incomesThirteenth, '13ª mensilità'),
             if (income.hasFourteenth && month.month == income.fourteenthMonth)
-              ('14ª mensilità', '14ª mensilità'),
+              (L10n.current.incomesFourteenth, '14ª mensilità'),
           ];
           for (final (label, extra) in entries) {
             final id = Ids.incomeOccurrence(
@@ -549,5 +610,8 @@ class FinanceRepository {
     )..addColumns([count])).watchSingle().map((row) => row.read(count) ?? 0);
   }
 
-  Future<void> wipeAll() => _db.wipe();
+  Future<void> wipeAll() async {
+    await _db.wipe();
+    await onWipe?.call();
+  }
 }

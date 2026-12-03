@@ -91,7 +91,9 @@ class FinTransaction implements SyncEntity {
       return merchant!.trim();
     }
     if (note != null && note!.trim().isNotEmpty) return note!.trim();
-    if (subcategory != null && subcategory!.isNotEmpty) return subcategory!;
+    if (subcategory != null && subcategory!.isNotEmpty) {
+      return Macroarea.subcategoryLabel(subcategory!);
+    }
     return macroarea?.label ?? kind.label;
   }
 

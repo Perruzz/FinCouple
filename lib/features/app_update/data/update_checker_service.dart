@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../domain/app_release.dart';
 import '../domain/app_version.dart';
 
@@ -196,33 +197,33 @@ class UpdateCheckerService {
           return UpdateCheckResult(
             UpdateCheckStatus.failed,
             checkedAt: now,
-            message: 'GitHub ha limitato le richieste: riprova più tardi.',
+            message: L10n.current.updateErrorRateLimit,
           );
         default:
           return UpdateCheckResult(
             UpdateCheckStatus.failed,
             checkedAt: now,
-            message: 'GitHub non è disponibile (${response.statusCode}).',
+            message: L10n.current.updateErrorStatus(response.statusCode),
           );
       }
     } on TimeoutException {
       return UpdateCheckResult(
         UpdateCheckStatus.failed,
         checkedAt: now,
-        message: 'Il controllo ha impiegato troppo tempo.',
+        message: L10n.current.updateErrorTimeout,
       );
     } on FormatException {
       return UpdateCheckResult(
         UpdateCheckStatus.failed,
         checkedAt: now,
-        message: 'Risposta di GitHub non valida.',
+        message: L10n.current.updateErrorInvalid,
       );
     } catch (_) {
       // SocketException, ClientException, handshake TLS…: quasi sempre offline.
       return UpdateCheckResult(
         UpdateCheckStatus.failed,
         checkedAt: now,
-        message: 'Sei offline: controlla la connessione.',
+        message: L10n.current.updateErrorOffline,
       );
     }
   }

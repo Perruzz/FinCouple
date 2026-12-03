@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:csv/csv.dart';
 import 'package:excel/excel.dart' as xl;
+import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
@@ -14,6 +15,8 @@ import 'package:share_plus/share_plus.dart';
 import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
+import '../../../core/domain/macroarea.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/money.dart';
 import '../../goals_pac/domain/goal_math.dart';
@@ -35,18 +38,30 @@ enum ExportFormat {
 }
 
 enum ExportPeriod {
-  currentMonth('Mese corrente'),
-  lastThreeMonths('Ultimi 3 mesi'),
-  currentYear('Anno in corso'),
-  all('Tutto lo storico');
+  currentMonth,
+  lastThreeMonths,
+  currentYear,
+  all;
 
-  const ExportPeriod(this.label);
-  final String label;
+  String get label {
+    final l10n = L10n.current;
+    return switch (this) {
+      currentMonth => l10n.exportPeriodMonth,
+      lastThreeMonths => l10n.exportPeriodThreeMonths,
+      currentYear => l10n.exportPeriodYear,
+      all => l10n.exportPeriodAll,
+    };
+  }
 }
 
 /// Esportazione completa in CSV, Excel (.xlsx) e PDF, rispettando la
 /// privacy: vengono esportati solo i dati visibili al partner corrente.
+/// Intestazioni, etichette e formati seguono la lingua attiva ([L10n]).
 class ExportService {
+  /// Righe massime della tabella movimenti nel PDF (l'elenco completo è
+  /// sempre nel CSV e nell'Excel; oltre il limite il PDF lo segnala).
+  static const pdfTransactionLimit = 1500;
+
   ExportService(this.data, {required this.period, required this.scope});
 
   final FinanceData data;
@@ -87,25 +102,35 @@ class ExportService {
     return months;
   }();
 
-  String get fileBaseName =>
-      'FinCouple_${data.scopeLabel(scope).replaceAll(' ', '')}_${Dates.iso(_from)}_${Dates.iso(data.today)}';
+  AppLocalizations get _l10n => L10n.current;
 
-  List<String> get _headers => const [
-    'Data',
-    'Tipo',
-    'Descrizione',
-    'Macroarea',
-    'Sottocategoria',
-    'Conto',
-    'Pagato da',
-    'Di coppia',
-    'Ripartizione',
-    'Quota A',
-    'Quota B',
-    'Importo',
-    'Fissa',
-    'Note',
+  String get fileBaseName =>
+      'FinCouple_${data.scopeLabel(scope).replaceAll(RegExp(r'[^A-Za-z0-9]'), '')}_${Dates.iso(_from)}_${Dates.iso(data.today)}';
+
+  List<String> get _headers => [
+    _l10n.exportColDate,
+    _l10n.exportColType,
+    _l10n.commonDescription,
+    _l10n.commonMacroarea,
+    _l10n.exportColSubcategory,
+    _l10n.txFilterAccount,
+    _l10n.txPaidBy,
+    _l10n.txShared,
+    _l10n.exportColSplit,
+    _l10n.exportColShare(data.partnerA?.displayName ?? 'A'),
+    _l10n.exportColShare(data.partnerB?.displayName ?? 'B'),
+    _l10n.commonAmount,
+    _l10n.exportColFixed,
+    _l10n.txNoteLabel,
   ];
+
+  String _yesNo(bool value) => value ? _l10n.commonYes : _l10n.commonNo;
+
+  /// Importo testuale per il CSV: in italiano `1.250,50` (Excel italiano),
+  /// in inglese `1250.50` (senza separatore delle migliaia, che col
+  /// delimitatore "," renderebbe il numero ambiguo).
+  String _csvMoney(int cents) =>
+      L10n.isEnglish ? (cents / 100).toStringAsFixed(2) : Money.plain(cents);
 
   int _signed(FinTransaction t) => switch (t.kind) {
     TxKind.income ||
@@ -115,21 +140,21 @@ class ExportService {
   };
 
   List<Object?> _row(FinTransaction t, {required bool numeric}) {
-    Object money(int cents) => numeric ? cents / 100 : Money.plain(cents);
+    Object money(int cents) => numeric ? cents / 100 : _csvMoney(cents);
     return [
       numeric ? t.occurredOn : Dates.numeric(t.occurredOn),
       t.kind.label,
       t.title,
       t.macroarea?.label ?? '',
-      t.subcategory ?? '',
+      t.subcategory == null ? '' : Macroarea.subcategoryLabel(t.subcategory!),
       data.accountLabel(t.accountId),
       data.nameOf(t.partnerId),
-      t.isShared ? 'Sì' : 'No',
-      t.splitMode == null ? '' : data.splitModeLabel(t.splitMode!),
+      _yesNo(t.isShared),
+      t.splitMode == null ? '' : t.splitMode!.label,
       t.isShared ? money(t.shareACents) : '',
       t.isShared ? money(t.shareBCents) : '',
       money(_signed(t)),
-      t.isFixed ? 'Sì' : 'No',
+      _yesNo(t.isFixed),
       t.note ?? '',
     ];
   }
@@ -140,8 +165,10 @@ class ExportService {
       _headers,
       for (final t in transactions) _row(t, numeric: false),
     ];
-    // Separatore ";" + BOM: si apre correttamente con Excel in italiano.
-    final text = Csv.excel().encode(rows);
+    // BOM per gli accenti; separatore ";" per Excel in italiano (dove la
+    // virgola è il separatore decimale), "," per Excel in inglese.
+    final codec = L10n.isEnglish ? Csv(addBom: true) : Csv.excel();
+    final text = codec.encode(rows);
     return Uint8List.fromList(utf8.encode(text));
   }
 
@@ -191,8 +218,10 @@ class ExportService {
       _ => xl.TextCellValue(v.toString()),
     };
 
+    final l10n = _l10n;
+    final txSheet = l10n.exportSheetTransactions;
     writeSheet(
-      'Movimenti',
+      txSheet,
       _headers,
       [for (final t in transactions) _row(t, numeric: true).map(cell).toList()],
       widths: [12, 18, 28, 26, 18, 24, 12, 10, 22, 10, 10, 12, 8, 30],
@@ -225,27 +254,27 @@ class ExportService {
       ]);
     }
     writeSheet(
-      'Mensile',
-      const [
-        'Mese',
-        'Entrate',
-        'Uscite',
-        'Fisse',
-        'Variabili',
-        'Risparmio',
-        'Tasso di risparmio',
+      l10n.exportSheetMonthly,
+      [
+        l10n.exportColMonth,
+        l10n.chartIncome,
+        l10n.chartExpenses,
+        l10n.exportColFixedPlural,
+        l10n.exportColVariable,
+        l10n.exportColSavings,
+        l10n.exportColSavingsRate,
       ],
       monthlyRows,
       widths: [18, 12, 12, 12, 12, 12, 18],
     );
     writeSheet(
-      'Macroaree',
-      const [
-        'Macroarea',
-        'Totale',
-        'Movimenti',
-        '% delle uscite',
-        '% delle entrate',
+      l10n.exportSheetCategories,
+      [
+        l10n.commonMacroarea,
+        l10n.receiptTotal,
+        l10n.navTransactions,
+        l10n.exportColShareOfExpenses,
+        l10n.exportColShareOfIncome,
       ],
       [
         for (final e
@@ -270,15 +299,15 @@ class ExportService {
       widths: [30, 12, 12, 16, 16],
     );
     writeSheet(
-      'Obiettivi',
-      const [
-        'Obiettivo',
-        'Tipo',
-        'Target',
-        'Accantonato',
-        'Avanzamento',
-        'Scadenza',
-        'Quota mensile',
+      l10n.navGoals,
+      [
+        l10n.exportColGoal,
+        l10n.exportColType,
+        l10n.goalFormTarget,
+        l10n.exportColSaved,
+        l10n.exportColProgress,
+        l10n.goalDeadline,
+        l10n.goalFormMonthly,
       ],
       [
         for (final g in data.goals)
@@ -286,8 +315,8 @@ class ExportService {
             xl.TextCellValue(g.name),
             xl.TextCellValue(
               g.isCouple
-                  ? 'Di coppia'
-                  : 'Personale (${data.nameOf(g.ownerId)})',
+                  ? l10n.goalsCouple
+                  : l10n.goalPersonalOf(data.nameOf(g.ownerId)),
             ),
             xl.DoubleCellValue(g.targetCents / 100),
             xl.DoubleCellValue(data.savedFor(g) / 100),
@@ -308,15 +337,21 @@ class ExportService {
       widths: [32, 24, 12, 14, 14, 14, 14],
     );
     writeSheet(
-      'Conti',
-      const ['Conto', 'Tipo', 'Titolare', 'Visibilità', 'Saldo'],
+      l10n.exportSheetAccounts,
+      [
+        l10n.txFilterAccount,
+        l10n.exportColType,
+        l10n.exportColOwner,
+        l10n.exportColVisibility,
+        l10n.exportColBalance,
+      ],
       [
         for (final a in data.accounts)
           [
             xl.TextCellValue(a.name),
             xl.TextCellValue(a.type.label),
             xl.TextCellValue(
-              a.isJoint ? 'Cointestato' : data.nameOf(a.ownerId),
+              a.isJoint ? l10n.accountsJointLabel : data.nameOf(a.ownerId),
             ),
             xl.TextCellValue(a.visibility.label),
             xl.DoubleCellValue(data.balanceOf(a.id) / 100),
@@ -325,8 +360,8 @@ class ExportService {
       widths: [26, 20, 16, 14, 14],
     );
 
-    if (defaultSheet != 'Movimenti') book.delete(defaultSheet);
-    book.setDefaultSheet('Movimenti');
+    if (defaultSheet != txSheet) book.delete(defaultSheet);
+    book.setDefaultSheet(txSheet);
     final bytes = book.encode();
     if (bytes == null) throw StateError('Impossibile generare il file Excel');
     return Uint8List.fromList(bytes);
@@ -342,6 +377,7 @@ class ExportService {
       .trim();
 
   Future<Uint8List> buildPdf() async {
+    final l10n = _l10n;
     final engine = AnalyticsEngine(data);
     final reports = [for (final m in _months) engine.monthly(m, scope)];
     final income = reports.fold<int>(0, (s, r) => s + r.income);
@@ -357,10 +393,10 @@ class ExportService {
     final sortedMacro = macro.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
     final maxMacro = sortedMacro.isEmpty ? 1 : sortedMacro.first.value;
-    const accent = PdfColor.fromInt(0xFF5E8B65);
+    const accent = PdfColor.fromInt(0xFF527958);
     const soft = PdfColor.fromInt(0xFFEDEADD);
 
-    final doc = pw.Document(title: 'Report FinCouple', author: 'FinCouple');
+    final doc = pw.Document(title: l10n.exportPdfTitle, author: 'FinCouple');
     pw.Widget kpi(String label, String value) => pw.Expanded(
       child: pw.Container(
         margin: const pw.EdgeInsets.all(4),
@@ -390,6 +426,8 @@ class ExportService {
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.all(32),
+        // Abbastanza pagine per l'elenco completo dei movimenti.
+        maxPages: 200,
         header: (context) => pw.Container(
           padding: const pw.EdgeInsets.only(bottom: 8),
           decoration: const pw.BoxDecoration(
@@ -399,7 +437,7 @@ class ExportService {
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             children: [
               pw.Text(
-                'FinCouple - Report finanziario',
+                _pdfSafe(l10n.exportPdfHeader),
                 style: pw.TextStyle(
                   fontSize: 16,
                   fontWeight: pw.FontWeight.bold,
@@ -416,7 +454,13 @@ class ExportService {
         footer: (context) => pw.Align(
           alignment: pw.Alignment.centerRight,
           child: pw.Text(
-            'Generato il ${Dates.numeric(data.today)} - pagina ${context.pageNumber}/${context.pagesCount}',
+            _pdfSafe(
+              l10n.exportPdfFooter(
+                Dates.numeric(data.today),
+                context.pageNumber,
+                context.pagesCount,
+              ),
+            ),
             style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600),
           ),
         ),
@@ -427,17 +471,22 @@ class ExportService {
             style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold),
           ),
           pw.Text(
-            'Periodo: ${Dates.numeric(_from)} - ${Dates.numeric(data.today)}',
+            _pdfSafe(
+              l10n.exportPdfPeriod(
+                Dates.numeric(_from),
+                Dates.numeric(data.today),
+              ),
+            ),
             style: const pw.TextStyle(fontSize: 10),
           ),
           pw.SizedBox(height: 12),
           pw.Row(
             children: [
-              kpi('Entrate', Money.format(income)),
-              kpi('Uscite', Money.format(expenses)),
-              kpi('Risparmio', Money.format(income - expenses)),
+              kpi(l10n.chartIncome, Money.format(income)),
+              kpi(l10n.chartExpenses, Money.format(expenses)),
+              kpi(l10n.exportColSavings, Money.format(income - expenses)),
               kpi(
-                'Tasso di risparmio',
+                l10n.exportColSavingsRate,
                 income == 0
                     ? '-'
                     : Money.percent((income - expenses) / income, decimals: 1),
@@ -446,18 +495,18 @@ class ExportService {
           ),
           pw.Row(
             children: [
-              kpi('Spese fisse', Money.format(fixed)),
-              kpi('Spese variabili', Money.format(expenses - fixed)),
+              kpi(l10n.homeFixedCosts, Money.format(fixed)),
+              kpi(l10n.exportVariableCosts, Money.format(expenses - fixed)),
               kpi(
-                'Fisse / totale',
+                l10n.exportFixedShare,
                 expenses == 0 ? '-' : Money.percent(fixed / expenses),
               ),
-              kpi('Movimenti', '${transactions.length}'),
+              kpi(l10n.navTransactions, '${transactions.length}'),
             ],
           ),
           pw.SizedBox(height: 18),
           pw.Text(
-            'Spese per macroarea',
+            _pdfSafe(l10n.exportPdfByCategory),
             style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold),
           ),
           pw.SizedBox(height: 8),
@@ -518,7 +567,7 @@ class ExportService {
             ),
           pw.SizedBox(height: 18),
           pw.Text(
-            'Andamento mensile',
+            _pdfSafe(l10n.exportPdfMonthly),
             style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold),
           ),
           pw.SizedBox(height: 8),
@@ -535,13 +584,13 @@ class ExportService {
               for (var i = 1; i < 6; i++) i: pw.Alignment.centerRight,
             },
             headers: [
-              'Mese',
-              'Entrate',
-              'Uscite',
-              'Fisse',
-              'Risparmio',
-              'Tasso',
-            ],
+              l10n.exportColMonth,
+              l10n.chartIncome,
+              l10n.chartExpenses,
+              l10n.exportColFixedPlural,
+              l10n.exportColSavings,
+              l10n.exportColRate,
+            ].map(_pdfSafe).toList(),
             data: [
               for (final r in reports)
                 [
@@ -557,7 +606,7 @@ class ExportService {
           if (data.goals.isNotEmpty) ...[
             pw.SizedBox(height: 18),
             pw.Text(
-              'Obiettivi',
+              _pdfSafe(l10n.navGoals),
               style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold),
             ),
             pw.SizedBox(height: 8),
@@ -569,7 +618,13 @@ class ExportService {
               ),
               headerDecoration: const pw.BoxDecoration(color: accent),
               cellStyle: const pw.TextStyle(fontSize: 9),
-              headers: ['Obiettivo', 'Target', 'Accantonato', '%', 'Scadenza'],
+              headers: [
+                l10n.exportColGoal,
+                l10n.goalFormTarget,
+                l10n.exportColSaved,
+                '%',
+                l10n.goalDeadline,
+              ].map(_pdfSafe).toList(),
               data: [
                 for (final g in data.goals)
                   [
@@ -584,9 +639,14 @@ class ExportService {
           ],
           pw.SizedBox(height: 18),
           pw.Text(
-            'Movimenti',
+            _pdfSafe(l10n.navTransactions),
             style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold),
           ),
+          if (transactions.length > pdfTransactionLimit)
+            pw.Text(
+              _pdfSafe(l10n.exportPdfTruncated(pdfTransactionLimit)),
+              style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
+            ),
           pw.SizedBox(height: 8),
           pw.TableHelper.fromTextArray(
             headerStyle: pw.TextStyle(
@@ -597,9 +657,15 @@ class ExportService {
             headerDecoration: const pw.BoxDecoration(color: accent),
             cellStyle: const pw.TextStyle(fontSize: 8),
             cellAlignments: {4: pw.Alignment.centerRight},
-            headers: ['Data', 'Descrizione', 'Macroarea', 'Conto', 'Importo'],
+            headers: [
+              l10n.exportColDate,
+              l10n.commonDescription,
+              l10n.commonMacroarea,
+              l10n.txFilterAccount,
+              l10n.commonAmount,
+            ].map(_pdfSafe).toList(),
             data: [
-              for (final t in transactions.reversed.take(400))
+              for (final t in transactions.reversed.take(pdfTransactionLimit))
                 [
                   Dates.numeric(t.occurredOn),
                   _pdfSafe(t.title),
@@ -628,13 +694,16 @@ class ExportService {
     return file;
   }
 
-  Future<void> share(ExportFormat format) async {
+  /// Condivide il file (salva su File/Drive, invia…). [origin] è l'area del
+  /// pulsante che ha aperto la condivisione: su iPad è obbligatoria.
+  Future<void> share(ExportFormat format, {Rect? origin}) async {
     final file = await writeFile(format);
     await SharePlus.instance.share(
       ShareParams(
         files: [XFile(file.path, mimeType: format.mimeType)],
-        subject: 'Report FinCouple · ${period.label}',
-        title: 'Esporta ${format.label}',
+        subject: _l10n.exportShareSubject(period.label),
+        title: _l10n.exportShareTitle(format.label),
+        sharePositionOrigin: origin,
       ),
     );
   }

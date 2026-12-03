@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/domain/enums.dart';
 import '../../../../core/domain/finance_data.dart';
+import '../../../../core/l10n/l10n.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../../../core/sync/sync_engine.dart';
 import '../../../../core/sync/sync_providers.dart';
@@ -53,7 +54,9 @@ class DemoBanner extends ConsumerWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              '${isDemo ? 'Modalità Demo' : 'Modalità locale'} · vista di ${data.me.displayName}',
+              isDemo
+                  ? context.l10n.homeDemoBanner(data.me.displayName)
+                  : context.l10n.homeLocalBanner(data.me.displayName),
               style: context.text.labelLarge?.copyWith(
                 color: context.colors.onSecondaryContainer,
               ),
@@ -67,7 +70,7 @@ class DemoBanner extends ConsumerWidget {
                   .switchViewer(data.other!.id);
               showDialogSnack(
                 context,
-                'Ora vedi l\'app come ${data.other!.displayName}: i conti privati spariscono.',
+                context.l10n.homeViewerSwitched(data.other!.displayName),
               );
             },
             icon: const Icon(AppIcons.swap, size: 18),
@@ -99,17 +102,17 @@ class SyncBanner extends ConsumerWidget {
       SyncPhase.error => (
         AppIcons.cloudOff,
         context.fin.negative,
-        status.message ?? 'Errore di sincronizzazione',
+        status.message ?? context.l10n.cloudSyncError,
       ),
       SyncPhase.offline => (
         AppIcons.wifiOff,
         context.fin.warning,
-        status.message ?? 'Sei offline',
+        status.message ?? context.l10n.homeOffline,
       ),
       SyncPhase.syncing => (
         AppIcons.sync,
         context.colors.primary,
-        status.message ?? 'Sincronizzazione…',
+        status.message ?? context.l10n.syncInProgress,
       ),
       SyncPhase.idle => (AppIcons.cloudCheck, context.fin.positive, ''),
     };
@@ -126,7 +129,7 @@ class SyncBanner extends ConsumerWidget {
               TextButton(
                 onPressed: () =>
                     ref.read(syncControllerProvider.notifier).syncNow(),
-                child: const Text('Riprova'),
+                child: Text(context.l10n.commonRetry),
               ),
           ],
         ),
@@ -147,7 +150,7 @@ class RemindersStrip extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SectionHeader(
-          'Promemoria',
+          context.l10n.homeReminders,
           trailing: StatusPill(
             '${reminders.length}',
             color: context.colors.primary,
@@ -241,13 +244,14 @@ class QuickActionsGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final actions = <(IconData, String, String)>[
-      (AppIcons.duoScan, 'Scansiona', '/scanner'),
-      (AppIcons.duoHandshake, 'Salda conto', '/couple'),
-      (AppIcons.duoReport, 'Report', '/analytics'),
-      (AppIcons.duoVault, 'Patrimonio', '/net-worth'),
-      (AppIcons.duoReceipt, 'Scontrini', '/receipts'),
-      (AppIcons.duoWhatIf, 'What-If', '/goals/simulator'),
+      (AppIcons.duoScan, l10n.quickScan, '/scanner'),
+      (AppIcons.duoHandshake, l10n.quickSettle, '/couple'),
+      (AppIcons.duoReport, l10n.quickReport, '/analytics'),
+      (AppIcons.duoVault, l10n.quickNetWorth, '/net-worth'),
+      (AppIcons.duoReceipt, l10n.quickReceipts, '/receipts'),
+      (AppIcons.duoWhatIf, l10n.quickWhatIf, '/goals/simulator'),
     ];
     return GridView.count(
       padding: EdgeInsets.zero,
@@ -302,9 +306,9 @@ class GoalsPreview extends StatelessWidget {
       return AppCard(
         child: EmptyState(
           icon: AppIcons.duoTarget,
-          title: 'Nessun obiettivo',
-          message: 'Crea un salvadanaio per auto, casa o viaggi.',
-          actionLabel: 'Crea obiettivo',
+          title: context.l10n.goalsEmptyTitle,
+          message: context.l10n.goalsEmptyMessage,
+          actionLabel: context.l10n.goalsCreate,
           onAction: () => showGoalForm(context),
           compact: true,
         ),
@@ -372,7 +376,7 @@ class GoalsPreview extends StatelessWidget {
                         style: context.text.labelLarge,
                       ),
                       Text(
-                        ' / ${Money.formatRounded(g.targetCents)}',
+                        ' / ${context.moneyRounded(g.targetCents)}',
                         style: context.text.labelSmall,
                       ),
                     ],
@@ -421,7 +425,7 @@ class MonthOverviewCard extends ConsumerWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Spese di ${Dates.monthName(month)}',
+                  context.l10n.homeMonthExpenses(Dates.monthName(month)),
                   style: context.text.titleMedium,
                 ),
               ),
@@ -468,8 +472,9 @@ class MonthOverviewCard extends ConsumerWidget {
                     if (delta != null)
                       TrendText(
                         up: delta >= 0,
-                        text:
-                            '${Money.percent(delta.abs())} rispetto al mese scorso',
+                        text: context.l10n.homeVsLastMonth(
+                          Money.percent(delta.abs()),
+                        ),
                         color: delta > 0.1
                             ? context.fin.negative
                             : context.fin.positive,
@@ -490,7 +495,7 @@ class MonthOverviewCard extends ConsumerWidget {
                               ),
                             ),
                             Text(
-                              Money.formatRounded(t.amountCents),
+                              context.moneyRounded(t.amountCents),
                               style: context.text.labelMedium,
                             ),
                           ],
@@ -528,15 +533,18 @@ class LedgerMiniCard extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Chi deve cosa',
+                  context.l10n.ledgerWhoOwes,
                   style: context.text.labelMedium?.copyWith(
                     color: context.fin.textSecondary,
                   ),
                 ),
                 Text(
                   ledger.isSettled
-                      ? 'Siete in pari'
-                      : '${ledger.debtor!.displayName} deve a ${ledger.creditor!.displayName}',
+                      ? context.l10n.ledgerSettled
+                      : context.l10n.ledgerOwes(
+                          ledger.debtor!.displayName,
+                          ledger.creditor!.displayName,
+                        ),
                   style: context.text.titleSmall,
                 ),
               ],
@@ -572,9 +580,9 @@ class RecentTransactions extends StatelessWidget {
       child: recent.isEmpty
           ? EmptyState(
               icon: AppIcons.duoReceipt,
-              title: 'Nessun movimento',
-              message: 'Registra la prima spesa in pochi secondi.',
-              actionLabel: 'Spesa veloce',
+              title: context.l10n.txEmptyTitle,
+              message: context.l10n.txEmptyMessage,
+              actionLabel: context.l10n.homeFab,
               onAction: () => showQuickAdd(context),
               compact: true,
             )

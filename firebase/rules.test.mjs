@@ -407,6 +407,20 @@ describe('privacy dei conti', () => {
     await assertFails(setDoc(doc(db(B), cpath('accounts', 'b-new')), account('b-new', PA)));
     await assertSucceeds(setDoc(doc(db(B), cpath('accounts', 'b-new')), account('b-new', PB)));
   });
+
+  test('conto creato per errore: eliminazione logica solo da chi può modificarlo', async () => {
+    // L'app elimina solo conti senza movimenti, impostando deleted_at
+    // (i documenti non si cancellano mai davvero).
+    const removed = (id, owner, opts) => ({
+      ...account(id, owner, opts),
+      deleted_at: '2026-12-03T10:00:00.000Z',
+    });
+    await assertFails(setDoc(doc(db(B), cpath('accounts', 'a-tra')), removed('a-tra', PA), { merge: true }));
+    await assertSucceeds(setDoc(doc(db(A), cpath('accounts', 'a-tra')), removed('a-tra', PA), { merge: true }));
+    await assertSucceeds(
+      setDoc(doc(db(B), cpath('accounts', 'joint')), removed('joint', null, { joint: true }), { merge: true }),
+    );
+  });
 });
 
 describe('movimenti', () => {

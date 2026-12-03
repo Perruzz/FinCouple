@@ -4,9 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/domain/enums.dart';
 import '../../../../core/domain/finance_data.dart';
+import '../../../../core/l10n/l10n.dart';
 import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/utils/money.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/common.dart';
 import '../../../../core/widgets/money_text.dart';
@@ -28,6 +28,7 @@ class SafeToSpendCard extends ConsumerWidget {
         : scope;
     final budget = ref.watch(budgetProvider(effectiveScope));
     final fin = context.fin;
+    final l10n = context.l10n;
 
     return HeroCard(
       onTap: () => context.go('/goals'),
@@ -44,7 +45,7 @@ class SafeToSpendCard extends ConsumerWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Budget libero',
+                  l10n.homeFreeBudget,
                   style: context.text.titleSmall?.copyWith(
                     color: context.colors.onSurface.withValues(alpha: 0.8),
                   ),
@@ -67,7 +68,7 @@ class SafeToSpendCard extends ConsumerWidget {
           if (budget == null)
             const SizedBox(height: 120, child: LoadingView())
           else ...[
-            Text('Puoi spendere oggi', style: context.text.bodyMedium),
+            Text(l10n.homeCanSpendToday, style: context.text.bodyMedium),
             MoneyText(
               budget.safeToSpendToday,
               countUp: true,
@@ -79,8 +80,14 @@ class SafeToSpendCard extends ConsumerWidget {
             const SizedBox(height: 4),
             Text(
               budget.isOverBudget
-                  ? 'Hai superato il budget del mese di ${Money.formatRounded(-budget.remainingMonth)}'
-                  : 'Restano ${Money.formatRounded(budget.remainingMonth)} su ${Money.formatRounded(budget.safeToSpendMonth)} · ${budget.daysLeft} giorni',
+                  ? l10n.homeOverBudget(
+                      context.moneyRounded(-budget.remainingMonth),
+                    )
+                  : l10n.homeRemaining(
+                      budget.daysLeft,
+                      context.moneyRounded(budget.remainingMonth),
+                      context.moneyRounded(budget.safeToSpendMonth),
+                    ),
               style: context.text.bodySmall?.copyWith(
                 color: budget.isOverBudget
                     ? fin.negative
@@ -104,8 +111,8 @@ class SafeToSpendCard extends ConsumerWidget {
                 Expanded(
                   child: _Metric(
                     icon: AppIcons.duoInvestment,
-                    label: 'Surplus PAC',
-                    suffix: '/mese',
+                    label: l10n.homePacSurplus,
+                    suffix: l10n.commonPerMonthSuffix,
                     child: MoneyText(
                       budget.pacCapacity,
                       decimals: false,
@@ -117,8 +124,8 @@ class SafeToSpendCard extends ConsumerWidget {
                 Expanded(
                   child: _Metric(
                     icon: AppIcons.duoSavings,
-                    label: 'Obiettivi',
-                    suffix: '/mese',
+                    label: l10n.navGoals,
+                    suffix: l10n.commonPerMonthSuffix,
                     child: MoneyText(
                       budget.goalsProvision,
                       decimals: false,
@@ -129,8 +136,8 @@ class SafeToSpendCard extends ConsumerWidget {
                 Expanded(
                   child: _Metric(
                     icon: AppIcons.duoReceipt,
-                    label: 'Spese fisse',
-                    suffix: '/mese',
+                    label: l10n.homeFixedCosts,
+                    suffix: l10n.commonPerMonthSuffix,
                     child: MoneyText(
                       budget.fixedCosts,
                       decimals: false,
@@ -152,7 +159,7 @@ class SafeToSpendCard extends ConsumerWidget {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      'Dati parziali: alcuni conti del partner sono privati.',
+                      l10n.homePartialData,
                       style: context.text.labelSmall?.copyWith(
                         color: context.colors.onSurface.withValues(alpha: 0.6),
                       ),

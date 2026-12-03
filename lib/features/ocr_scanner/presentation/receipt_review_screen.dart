@@ -8,6 +8,7 @@ import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
 import '../../../core/domain/macroarea.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
@@ -34,14 +35,14 @@ class ReceiptReviewScreen extends ConsumerWidget {
     if (scan == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: const EmptyState(
+        body: EmptyState(
           icon: AppIcons.duoScan,
-          title: 'Nessuna scansione da revisionare',
+          title: context.l10n.reviewNothing,
         ),
       );
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('Conferma scontrino')),
+      appBar: AppBar(title: Text(context.l10n.reviewTitle)),
       body: FinanceDataBuilder(
         builder: (context, data) => _ReviewForm(scan: scan!, data: data),
       ),
@@ -96,7 +97,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
   Future<void> _save() async {
     if (_total <= 0 || _accountId == null) {
       await Haptics.error();
-      if (mounted) showSnack(context, 'Controlla importo e conto');
+      if (mounted) showSnack(context, context.l10n.reviewCheckFields);
       return;
     }
     setState(() => _saving = true);
@@ -146,17 +147,22 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
       if (!mounted) return;
       await showCelebration(
         context,
-        title: 'Scontrino archiviato',
+        title: context.l10n.reviewSavedTitle,
         message: _warranty
-            ? 'Ti ricorderemo la fine della garanzia il ${Dates.dayYear(Dates.addMonths(_date, _warrantyMonths))}.'
-            : '${Money.format(_total)} registrati su ${data.accountLabel(_accountId)}.',
+            ? context.l10n.reviewSavedWarranty(
+                Dates.dayYear(Dates.addMonths(_date, _warrantyMonths)),
+              )
+            : context.l10n.reviewSavedAmount(
+                Money.format(_total),
+                data.accountLabel(_accountId),
+              ),
         icon: AppIcons.duoReceipt,
       );
       if (mounted) context.pop();
     } catch (e) {
       if (mounted) {
         setState(() => _saving = false);
-        showSnack(context, 'Errore: $e');
+        showSnack(context, context.l10n.settingsSyncError('$e'));
       }
     }
   }
@@ -165,7 +171,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
   Widget build(BuildContext context) {
     final data = widget.data;
     final parsed = widget.scan.parsed;
-    if (_saving) return const LoadingView(message: 'Archivio lo scontrino…');
+    if (_saving) return LoadingView(message: context.l10n.reviewSaving);
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
       children: [
@@ -199,15 +205,17 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
                   children: [
                     Text(
                       parsed.isEmpty
-                          ? 'Testo non riconosciuto'
-                          : 'Dati riconosciuti',
+                          ? context.l10n.reviewNotRecognized
+                          : context.l10n.reviewRecognized,
                       style: context.text.titleSmall,
                     ),
                     const SizedBox(height: 4),
                     Text(
                       parsed.isEmpty
-                          ? 'Inserisci i dati a mano: la foto resta comunque in archivio.'
-                          : 'Affidabilità ${Money.percent(parsed.confidence)} · controlla prima di salvare.',
+                          ? context.l10n.reviewManual
+                          : context.l10n.reviewConfidence(
+                              Money.percent(parsed.confidence),
+                            ),
                       style: context.text.bodySmall,
                     ),
                     const SizedBox(height: 8),
@@ -227,7 +235,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               EuroField(
-                label: 'Totale',
+                label: context.l10n.receiptTotal,
                 initialCents: _total,
                 onChanged: (c) => _total = c ?? 0,
               ),
@@ -235,9 +243,9 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
               TextField(
                 controller: _merchant,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(
-                  labelText: 'Esercente',
-                  prefixIcon: Icon(AppIcons.store),
+                decoration: InputDecoration(
+                  labelText: context.l10n.receiptMerchant,
+                  prefixIcon: const Icon(AppIcons.store),
                 ),
               ),
               ListTile(
@@ -246,8 +254,8 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
                 title: Text(Dates.full(_date)),
                 subtitle: Text(
                   parsed.date == null
-                      ? 'Data non trovata: impostata a oggi'
-                      : 'Data letta dallo scontrino',
+                      ? context.l10n.reviewDateMissing
+                      : context.l10n.reviewDateRead,
                 ),
                 trailing: const Icon(AppIcons.eventPlan),
                 onTap: () async {
@@ -264,7 +272,11 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
         ),
         const SizedBox(height: 14),
         Text(
-          'Macroarea${parsed.category != null ? ' (suggerita: ${parsed.category!.shortLabel})' : ''}',
+          parsed.category != null
+              ? context.l10n.reviewSuggestedCategory(
+                  parsed.category!.shortLabel,
+                )
+              : context.l10n.commonMacroarea,
           style: context.text.labelLarge,
         ),
         const SizedBox(height: 8),
@@ -286,7 +298,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
           ],
         ),
         const SizedBox(height: 16),
-        Text('Quale liquidità diminuire?', style: context.text.labelLarge),
+        Text(context.l10n.reviewWhichAccount, style: context.text.labelLarge),
         const SizedBox(height: 8),
         Wrap(
           spacing: 6,
@@ -301,7 +313,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
                 ),
                 label: Text(
                   a.isJoint
-                      ? '${a.name} · Nostro'
+                      ? '${a.name} · ${context.l10n.commonOurs}'
                       : '${a.name} · ${data.nameOf(a.ownerId)}',
                 ),
                 selected: _accountId == a.id,
@@ -315,7 +327,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
         if (data.isPaired)
           AppSwitchTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Spesa di coppia'),
+            title: Text(context.l10n.recurringCoupleExpense),
             subtitle: Text(data.splitModeLabel(data.couple.splitMode)),
             value: _shared,
             onChanged: (v) => setState(() => _shared = v),
@@ -328,21 +340,23 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
               AppSwitchTile(
                 contentPadding: EdgeInsets.zero,
                 secondary: const Icon(AppIcons.duoWarranty),
-                title: const Text('Promemoria garanzia'),
+                title: Text(context.l10n.reviewWarranty),
                 subtitle: Text(
                   parsed.suggestWarranty
-                      ? 'Sembra un prodotto con garanzia legale'
-                      : 'Elettronica, elettrodomestici…',
+                      ? context.l10n.reviewWarrantySuggested
+                      : context.l10n.reviewWarrantyHint,
                 ),
                 value: _warranty,
                 onChanged: (v) => setState(() => _warranty = v),
               ),
               if (_warranty) ...[
                 SegmentedButton<int>(
-                  segments: const [
-                    ButtonSegment(value: 12, label: Text('12 mesi')),
-                    ButtonSegment(value: 24, label: Text('24 mesi')),
-                    ButtonSegment(value: 36, label: Text('36 mesi')),
+                  segments: [
+                    for (final months in const [12, 24, 36])
+                      ButtonSegment(
+                        value: months,
+                        label: Text(context.l10n.reviewMonths(months)),
+                      ),
                   ],
                   selected: {_warrantyMonths},
                   showSelectedIcon: false,
@@ -351,7 +365,9 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Scadenza: ${Dates.dayYear(Dates.addMonths(_date, _warrantyMonths))}',
+                  context.l10n.reviewWarrantyExpiry(
+                    Dates.dayYear(Dates.addMonths(_date, _warrantyMonths)),
+                  ),
                   style: context.text.bodySmall,
                 ),
               ],
@@ -362,13 +378,16 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
         FilledButton.icon(
           onPressed: _save,
           icon: const Icon(AppIcons.check),
-          label: const Text('Salva spesa e scontrino'),
+          label: Text(context.l10n.reviewSave),
         ),
         if (parsed.rawText.isNotEmpty)
           Theme(
             data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
             child: ExpansionTile(
-              title: Text('Testo riconosciuto', style: context.text.labelLarge),
+              title: Text(
+                context.l10n.reviewRawText,
+                style: context.text.labelLarge,
+              ),
               children: [
                 MutedBox(
                   child: SelectableText(
@@ -385,7 +404,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
-              'La foto compressa verrà caricata su Firebase Storage, nella cartella privata della coppia.',
+              context.l10n.reviewCloudNote,
               style: context.text.labelSmall,
               textAlign: TextAlign.center,
             ),

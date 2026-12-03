@@ -4,12 +4,15 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../services/app_lock.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
 import '../utils/haptics.dart';
 
-/// Sovrappone la schermata di sblocco biometrico quando l'app è bloccata.
+/// Sovrappone la schermata di sblocco biometrico quando l'app è bloccata e
+/// una copertura sfocata quando non è in primo piano (anteprima nel
+/// selettore delle app recenti).
 class LockGate extends ConsumerWidget {
   const LockGate({super.key, required this.child});
 
@@ -17,12 +20,33 @@ class LockGate extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final locked = ref.watch(appLockProvider);
+    final lock = ref.watch(appLockProvider);
     return Stack(
       children: [
         child,
-        if (locked) const Positioned.fill(child: _LockScreen()),
+        if (lock.locked)
+          const Positioned.fill(child: _LockScreen())
+        else if (lock.covered)
+          const Positioned.fill(child: _PrivacyCover()),
       ],
+    );
+  }
+}
+
+/// Copertura senza interazioni: nasconde i dati finché l'app torna attiva.
+class _PrivacyCover extends StatelessWidget {
+  const _PrivacyCover();
+
+  @override
+  Widget build(BuildContext context) {
+    return BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+      child: ColoredBox(
+        color: context.colors.surface.withValues(alpha: 0.9),
+        child: Center(
+          child: Icon(AppIcons.lock, size: 48, color: context.colors.primary),
+        ),
+      ),
     );
   }
 }
@@ -96,21 +120,31 @@ class _LockScreenState extends ConsumerState<_LockScreen> {
                         curve: Curves.easeInOut,
                       ),
                   const SizedBox(height: 24),
-                  Text('FinCouple è protetta', style: context.text.titleLarge),
-                  const SizedBox(height: 6),
                   Text(
-                    _failed
-                        ? 'Autenticazione non riuscita, riprova.'
-                        : 'Sblocca con la biometria del telefono.',
-                    style: context.text.bodyMedium?.copyWith(
-                      color: context.fin.textSecondary,
+                    context.l10n.lockTitle,
+                    style: context.text.titleLarge,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 6),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 32),
+                    child: Text(
+                      _failed
+                          ? context.l10n.lockFailed
+                          : context.l10n.lockPrompt,
+                      textAlign: TextAlign.center,
+                      style: context.text.bodyMedium?.copyWith(
+                        color: context.fin.textSecondary,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 24),
                   FilledButton.icon(
                     onPressed: _busy ? null : _unlock,
                     icon: const Icon(AppIcons.fingerprint),
-                    label: Text(_busy ? 'Verifica in corso…' : 'Sblocca'),
+                    label: Text(
+                      _busy ? context.l10n.lockVerifying : context.l10n.lockUnlock,
+                    ),
                   ),
                 ],
               ),

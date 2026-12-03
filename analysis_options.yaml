@@ -6,6 +6,9 @@ analyzer:
     - android/**
     - ios/**
     - "**/*.g.dart"
+    # Generati da gen-l10n: referenziano i delegate legacy di
+    # flutter_localizations, che l'app non usa (vedi lib/core/l10n/l10n.dart).
+    - lib/l10n/app_localizations*.dart
   language:
     strict-casts: true
     strict-raw-types: true

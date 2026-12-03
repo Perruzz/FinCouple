@@ -7,6 +7,7 @@ import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
 import '../../../core/domain/macroarea.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
@@ -72,6 +73,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         t.merchant,
         t.note,
         t.subcategory,
+        if (t.subcategory != null) Macroarea.subcategoryLabel(t.subcategory!),
         t.macroarea?.label,
         data.accountLabel(t.accountId),
       ].whereType<String>().join(' ').toLowerCase();
@@ -92,7 +94,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         heroTag: 'fab-transactions',
         onPressed: () => showQuickAdd(context),
         icon: const Icon(AppIcons.add),
-        label: const Text('Movimento'),
+        label: Text(context.l10n.txFab),
       ),
       body: FinanceDataBuilder(
         builder: (context, data) {
@@ -113,10 +115,10 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
             slivers: [
               SliverAppBar(
                 pinned: true,
-                title: const Text('Movimenti'),
+                title: Text(context.l10n.navTransactions),
                 actions: [
                   IconButton(
-                    tooltip: 'Cerca',
+                    tooltip: context.l10n.txSearch,
                     icon: Icon(
                       _showSearch ? AppIcons.searchOff : AppIcons.search,
                     ),
@@ -129,12 +131,12 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                     }),
                   ),
                   IconButton(
-                    tooltip: 'Archivio scontrini',
+                    tooltip: context.l10n.receiptsArchiveTitle,
                     icon: const Icon(AppIcons.duoReceipt),
                     onPressed: () => context.push('/receipts'),
                   ),
                   IconButton(
-                    tooltip: 'Analisi',
+                    tooltip: context.l10n.analyticsTitle,
                     icon: const Icon(AppIcons.duoReport),
                     onPressed: () => context.push('/analytics'),
                   ),
@@ -153,10 +155,9 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                                 child: TextField(
                                   controller: _search,
                                   autofocus: true,
-                                  decoration: const InputDecoration(
-                                    hintText:
-                                        'Cerca esercente, nota, categoria…',
-                                    prefixIcon: Icon(AppIcons.search),
+                                  decoration: InputDecoration(
+                                    hintText: context.l10n.txSearchHint,
+                                    prefixIcon: const Icon(AppIcons.search),
                                   ),
                                   onChanged: (v) => setState(() => _query = v),
                                 ),
@@ -188,21 +189,21 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                           children: [
                             Expanded(
                               child: _Total(
-                                label: 'Uscite',
+                                label: context.l10n.chartExpenses,
                                 cents: -totalOut,
                                 color: context.colors.onSurface,
                               ),
                             ),
                             Expanded(
                               child: _Total(
-                                label: 'Entrate',
+                                label: context.l10n.chartIncome,
                                 cents: totalIn,
                                 color: context.fin.positive,
                               ),
                             ),
                             Expanded(
                               child: _Total(
-                                label: 'Movimenti',
+                                label: context.l10n.navTransactions,
                                 count: items.length,
                               ),
                             ),
@@ -221,14 +222,14 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                         ? AppIcons.duoSearch
                         : AppIcons.duoReceipt,
                     title: _hasFilters || _query.isNotEmpty
-                        ? 'Nessun risultato'
-                        : 'Ancora nessun movimento',
+                        ? context.l10n.txNoResults
+                        : context.l10n.txNoneYet,
                     message: _hasFilters || _query.isNotEmpty
-                        ? 'Prova a cambiare i filtri di ricerca.'
-                        : 'Registra la prima spesa in meno di 5 secondi.',
+                        ? context.l10n.txNoResultsHint
+                        : context.l10n.txNoneYetHint,
                     actionLabel: _hasFilters || _query.isNotEmpty
                         ? null
-                        : 'Aggiungi spesa',
+                        : context.l10n.txAddExpense,
                     onAction: () => showQuickAdd(context),
                   ),
                 )
@@ -331,12 +332,12 @@ class _DismissibleTile extends ConsumerWidget {
       },
       onDismissed: (_) {
         final service = ref.read(transactionServiceProvider);
-        service.delete(tx);
+        service.delete(tx, data: data);
         showSnack(
           context,
-          'Movimento eliminato',
-          actionLabel: 'Annulla',
-          onAction: () => service.restore(tx),
+          context.l10n.txDeleted,
+          actionLabel: context.l10n.commonUndo,
+          onAction: () => service.restore(tx, data: data),
         );
       },
       child: tile,
@@ -405,11 +406,11 @@ class _FilterBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ownerLabels = {
-      _OwnerFilter.all: 'Tutti',
-      _OwnerFilter.mine: 'Miei',
+      _OwnerFilter.all: context.l10n.txFilterAll,
+      _OwnerFilter.mine: context.l10n.txFilterMine,
       if (data.other != null)
-        _OwnerFilter.partner: 'Di ${data.other!.displayName}',
-      _OwnerFilter.shared: 'Di coppia',
+        _OwnerFilter.partner: context.l10n.accountsOf(data.other!.displayName),
+      _OwnerFilter.shared: context.l10n.txShared,
     };
     return SizedBox(
       height: 40,
@@ -422,7 +423,7 @@ class _FilterBar extends StatelessWidget {
               child: BouncyTap(
                 child: ActionChip(
                   avatar: const Icon(AppIcons.close, size: 16),
-                  label: const Text('Azzera'),
+                  label: Text(context.l10n.txFilterReset),
                   onPressed: () {
                     Haptics.light();
                     onClear!();
@@ -447,9 +448,9 @@ class _FilterBar extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(right: 6),
             child: _MenuChip<Macroarea>(
-              label: macroarea?.shortLabel ?? 'Macroarea',
+              label: macroarea?.shortLabel ?? context.l10n.commonMacroarea,
               active: macroarea != null,
-              allLabel: 'Tutte le macroaree',
+              allLabel: context.l10n.txFilterAllCategories,
               entries: [for (final m in Macroarea.values) (m, m.label, m.icon)],
               onSelected: onMacroarea,
             ),
@@ -457,15 +458,17 @@ class _FilterBar extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(right: 6),
             child: _MenuChip<String>(
-              label: accountId == null ? 'Conto' : data.accountLabel(accountId),
+              label: accountId == null
+                  ? context.l10n.txFilterAccount
+                  : data.accountLabel(accountId),
               active: accountId != null,
-              allLabel: 'Tutti i conti',
+              allLabel: context.l10n.txFilterAllAccounts,
               entries: [
                 for (final a in data.accounts)
                   (
                     a.id,
                     a.isJoint
-                        ? '${a.name} (cointestato)'
+                        ? context.l10n.txJointAccountName(a.name)
                         : '${a.name} · ${data.nameOf(a.ownerId)}',
                     a.type.icon,
                   ),
@@ -474,9 +477,9 @@ class _FilterBar extends StatelessWidget {
             ),
           ),
           _MenuChip<DateTime>(
-            label: month == null ? 'Periodo' : Dates.month(month!),
+            label: month == null ? context.l10n.txFilterPeriod : Dates.month(month!),
             active: month != null,
-            allLabel: 'Tutto il periodo',
+            allLabel: context.l10n.txFilterAllTime,
             entries: [
               for (var i = 0; i < 12; i++)
                 () {

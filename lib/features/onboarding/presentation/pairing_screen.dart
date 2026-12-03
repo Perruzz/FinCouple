@@ -7,6 +7,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/ids.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../core/services/cloud_service.dart';
@@ -46,7 +47,7 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
   Future<void> _create() async {
     final draft = ref.read(onboardingDraftHolderProvider);
     if (!draft.me.isValid) {
-      setState(() => _error = 'Inserisci il tuo nome');
+      setState(() => _error = context.l10n.wizardNameRequired);
       return;
     }
     setState(() {
@@ -85,11 +86,11 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
   Future<void> _joinCouple(String code) async {
     final draft = ref.read(onboardingDraftHolderProvider);
     if (!draft.me.isValid) {
-      setState(() => _error = 'Inserisci il tuo nome');
+      setState(() => _error = context.l10n.wizardNameRequired);
       return;
     }
     if (code.trim().length < 6) {
-      setState(() => _error = 'Il codice invito ha 6 caratteri');
+      setState(() => _error = context.l10n.pairCodeLength);
       return;
     }
     setState(() {
@@ -140,23 +141,23 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
   Widget build(BuildContext context) {
     final draft = ref.watch(onboardingDraftHolderProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Spazio di coppia')),
+      appBar: AppBar(title: Text(context.l10n.profileCoupleSpace)),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
           children: [
             if (_inviteCode == null) ...[
               SegmentedButton<bool>(
-                segments: const [
+                segments: [
                   ButtonSegment(
                     value: false,
-                    label: Text('Crea lo spazio'),
-                    icon: Icon(AppIcons.homeAdd),
+                    label: Text(context.l10n.pairCreate),
+                    icon: const Icon(AppIcons.homeAdd),
                   ),
                   ButtonSegment(
                     value: true,
-                    label: Text('Unisciti'),
-                    icon: Icon(AppIcons.scan),
+                    label: Text(context.l10n.pairJoin),
+                    icon: const Icon(AppIcons.scan),
                   ),
                 ],
                 selected: {_join},
@@ -171,14 +172,14 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Chi sei?', style: context.text.titleMedium),
+                    Text(context.l10n.pairWho, style: context.text.titleMedium),
                     const SizedBox(height: 12),
                     TextFormField(
                       initialValue: draft.me.name,
                       textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(
-                        labelText: 'Il tuo nome',
-                        prefixIcon: Icon(AppIcons.user),
+                      decoration: InputDecoration(
+                        labelText: context.l10n.wizardYourName,
+                        prefixIcon: const Icon(AppIcons.user),
                       ),
                       onChanged: (v) => draft.me.name = v,
                     ),
@@ -204,9 +205,9 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
                       TextField(
                         controller: _coupleName,
                         textCapitalization: TextCapitalization.words,
-                        decoration: const InputDecoration(
-                          labelText: 'Nome dello spazio (es. Casa Rossi)',
-                          prefixIcon: Icon(AppIcons.duoHouse),
+                        decoration: InputDecoration(
+                          labelText: context.l10n.pairSpaceName,
+                          prefixIcon: const Icon(AppIcons.duoHouse),
                         ),
                       ),
                       const SizedBox(height: 14),
@@ -214,7 +215,7 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
                         width: double.infinity,
                         child: FilledButton(
                           onPressed: _busy ? null : _create,
-                          child: const Text('Crea e genera invito'),
+                          child: Text(context.l10n.pairCreateInvite),
                         ),
                       ),
                     ],
@@ -232,8 +233,8 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
                         style: context.text.headlineSmall?.copyWith(
                           letterSpacing: 6,
                         ),
-                        decoration: const InputDecoration(
-                          labelText: 'Codice invito',
+                        decoration: InputDecoration(
+                          labelText: context.l10n.pairInviteCode,
                           counterText: '',
                         ),
                       ),
@@ -244,7 +245,7 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
                             child: OutlinedButton.icon(
                               onPressed: _busy ? null : _scan,
                               icon: const Icon(AppIcons.scan),
-                              label: const Text('Scansiona QR'),
+                              label: Text(context.l10n.pairScanQr),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -253,7 +254,7 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
                               onPressed: _busy
                                   ? null
                                   : () => _joinCouple(_code.text),
-                              child: const Text('Unisciti'),
+                              child: Text(context.l10n.pairJoin),
                             ),
                           ),
                         ],
@@ -303,10 +304,10 @@ class _InviteView extends ConsumerWidget {
         AppCard(
           child: Column(
             children: [
-              Text('Invita il tuo partner', style: context.text.titleLarge),
+              Text(context.l10n.pairInviteTitle, style: context.text.titleLarge),
               const SizedBox(height: 6),
               Text(
-                'Sul suo telefono: Sincronizza con il partner → Unisciti → scansiona il QR o digita il codice.',
+                context.l10n.pairInviteHint,
                 style: context.text.bodySmall,
                 textAlign: TextAlign.center,
               ),
@@ -339,7 +340,9 @@ class _InviteView extends ConsumerWidget {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          '${partner?.displayName ?? 'Il partner'} si è unito!',
+                          context.l10n.pairJoined(
+                            partner?.displayName ?? context.l10n.commonPartner,
+                          ),
                           style: context.text.titleSmall,
                         ),
                       ),
@@ -357,7 +360,7 @@ class _InviteView extends ConsumerWidget {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          'In attesa del partner… puoi continuare intanto.',
+                          context.l10n.pairWaiting,
                           style: context.text.bodySmall,
                         ),
                       ),
@@ -370,7 +373,7 @@ class _InviteView extends ConsumerWidget {
           width: double.infinity,
           child: FilledButton(
             onPressed: () => context.push('/onboarding/setup?role=creator'),
-            child: const Text('Continua con la configurazione'),
+            child: Text(context.l10n.pairContinueSetup),
           ),
         ),
       ],
@@ -435,7 +438,7 @@ class _QrScannerPageState extends State<_QrScannerPage> {
       appBar: AppBar(
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
-        title: const Text('Scansiona il QR del partner'),
+        title: Text(context.l10n.pairScanTitle),
       ),
       body: Stack(
         children: [
@@ -456,7 +459,7 @@ class _QrScannerPageState extends State<_QrScannerPage> {
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Text(
-                  'Fotocamera non disponibile (${error.errorCode.name}). Digita il codice a mano.',
+                  context.l10n.pairCameraUnavailable(error.errorCode.name),
                   style: const TextStyle(color: Colors.white),
                   textAlign: TextAlign.center,
                 ),

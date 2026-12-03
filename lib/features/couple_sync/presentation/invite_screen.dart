@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/domain/enums.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/services/cloud_service.dart';
 import '../../../core/theme/app_icons.dart';
@@ -19,7 +20,7 @@ class InviteScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Invita il partner')),
+      appBar: AppBar(title: Text(context.l10n.cloudInvitePartner)),
       body: FinanceDataBuilder(
         builder: (context, data) {
           final code = data.couple.inviteCode ?? '------';
@@ -34,8 +35,11 @@ class InviteScreen extends ConsumerWidget {
                     const SizedBox(height: 4),
                     Text(
                       data.isPaired
-                          ? '${data.partnerA?.displayName} e ${data.partnerB?.displayName} sono collegati'
-                          : 'In attesa che il partner si unisca',
+                          ? context.l10n.inviteLinked(
+                              data.partnerA?.displayName ?? 'A',
+                              data.partnerB?.displayName ?? 'B',
+                            )
+                          : context.l10n.inviteWaiting,
                       style: context.text.bodySmall,
                     ),
                     const SizedBox(height: 18),
@@ -55,10 +59,10 @@ class InviteScreen extends ConsumerWidget {
                         OutlinedButton.icon(
                           onPressed: () {
                             Clipboard.setData(ClipboardData(text: code));
-                            showSnack(context, 'Codice copiato');
+                            showSnack(context, context.l10n.inviteCopied);
                           },
                           icon: const Icon(AppIcons.copy),
-                          label: const Text('Copia'),
+                          label: Text(context.l10n.inviteCopy),
                         ),
                         if (isCloud)
                           OutlinedButton.icon(
@@ -72,7 +76,7 @@ class InviteScreen extends ConsumerWidget {
                                       data.couple.copyWith(inviteCode: newCode),
                                     );
                                 if (context.mounted) {
-                                  showSnack(context, 'Nuovo codice generato');
+                                  showSnack(context, context.l10n.inviteRegenerated);
                                 }
                               } catch (e) {
                                 if (context.mounted) {
@@ -84,7 +88,7 @@ class InviteScreen extends ConsumerWidget {
                               }
                             },
                             icon: const Icon(AppIcons.refresh),
-                            label: const Text('Rigenera'),
+                            label: Text(context.l10n.inviteRegenerate),
                           ),
                       ],
                     ),
@@ -103,8 +107,10 @@ class InviteScreen extends ConsumerWidget {
                     Expanded(
                       child: Text(
                         isCloud
-                            ? 'Il partner deve installare FinCouple, scegliere "Sincronizza con il partner" e unirsi con questo codice.'
-                            : 'Sei in modalità ${data.mode.label.toLowerCase()}: il pairing tra telefoni richiede la modalità Cloud (Impostazioni → Sincronizzazione).',
+                            ? context.l10n.inviteCloudHint
+                            : context.l10n.inviteLocalHint(
+                                data.mode.label.toLowerCase(),
+                              ),
                         style: context.text.bodySmall,
                       ),
                     ),

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
@@ -30,7 +31,7 @@ class GoalsScreen extends ConsumerWidget {
         heroTag: 'fab-goals',
         onPressed: () => showGoalForm(context),
         icon: const Icon(AppIcons.flag),
-        label: const Text('Obiettivo'),
+        label: Text(context.l10n.goalsFab),
       ),
       body: FinanceDataBuilder(
         builder: (context, data) => _GoalsBody(data: data),
@@ -64,15 +65,15 @@ class _GoalsBody extends ConsumerWidget {
       slivers: [
         SliverAppBar(
           pinned: true,
-          title: const Text('Obiettivi & PAC'),
+          title: Text(context.l10n.goalsTitle),
           actions: [
             IconButton(
-              tooltip: 'Patrimonio netto',
+              tooltip: context.l10n.netWorthTitle,
               icon: const Icon(AppIcons.duoBank),
               onPressed: () => context.push('/net-worth'),
             ),
             IconButton(
-              tooltip: 'Simulatore What-If',
+              tooltip: context.l10n.whatIfTitle,
               icon: const Icon(AppIcons.filters),
               onPressed: () => context.push('/goals/simulator'),
             ),
@@ -113,11 +114,11 @@ class _GoalsBody extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Simulatore What-If',
+                            context.l10n.whatIfTitle,
                             style: context.text.titleSmall,
                           ),
                           Text(
-                            '"Se risparmio 150 € in più al mese, quando compro l\'auto?"',
+                            context.l10n.whatIfTeaser(Money.formatRounded(15000)),
                             style: context.text.bodySmall,
                           ),
                         ],
@@ -135,7 +136,7 @@ class _GoalsBody extends ConsumerWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Nei salvadanai',
+                        context.l10n.goalsInPots,
                         style: context.text.titleSmall,
                       ),
                     ),
@@ -146,29 +147,33 @@ class _GoalsBody extends ConsumerWidget {
               if (data.goals.isEmpty)
                 EmptyState(
                   icon: AppIcons.duoTarget,
-                  title: 'Nessun obiettivo',
-                  message: 'Auto, anticipo casa, fondo emergenza, viaggi: date un nome e una data ai vostri sogni.',
-                  actionLabel: 'Crea obiettivo',
+                  title: context.l10n.goalsEmptyTitle,
+                  message: context.l10n.goalsEmptyLong,
+                  actionLabel: context.l10n.goalsCreate,
                   onAction: () => showGoalForm(context),
                 ),
               if (couple.isNotEmpty) ...[
-                const SectionHeader('Di coppia'),
+                SectionHeader(context.l10n.goalsCouple),
                 for (final (i, g) in couple.indexed)
                   GoalCard(goal: g, data: data).entrance(i),
               ],
               if (mine.isNotEmpty) ...[
-                SectionHeader('Personali di ${data.me.displayName}'),
+                SectionHeader(context.l10n.goalsPersonalOf(data.me.displayName)),
                 for (final (i, g) in mine.indexed)
                   GoalCard(goal: g, data: data).entrance(i),
               ],
               if (partner.isNotEmpty) ...[
-                SectionHeader('Di ${data.other?.displayName ?? 'partner'}'),
+                SectionHeader(
+                  context.l10n.accountsOf(
+                    data.other?.displayName ?? context.l10n.commonPartner,
+                  ),
+                ),
                 for (final (i, g) in partner.indexed)
                   GoalCard(goal: g, data: data).entrance(i),
               ],
               if (completed.isNotEmpty) ...[
                 SectionHeader(
-                  'Traguardi raggiunti',
+                  context.l10n.goalsAchieved,
                   leading: IconBadge(
                     icon: AppIcons.duoTrophy,
                     tint: context.fin.warning,
@@ -201,10 +206,10 @@ class GoalCard extends StatelessWidget {
     final color = goalColor(goal);
     final fin = context.fin;
     final (statusLabel, statusColor) = switch (health) {
-      GoalHealth.completed => ('Raggiunto', fin.positive),
-      GoalHealth.onTrack => ('In linea', fin.positive),
-      GoalHealth.behind => ('In ritardo', fin.warning),
-      GoalHealth.overdue => ('Scaduto', fin.negative),
+      GoalHealth.completed => (context.l10n.goalHealthCompleted, fin.positive),
+      GoalHealth.onTrack => (context.l10n.goalHealthOnTrack, fin.positive),
+      GoalHealth.behind => (context.l10n.goalHealthBehind, fin.warning),
+      GoalHealth.overdue => (context.l10n.goalHealthOverdue, fin.negative),
     };
 
     return Padding(
@@ -251,8 +256,11 @@ class GoalCard extends StatelessWidget {
                       ),
                       Text(
                         goal.isCompleted
-                            ? 'Completato'
-                            : 'Entro ${Dates.month(goal.targetDate)} · ${Dates.countdown(goal.targetDate)}',
+                            ? context.l10n.goalCompleted
+                            : context.l10n.goalByWhen(
+                                Dates.month(goal.targetDate),
+                                Dates.countdown(goal.targetDate),
+                              ),
                         style: context.text.bodySmall,
                       ),
                     ],
@@ -267,7 +275,7 @@ class GoalCard extends StatelessWidget {
               children: [
                 MoneyText(saved, style: context.text.titleMedium),
                 Text(
-                  '  di ${Money.formatRounded(goal.targetCents)}',
+                  '  ${context.l10n.goalOf(context.moneyRounded(goal.targetCents))}',
                   style: context.text.bodySmall,
                 ),
                 const Spacer(),
@@ -286,7 +294,7 @@ class GoalCard extends StatelessWidget {
             if (monthly > 0) ...[
               const SizedBox(height: 8),
               Text(
-                '${Money.formatRounded(monthly)}/mese pianificati',
+                context.l10n.goalMonthlyPlanned(context.moneyRounded(monthly)),
                 style: context.text.labelSmall,
               ),
             ],

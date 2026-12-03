@@ -13,6 +13,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../helpers/l10n.dart';
 import '../helpers/update_fakes.dart';
 
 void main() {
@@ -274,7 +275,7 @@ void main() {
     });
   });
 
-  testWidgets('card Aggiornamenti App: versione, controllo e changelog', (
+  testWidgets('card Aggiornamenti app: versione, controllo e changelog', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -289,7 +290,7 @@ void main() {
           ),
           updateAlertProvider.overrideWithValue((_) async {}),
         ],
-        child: MaterialApp(
+        child: localizedApp(
           theme: AppTheme.build(PastelPalette.matchaSage, Brightness.light),
           home: const Scaffold(
             body: SingleChildScrollView(child: UpdateSettingsCard()),
@@ -300,7 +301,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
-    expect(find.text('Aggiornamenti App'), findsOneWidget);
+    expect(find.text('Aggiornamenti app'), findsOneWidget);
     expect(find.text('Versione installata v1.0.0'), findsOneWidget);
     expect(find.text('Ultimo controllo: mai'), findsOneWidget);
 

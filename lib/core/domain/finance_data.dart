@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 
+import '../l10n/l10n.dart';
 import '../utils/dates.dart';
 import 'entities/entities.dart';
 import 'enums.dart';
@@ -69,7 +70,7 @@ class FinanceData {
   Partner? partnerById(String? id) => id == null ? null : _partnerById[id];
 
   String nameOf(String? partnerId) =>
-      partnerById(partnerId)?.displayName ?? 'Partner';
+      partnerById(partnerId)?.displayName ?? L10n.current.commonPartner;
 
   /// Partner di riferimento per un ambito (null = coppia).
   Partner? partnerForScope(BudgetScope scope) => switch (scope) {
@@ -80,8 +81,8 @@ class FinanceData {
 
   String scopeLabel(BudgetScope scope) => switch (scope) {
     BudgetScope.me => me.displayName,
-    BudgetScope.partner => other?.displayName ?? 'Partner',
-    BudgetScope.couple => 'Coppia',
+    BudgetScope.partner => other?.displayName ?? L10n.current.commonPartner,
+    BudgetScope.couple => L10n.current.scopeCouple,
   };
 
   // --------------------------------------------------------------- privacy
@@ -141,9 +142,9 @@ class FinanceData {
   String accountLabel(String? accountId) {
     if (accountId == null) return '—';
     final account = accountById[accountId];
-    if (account == null) return 'Conto non disponibile';
+    if (account == null) return L10n.current.accountUnavailable;
     if (accessFor(account) == AccountAccess.hidden) {
-      return 'Conto privato di ${nameOf(account.ownerId)}';
+      return L10n.current.accountPrivateOf(nameOf(account.ownerId));
     }
     return account.name;
   }
@@ -417,12 +418,14 @@ class FinanceData {
 
   /// Etichetta della modalità con i nomi reali (es. "Tutto a carico di Giulia").
   String splitModeLabel(SplitMode mode) => switch (mode) {
-    SplitMode.fullA => 'Tutto a ${partnerA?.displayName ?? 'A'}',
-    SplitMode.fullB => 'Tutto a ${partnerB?.displayName ?? 'B'}',
-    SplitMode.proportional =>
-      'Proporzionale ${SplitCalculator.ratioLabel(proportionalRatioABp)}',
-    SplitMode.custom =>
-      'Personalizzata ${SplitCalculator.ratioLabel(couple.splitRatioABp)}',
+    SplitMode.fullA => L10n.current.splitAllOn(partnerA?.displayName ?? 'A'),
+    SplitMode.fullB => L10n.current.splitAllOn(partnerB?.displayName ?? 'B'),
+    SplitMode.proportional => L10n.current.splitProportionalRatio(
+      SplitCalculator.ratioLabel(proportionalRatioABp),
+    ),
+    SplitMode.custom => L10n.current.splitCustomRatio(
+      SplitCalculator.ratioLabel(couple.splitRatioABp),
+    ),
     _ => mode.label,
   };
 

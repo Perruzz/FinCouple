@@ -6,6 +6,7 @@ import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/icon_keys.dart';
 import '../../../core/domain/ids.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/theme/pastel_palette.dart';
@@ -46,7 +47,12 @@ class PartnerDraft {
   }) : id = id ?? Ids.newId(),
        accounts =
            accounts ??
-           [AccountDraft(name: 'Conto Principale', type: AccountType.checking)];
+           [
+             AccountDraft(
+               name: L10n.current.draftMainAccount,
+               type: AccountType.checking,
+             ),
+           ];
 
   String id;
   String name;
@@ -75,7 +81,7 @@ class OnboardingDraft {
   int customRatioBp = 6000;
   bool hasJoint = true;
   final List<AccountDraft> jointAccounts = [
-    AccountDraft(name: 'Conto Casa', type: AccountType.checking),
+    AccountDraft(name: L10n.current.draftHouseAccount, type: AccountType.checking),
   ];
   PastelPalette palette = PastelPalette.matchaSage;
   ThemeMode themeMode = ThemeMode.system;
@@ -206,7 +212,9 @@ class OnboardingService {
               id: p.id,
               coupleId: coupleId,
               displayName: p.name.trim().isEmpty
-                  ? (role == PartnerRole.a ? 'Partner A' : 'Partner B')
+                  ? (role == PartnerRole.a
+                        ? L10n.current.profilePartnerA
+                        : L10n.current.profilePartnerB)
                   : p.name.trim(),
               iconKey: p.iconKey,
               colorIndex: role.index,
@@ -246,7 +254,7 @@ class OnboardingService {
             coupleId: coupleId,
             partnerId: p.id,
             seriesId: Ids.newId(),
-            label: 'Stipendio',
+            label: IncomeKind.salary.label,
             kind: IncomeKind.salary,
             amountCents: p.salaryCents,
             payDay: p.payDay,
@@ -270,7 +278,7 @@ class OnboardingService {
             coupleId: coupleId,
             partnerId: p.id,
             seriesId: Ids.newId(),
-            label: 'Entrate variabili',
+            label: L10n.current.onboardingVariableIncome,
             kind: IncomeKind.variable,
             amountCents: p.variableCents,
             payDay: 15,

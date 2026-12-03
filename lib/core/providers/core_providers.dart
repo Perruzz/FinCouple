@@ -6,6 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/local/app_database.dart';
 import '../data/repositories/finance_repository.dart';
 import '../domain/enums.dart';
+import '../l10n/l10n.dart';
+import '../services/local_data_cleaner.dart';
 import '../theme/pastel_palette.dart';
 
 part 'core_providers.g.dart';
@@ -137,8 +139,10 @@ class AppSettings {
   const AppSettings({
     required this.palette,
     required this.themeMode,
+    this.language = AppLanguage.system,
     required this.privacyMode,
     required this.biometricLock,
+    this.lockDelaySeconds = 0,
     required this.liquidityHorizonDays,
     required this.notificationsEnabled,
     required this.hapticsEnabled,
@@ -149,9 +153,20 @@ class AppSettings {
   final PastelPalette palette;
   final ThemeMode themeMode;
 
+  /// Lingua dell'interfaccia (Sistema / Italiano / Inglese).
+  final AppLanguage language;
+
   /// "Privacy Occhio": gli importi sono offuscati finché non si tocca l'occhio.
   final bool privacyMode;
   final bool biometricLock;
+
+  /// Secondi in background dopo cui l'app si riblocca (0 = subito).
+  final int lockDelaySeconds;
+
+  /// Ritardi selezionabili per il blocco automatico.
+  static const lockDelayOptions = [0, 30, 60, 300];
+
+  Duration get relockDelay => Duration(seconds: lockDelaySeconds);
 
   /// Orizzonte dell'indicatore spese future (giorni).
   final int liquidityHorizonDays;
@@ -165,8 +180,10 @@ class AppSettings {
   AppSettings copyWith({
     PastelPalette? palette,
     ThemeMode? themeMode,
+    AppLanguage? language,
     bool? privacyMode,
     bool? biometricLock,
+    int? lockDelaySeconds,
     int? liquidityHorizonDays,
     bool? notificationsEnabled,
     bool? hapticsEnabled,
@@ -175,8 +192,10 @@ class AppSettings {
   }) => AppSettings(
     palette: palette ?? this.palette,
     themeMode: themeMode ?? this.themeMode,
+    language: language ?? this.language,
     privacyMode: privacyMode ?? this.privacyMode,
     biometricLock: biometricLock ?? this.biometricLock,
+    lockDelaySeconds: lockDelaySeconds ?? this.lockDelaySeconds,
     liquidityHorizonDays: liquidityHorizonDays ?? this.liquidityHorizonDays,
     notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
     hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
@@ -189,8 +208,12 @@ class AppSettings {
 class SettingsController extends _$SettingsController {
   static const _kPalette = 'settings.palette';
   static const _kThemeMode = 'settings.theme_mode';
+
+  /// Chiave della lingua (letta anche dall'isolate dei controlli in background).
+  static const kLanguage = L10n.preferenceKey;
   static const _kPrivacy = 'settings.privacy_mode';
   static const _kBiometric = 'settings.biometric_lock';
+  static const _kLockDelay = 'settings.lock_delay';
   static const _kHorizon = 'settings.liquidity_horizon';
   static const _kNotifications = 'settings.notifications';
   static const _kHaptics = 'settings.haptics';
@@ -207,8 +230,10 @@ class SettingsController extends _$SettingsController {
       themeMode:
           ThemeMode.values.asNameMap()[prefs.getString(_kThemeMode)] ??
           ThemeMode.system,
+      language: AppLanguage.fromStorage(prefs.getString(kLanguage)),
       privacyMode: prefs.getBool(_kPrivacy) ?? false,
       biometricLock: prefs.getBool(_kBiometric) ?? false,
+      lockDelaySeconds: prefs.getInt(_kLockDelay) ?? 0,
       liquidityHorizonDays: prefs.getInt(_kHorizon) ?? 30,
       notificationsEnabled: prefs.getBool(_kNotifications) ?? true,
       hapticsEnabled: prefs.getBool(_kHaptics) ?? true,
@@ -227,6 +252,11 @@ class SettingsController extends _$SettingsController {
     await _prefs.setString(_kThemeMode, mode.name);
   }
 
+  Future<void> setLanguage(AppLanguage language) async {
+    state = state.copyWith(language: language);
+    await _prefs.setString(kLanguage, language.storageKey);
+  }
+
   Future<void> togglePrivacy() async {
     state = state.copyWith(privacyMode: !state.privacyMode);
     await _prefs.setBool(_kPrivacy, state.privacyMode);
@@ -235,6 +265,11 @@ class SettingsController extends _$SettingsController {
   Future<void> setBiometricLock(bool enabled) async {
     state = state.copyWith(biometricLock: enabled);
     await _prefs.setBool(_kBiometric, enabled);
+  }
+
+  Future<void> setLockDelay(int seconds) async {
+    state = state.copyWith(lockDelaySeconds: seconds);
+    await _prefs.setInt(_kLockDelay, seconds);
   }
 
   Future<void> setLiquidityHorizon(int days) async {
@@ -277,5 +312,8 @@ FinanceRepository financeRepository(Ref ref) {
     ref.watch(appDatabaseProvider),
     enqueueForSync: mode == DataMode.cloud,
     onLocalWrite: () => ref.read(localWriteSignalProvider.notifier).ping(),
+    // Ogni svuotamento del database azzera anche i cursori del SyncEngine.
+    onWipe: () =>
+        LocalDataCleaner.clearSyncState(ref.read(sharedPreferencesProvider)),
   );
 }

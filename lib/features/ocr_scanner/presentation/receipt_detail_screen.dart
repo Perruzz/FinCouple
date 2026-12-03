@@ -4,13 +4,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/finance_data.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
-import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/progress.dart';
 import '../../../core/widgets/sheets.dart';
 import '../data/ocr_service.dart';
@@ -24,16 +25,16 @@ class ReceiptDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Scontrino')),
+      appBar: AppBar(title: Text(context.l10n.receiptDefaultTitle)),
       body: FinanceDataBuilder(
         builder: (context, data) {
           final receipt = data.receipts
               .where((r) => r.id == receiptId)
               .firstOrNull;
           if (receipt == null) {
-            return const EmptyState(
+            return EmptyState(
               icon: AppIcons.duoArchive,
-              title: 'Scontrino non disponibile',
+              title: context.l10n.receiptUnavailable,
             );
           }
           return _Body(receipt: receipt, data: data);
@@ -76,7 +77,7 @@ class _Body extends ConsumerWidget {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            'Foto non disponibile su questo telefono',
+                            context.l10n.receiptPhotoUnavailable,
                             style: context.text.bodySmall,
                           ),
                         ],
@@ -86,8 +87,10 @@ class _Body extends ConsumerWidget {
                       maxScale: 5,
                       child: Image.file(file, fit: BoxFit.contain),
                     ),
-              loading: () => const LoadingView(message: 'Carico la foto…'),
-              error: (e, _) => Center(child: Text('Errore: $e')),
+              loading: () =>
+                  LoadingView(message: context.l10n.receiptLoadingPhoto),
+              error: (e, _) =>
+                  Center(child: Text(context.l10n.settingsSyncError('$e'))),
             ),
           ),
         ),
@@ -96,36 +99,36 @@ class _Body extends ConsumerWidget {
           child: Column(
             children: [
               InfoRow(
-                label: 'Esercente',
+                label: context.l10n.receiptMerchant,
                 icon: AppIcons.store,
                 value: Text(receipt.displayTitle),
               ),
               if (receipt.totalCents != null)
                 InfoRow(
-                  label: 'Totale',
+                  label: context.l10n.receiptTotal,
                   icon: AppIcons.euro,
-                  value: Text(Money.format(receipt.totalCents!)),
+                  value: Text(context.money(receipt.totalCents!)),
                 ),
               if (receipt.purchaseDate != null)
                 InfoRow(
-                  label: 'Data',
+                  label: context.l10n.commonDate,
                   icon: AppIcons.duoCalendar,
                   value: Text(Dates.dayYear(receipt.purchaseDate!)),
                 ),
               if (receipt.macroarea != null)
                 InfoRow(
-                  label: 'Macroarea',
+                  label: context.l10n.commonMacroarea,
                   icon: receipt.macroarea!.icon,
                   value: Text(receipt.macroarea!.label),
                 ),
               InfoRow(
-                label: 'Archiviato da',
+                label: context.l10n.receiptArchivedBy,
                 icon: AppIcons.user,
                 value: Text(data.nameOf(receipt.ownerId)),
               ),
               if (receipt.note != null)
                 InfoRow(
-                  label: 'Note',
+                  label: context.l10n.txNoteLabel,
                   icon: AppIcons.notes,
                   value: Text(receipt.note!),
                 ),
@@ -149,13 +152,15 @@ class _Body extends ConsumerWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Garanzia ${receipt.warrantyMonths} mesi',
+                        context.l10n.receiptWarrantyMonths(
+                          receipt.warrantyMonths ?? 0,
+                        ),
                         style: context.text.titleSmall,
                       ),
                     ),
                     StatusPill(
                       status == WarrantyStatus.expired
-                          ? 'Scaduta'
+                          ? context.l10n.receiptExpired
                           : Dates.countdown(receipt.warrantyExpiresOn!),
                       color: status == WarrantyStatus.expiring
                           ? fin.warning
@@ -174,7 +179,9 @@ class _Body extends ConsumerWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Scade il ${Dates.dayYear(receipt.warrantyExpiresOn!)}',
+                  context.l10n.receiptExpiresOn(
+                    Dates.dayYear(receipt.warrantyExpiresOn!),
+                  ),
                   style: context.text.bodySmall,
                 ),
               ],
@@ -191,7 +198,10 @@ class _Body extends ConsumerWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Movimento collegato: ${tx.title} · ${data.accountLabel(tx.accountId)}',
+                    context.l10n.receiptLinkedTx(
+                      tx.title,
+                      data.accountLabel(tx.accountId),
+                    ),
                   ),
                 ),
                 const Icon(AppIcons.chevronRight),
@@ -204,7 +214,10 @@ class _Body extends ConsumerWidget {
           Theme(
             data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
             child: ExpansionTile(
-              title: Text('Testo OCR', style: context.text.labelLarge),
+              title: Text(
+                context.l10n.receiptOcrText,
+                style: context.text.labelLarge,
+              ),
               children: [
                 MutedBox(
                   child: SelectableText(
@@ -225,17 +238,17 @@ class _Body extends ConsumerWidget {
             onPressed: () async {
               final ok = await confirmAction(
                 context,
-                title: 'Eliminare lo scontrino?',
-                message: 'Il movimento collegato resterà nello storico.',
+                title: context.l10n.receiptDeleteConfirm,
+                message: context.l10n.receiptDeleteMessage,
                 destructive: true,
-                confirmLabel: 'Elimina',
+                confirmLabel: context.l10n.commonDelete,
               );
               if (!ok) return;
               await ref.read(financeRepositoryProvider).deleteReceipt(receipt);
               if (context.mounted) context.pop();
             },
             icon: const Icon(AppIcons.delete),
-            label: const Text('Elimina scontrino'),
+            label: Text(context.l10n.receiptDelete),
           ),
       ],
     );

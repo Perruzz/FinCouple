@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
 import '../utils/haptics.dart';
@@ -53,18 +54,25 @@ class AmountInput {
     return AmountInput('$text$key');
   }
 
-  /// Visualizzazione in stile italiano con separatore delle migliaia.
+  /// Visualizzazione con i separatori della lingua attiva (`1.250,5` in
+  /// italiano, `1,250.5` in inglese). Il testo interno usa sempre la virgola.
   String get display {
     if (text.isEmpty) return '0';
+    final grouping = L10n.isEnglish ? ',' : '.';
     final parts = text.split(',');
     final whole = parts[0].isEmpty ? '0' : parts[0];
     final buffer = StringBuffer();
     for (var i = 0; i < whole.length; i++) {
-      if (i > 0 && (whole.length - i) % 3 == 0) buffer.write('.');
+      if (i > 0 && (whole.length - i) % 3 == 0) buffer.write(grouping);
       buffer.write(whole[i]);
     }
-    return parts.length > 1 ? '$buffer,${parts[1]}' : buffer.toString();
+    return parts.length > 1
+        ? '$buffer$decimalSeparator${parts[1]}'
+        : buffer.toString();
   }
+
+  /// Separatore decimale mostrato sul tastierino.
+  static String get decimalSeparator => L10n.isEnglish ? '.' : ',';
 }
 
 /// Tastierino numerico per l'inserimento rapido (< 5 secondi).
@@ -74,11 +82,16 @@ class AmountKeypad extends StatelessWidget {
     required this.onKey,
     this.onSubmit,
     this.submitEnabled = true,
+    this.keyHeight = 50,
   });
 
   final ValueChanged<String> onKey;
   final VoidCallback? onSubmit;
   final bool submitEnabled;
+
+  /// Altezza dei tasti: più bassa sugli schermi piccoli (es. iPhone SE),
+  /// così il foglio di inserimento rapido non va in overflow.
+  final double keyHeight;
 
   static const _rows = [
     ['1', '2', '3'],
@@ -87,12 +100,10 @@ class AmountKeypad extends StatelessWidget {
     [',', '0', AmountInput.backspace],
   ];
 
-  static const double keyHeight = 50;
   static const double gap = 6;
 
   /// Altezza totale del tastierino (4 righe di tasti).
-  static double get height =>
-      _rows.length * keyHeight + (_rows.length - 1) * gap;
+  double get height => _rows.length * keyHeight + (_rows.length - 1) * gap;
 
   @override
   Widget build(BuildContext context) {
@@ -147,10 +158,10 @@ class AmountKeypad extends StatelessWidget {
                   borderRadius: BorderRadius.circular(18),
                 ),
               ),
-              child: const Icon(
+              child: Icon(
                 AppIcons.check,
                 size: 30,
-                semanticLabel: 'Conferma importo',
+                semanticLabel: context.l10n.keypadConfirm,
               ),
             ),
           ),
@@ -196,10 +207,10 @@ class _Key extends StatelessWidget {
                 ? Icon(
                     AppIcons.backspace,
                     color: context.colors.onSurface,
-                    semanticLabel: 'Cancella',
+                    semanticLabel: context.l10n.keypadDelete,
                   )
                 : Text(
-                    label,
+                    label == ',' ? AmountInput.decimalSeparator : label,
                     style: context.text.titleLarge?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),

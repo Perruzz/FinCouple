@@ -2,11 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/l10n/l10n.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/dates.dart';
-import '../../../../core/utils/money.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/common.dart';
 import '../../../../core/widgets/money_text.dart';
@@ -35,20 +35,23 @@ class LiquidityCard extends ConsumerWidget {
           Row(
             children: [
               Expanded(
-                child: Text('Liquidità reale', style: context.text.titleMedium),
+                child: Text(
+                  context.l10n.liquidityTitle,
+                  style: context.text.titleMedium,
+                ),
               ),
               _HorizonChip(days: horizon),
             ],
           ),
           const SizedBox(height: 2),
           Text(
-            'Saldo attuale − spese programmate imminenti',
+            context.l10n.liquiditySubtitle,
             style: context.text.bodySmall,
           ),
           const SizedBox(height: 14),
           if (indicators.isEmpty)
             Text(
-              'Aggiungi un conto per vedere la previsione.',
+              context.l10n.liquidityEmpty,
               style: context.text.bodySmall,
             )
           else
@@ -70,16 +73,19 @@ class _HorizonChip extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return PopupMenuButton<int>(
-      tooltip: 'Orizzonte di previsione',
+      tooltip: context.l10n.liquidityHorizon,
       initialValue: days,
       onSelected: (d) =>
           ref.read(settingsControllerProvider.notifier).setLiquidityHorizon(d),
       itemBuilder: (_) => [
         for (final d in const [7, 14, 30, 60, 90])
-          PopupMenuItem(value: d, child: Text('Prossimi $d giorni')),
+          PopupMenuItem(
+            value: d,
+            child: Text(context.l10n.liquidityNextDays(d)),
+          ),
       ],
       child: StatusPill(
-        '$days giorni',
+        context.l10n.liquidityDays(days),
         color: context.colors.primary,
         icon: AppIcons.clock,
       ),
@@ -100,10 +106,11 @@ class _IndicatorRow extends StatelessWidget {
       LiquidityLevel.warning => fin.warning,
       LiquidityLevel.danger => fin.negative,
     };
+    final l10n = context.l10n;
     final levelLabel = switch (indicator.level) {
-      LiquidityLevel.ok => 'Tranquillo',
-      LiquidityLevel.warning => 'Attenzione',
-      LiquidityLevel.danger => 'Allerta',
+      LiquidityLevel.ok => l10n.liquidityOk,
+      LiquidityLevel.warning => l10n.liquidityWarning,
+      LiquidityLevel.danger => l10n.liquidityDanger,
     };
     return InkWell(
       borderRadius: BorderRadius.circular(12),
@@ -124,8 +131,11 @@ class _IndicatorRow extends StatelessWidget {
                     Text(indicator.label, style: context.text.titleSmall),
                     Text(
                       indicator.hasAccounts
-                          ? '${Money.formatRounded(indicator.balance)} − ${Money.formatRounded(indicator.upcoming)} programmate'
-                          : 'Nessun conto liquido visibile',
+                          ? l10n.liquidityFormula(
+                              context.moneyRounded(indicator.balance),
+                              context.moneyRounded(indicator.upcoming),
+                            )
+                          : l10n.liquidityNoAccounts,
                       style: context.text.bodySmall,
                     ),
                   ],
@@ -157,7 +167,7 @@ class _IndicatorRow extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(
-                'Include solo i conti visibili.',
+                l10n.liquidityPartial,
                 style: context.text.labelSmall?.copyWith(
                   color: fin.textSecondary,
                 ),
@@ -176,9 +186,11 @@ class _IndicatorRow extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             SheetHeader(
-              title: 'Spese imminenti · ${indicator.label}',
-              subtitle:
-                  'Prossimi ${indicator.horizonDays} giorni · entrate previste ${Money.formatRounded(indicator.inflows)}',
+              title: context.l10n.liquidityUpcomingTitle(indicator.label),
+              subtitle: context.l10n.liquidityUpcomingSubtitle(
+                indicator.horizonDays,
+                context.moneyRounded(indicator.inflows),
+              ),
             ),
             Flexible(
               child: ListView(
@@ -196,25 +208,25 @@ class _IndicatorRow extends StatelessWidget {
                       subtitle: Text(Dates.relative(e.date)),
                       trailing: Text(
                         e.isUncertain
-                            ? '${Money.formatRounded(e.optimisticCents)}–${Money.formatRounded(e.amountCents)}'
-                            : Money.format(e.amountCents),
+                            ? '${context.moneyRounded(e.optimisticCents)}–${context.moneyRounded(e.amountCents)}'
+                            : context.money(e.amountCents),
                         style: context.text.titleSmall,
                       ),
                     ),
                   const Divider(),
                   InfoRow(
-                    label: 'Totale prudenziale',
+                    label: context.l10n.liquidityPrudentTotal,
                     emphasize: true,
-                    value: Text(Money.format(indicator.upcoming)),
+                    value: Text(context.money(indicator.upcoming)),
                   ),
                   InfoRow(
-                    label: 'Saldo attuale',
-                    value: Text(Money.format(indicator.balance)),
+                    label: context.l10n.accountsCurrentBalance,
+                    value: Text(context.money(indicator.balance)),
                   ),
                   InfoRow(
-                    label: 'Liquidità reale',
+                    label: context.l10n.liquidityTitle,
                     emphasize: true,
-                    value: Text(Money.format(indicator.available)),
+                    value: Text(context.money(indicator.available)),
                   ),
                 ],
               ),

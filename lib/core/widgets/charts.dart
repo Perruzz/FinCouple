@@ -3,9 +3,10 @@ import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 import '../utils/dates.dart';
-import '../utils/money.dart';
+import 'money_text.dart';
 
 /// Ingresso animato dei grafici fl_chart: il primo frame disegna i dati "a
 /// zero" (linee sulla base, barre e spicchi vuoti), il successivo quelli reali
@@ -156,7 +157,7 @@ class EuroLineChart extends StatelessWidget {
                     return SideTitleWidget(
                       meta: meta,
                       child: Text(
-                        Money.compact((value * 100).round()),
+                        context.moneyCompact((value * 100).round()),
                         style: context.text.labelSmall,
                       ),
                     );
@@ -192,7 +193,7 @@ class EuroLineChart extends StatelessWidget {
                 getTooltipItems: (spots) => [
                   for (final s in spots)
                     LineTooltipItem(
-                      '${monthlyLabels ? Dates.month(points[s.x.round().clamp(0, points.length - 1)].date) : Dates.day(points[s.x.round().clamp(0, points.length - 1)].date)}\n${Money.format((s.y * 100).round())}',
+                      '${monthlyLabels ? Dates.month(points[s.x.round().clamp(0, points.length - 1)].date) : Dates.day(points[s.x.round().clamp(0, points.length - 1)].date)}\n${context.money((s.y * 100).round())}',
                       context.text.labelMedium!.copyWith(
                         color: context.colors.onInverseSurface,
                       ),
@@ -269,7 +270,7 @@ class IncomeExpenseBarChart extends StatelessWidget {
                       : SideTitleWidget(
                           meta: meta,
                           child: Text(
-                            Money.compact((value * 100).round()),
+                            context.moneyCompact((value * 100).round()),
                             style: context.text.labelSmall,
                           ),
                         ),
@@ -301,7 +302,7 @@ class IncomeExpenseBarChart extends StatelessWidget {
                 tooltipBorderRadius: BorderRadius.circular(12),
                 getTooltipItem: (group, groupIndex, rod, rodIndex) =>
                     BarTooltipItem(
-                      '${rodIndex == 0 ? 'Entrate' : 'Uscite'}\n${Money.format((rod.toY * 100).round())}',
+                      '${rodIndex == 0 ? context.l10n.chartIncome : context.l10n.chartExpenses}\n${context.money((rod.toY * 100).round())}',
                       context.text.labelMedium!.copyWith(
                         color: context.colors.onInverseSurface,
                       ),

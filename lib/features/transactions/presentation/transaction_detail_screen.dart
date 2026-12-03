@@ -5,6 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
+import '../../../core/domain/macroarea.dart';
+import '../../../core/domain/split_calculator.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
@@ -25,17 +28,17 @@ class TransactionDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Dettaglio movimento')),
+      appBar: AppBar(title: Text(context.l10n.txDetailTitle)),
       body: FinanceDataBuilder(
         builder: (context, data) {
           final tx = data.transactions
               .where((t) => t.id == transactionId)
               .firstOrNull;
           if (tx == null) {
-            return const EmptyState(
+            return EmptyState(
               icon: AppIcons.duoArchive,
-              title: 'Movimento non disponibile',
-              message: 'Potrebbe essere stato eliminato o non è visibile.',
+              title: context.l10n.txUnavailable,
+              message: context.l10n.txUnavailableHint,
             );
           }
           return _Body(tx: tx, data: data);
@@ -57,6 +60,26 @@ class _Body extends ConsumerWidget {
           tx.kind == TxKind.transfer) &&
       (data.mode != DataMode.cloud ||
           data.writableAccounts.any((a) => a.id == tx.accountId));
+
+  /// Stessa regola della lista: in cloud si eliminano solo i propri
+  /// movimenti o quelli dei conti su cui si può scrivere.
+  bool get _deletable =>
+      data.mode != DataMode.cloud ||
+      tx.partnerId == data.me.id ||
+      data.writableAccounts.any((a) => a.id == tx.accountId);
+
+  /// Regola di ripartizione con la percentuale congelata nel movimento
+  /// (non quella attuale degli stipendi).
+  String _splitLabel() {
+    final mode = tx.splitMode ?? SplitMode.equal;
+    if ((mode == SplitMode.proportional || mode == SplitMode.custom) &&
+        tx.amountCents > 0) {
+      final bp = (tx.shareACents * SplitCalculator.fullBp / tx.amountCents)
+          .round();
+      return '${mode.label} ${SplitCalculator.ratioLabel(bp)}';
+    }
+    return data.splitModeLabel(mode);
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -112,27 +135,31 @@ class _Body extends ConsumerWidget {
           child: Column(
             children: [
               InfoRow(
-                label: 'Data',
+                label: context.l10n.commonDate,
                 icon: AppIcons.duoCalendar,
                 value: Text(Dates.full(tx.occurredOn)),
               ),
               InfoRow(
-                label: tx.kind == TxKind.income ? 'Su conto' : 'Conto',
+                label: tx.kind == TxKind.income
+                    ? context.l10n.txIntoAccount
+                    : context.l10n.txFilterAccount,
                 icon: AppIcons.duoWallet,
                 value: Text(data.accountLabel(tx.accountId)),
               ),
               if (tx.kind.hasTarget)
                 InfoRow(
-                  label: 'Verso',
+                  label: context.l10n.txTo,
                   icon: AppIcons.arrowUpRight,
                   value: Text(
                     tx.toAccountId == null
-                        ? 'Conto del partner'
+                        ? context.l10n.txPartnerAccount
                         : data.accountLabel(tx.toAccountId),
                   ),
                 ),
               InfoRow(
-                label: tx.kind == TxKind.income ? 'Ricevuto da' : 'Pagato da',
+                label: tx.kind == TxKind.income
+                    ? context.l10n.txReceivedBy
+                    : context.l10n.txPaidBy,
                 icon: AppIcons.user,
                 value: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -145,23 +172,27 @@ class _Body extends ConsumerWidget {
               ),
               if (tx.macroarea != null)
                 InfoRow(
-                  label: 'Macroarea',
+                  label: context.l10n.commonMacroarea,
                   icon: tx.macroarea!.icon,
                   value: Text(
                     tx.subcategory == null
                         ? tx.macroarea!.label
-                        : '${tx.macroarea!.shortLabel} · ${tx.subcategory}',
+                        : '${tx.macroarea!.shortLabel} · ${Macroarea.subcategoryLabel(tx.subcategory!)}',
                   ),
                 ),
               if (tx.kind == TxKind.expense)
                 InfoRow(
-                  label: 'Tipo',
+                  label: context.l10n.txType,
                   icon: AppIcons.pin,
-                  value: Text(tx.isFixed ? 'Spesa fissa' : 'Spesa variabile'),
+                  value: Text(
+                    tx.isFixed
+                        ? context.l10n.recurringFixed
+                        : context.l10n.txVariableExpense,
+                  ),
                 ),
               if (tx.note != null)
                 InfoRow(
-                  label: 'Nota',
+                  label: context.l10n.txNoteLabel,
                   icon: AppIcons.notes,
                   value: Text(tx.note!),
                 ),
@@ -175,12 +206,12 @@ class _Body extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Spesa di coppia · ${data.splitModeLabel(tx.splitMode ?? SplitMode.equal)}',
+                  context.l10n.txCoupleExpenseWith(_splitLabel()),
                   style: context.text.titleSmall,
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Le quote sono congelate al momento della spesa.',
+                  context.l10n.txSharesFrozen,
                   style: context.text.bodySmall,
                 ),
                 const SizedBox(height: 12),
@@ -208,11 +239,13 @@ class _Body extends ConsumerWidget {
                 if (receipt != null)
                   ListTile(
                     leading: const Icon(AppIcons.duoReceipt),
-                    title: const Text('Scontrino allegato'),
+                    title: Text(context.l10n.txReceiptAttached),
                     subtitle: Text(
                       receipt.warrantyExpiresOn == null
                           ? receipt.displayTitle
-                          : 'Garanzia fino al ${Dates.dayYear(receipt.warrantyExpiresOn!)}',
+                          : context.l10n.txWarrantyUntil(
+                              Dates.dayYear(receipt.warrantyExpiresOn!),
+                            ),
                     ),
                     trailing: const Icon(AppIcons.chevronRight),
                     onTap: () => context.push('/receipts/${receipt.id}'),
@@ -220,7 +253,7 @@ class _Body extends ConsumerWidget {
                 if (rule != null)
                   ListTile(
                     leading: const Icon(AppIcons.duoRecurring),
-                    title: const Text('Generato da una spesa ricorrente'),
+                    title: Text(context.l10n.txFromRecurring),
                     subtitle: Text('${rule.title} · ${rule.frequency.label}'),
                     trailing: const Icon(AppIcons.chevronRight),
                     onTap: () => context.push('/settings/recurring'),
@@ -236,14 +269,14 @@ class _Body extends ConsumerWidget {
                       size: 36,
                     ),
                     title: Text(goal.name),
-                    subtitle: const Text('Obiettivo collegato'),
+                    subtitle: Text(context.l10n.txLinkedGoal),
                     trailing: const Icon(AppIcons.chevronRight),
                     onTap: () => context.push('/goals/${goal.id}'),
                   ),
                 if (tx.scheduledId != null)
-                  const ListTile(
-                    leading: Icon(AppIcons.eventDone),
-                    title: Text('Convertita da una spesa programmata'),
+                  ListTile(
+                    leading: const Icon(AppIcons.eventDone),
+                    title: Text(context.l10n.txFromScheduled),
                   ),
               ],
             ),
@@ -260,34 +293,39 @@ class _Body extends ConsumerWidget {
                     initial: TransactionDraft.fromTransaction(tx),
                   ),
                   icon: const Icon(AppIcons.edit),
-                  label: const Text('Modifica'),
+                  label: Text(context.l10n.commonEdit),
                 ),
               ),
-            if (_editable) const SizedBox(width: 12),
-            Expanded(
-              child: OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: context.colors.error,
+            if (_editable && _deletable) const SizedBox(width: 12),
+            if (_deletable)
+              Expanded(
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: context.colors.error,
+                  ),
+                  onPressed: () async {
+                    final ok = await confirmAction(
+                      context,
+                      title: context.l10n.txDeleteConfirm,
+                      message: tx.scheduledId != null
+                          ? context.l10n.txDeleteScheduledMessage
+                          : context.l10n.txDeleteMessage,
+                      confirmLabel: context.l10n.commonDelete,
+                      destructive: true,
+                    );
+                    if (!ok || !context.mounted) return;
+                    await ref
+                        .read(transactionServiceProvider)
+                        .delete(tx, data: data);
+                    if (context.mounted) {
+                      context.pop();
+                      showSnack(context, context.l10n.txDeleted);
+                    }
+                  },
+                  icon: const Icon(AppIcons.delete),
+                  label: Text(context.l10n.commonDelete),
                 ),
-                onPressed: () async {
-                  final ok = await confirmAction(
-                    context,
-                    title: 'Eliminare il movimento?',
-                    message: 'Il saldo dei conti e il bilancio di coppia verranno ricalcolati.',
-                    confirmLabel: 'Elimina',
-                    destructive: true,
-                  );
-                  if (!ok || !context.mounted) return;
-                  await ref.read(transactionServiceProvider).delete(tx);
-                  if (context.mounted) {
-                    context.pop();
-                    showSnack(context, 'Movimento eliminato');
-                  }
-                },
-                icon: const Icon(AppIcons.delete),
-                label: const Text('Elimina'),
               ),
-            ),
           ],
         ),
       ],

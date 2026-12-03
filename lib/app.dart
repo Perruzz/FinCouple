@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'core/domain/entities/entities.dart';
 import 'core/domain/enums.dart';
 import 'core/domain/finance_data.dart';
+import 'core/l10n/l10n.dart';
+import 'core/l10n/locale_providers.dart';
 import 'core/providers/core_providers.dart';
 import 'core/providers/data_providers.dart';
 import 'core/router/app_router.dart';
@@ -16,11 +18,13 @@ import 'core/theme/app_theme.dart';
 import 'core/utils/dates.dart';
 import 'core/utils/haptics.dart';
 import 'core/widgets/lock_gate.dart';
+import 'core/widgets/money_text.dart';
 import 'features/app_update/application/update_providers.dart';
 import 'features/dashboard/application/reminder_providers.dart';
 
-/// Radice dell'app: tema pastello live, router, blocco biometrico e attività
-/// di manutenzione (registrazione automatica delle ricorrenze, notifiche).
+/// Radice dell'app: tema pastello live, lingua, router, blocco biometrico e
+/// attività di manutenzione (registrazione automatica delle ricorrenze,
+/// notifiche, ricalcolo al cambio di giorno).
 class FinCoupleApp extends ConsumerStatefulWidget {
   const FinCoupleApp({super.key});
 
@@ -33,11 +37,13 @@ class _FinCoupleAppState extends ConsumerState<FinCoupleApp>
   DateTime? _lastAutoPost;
   bool _autoPosting = false;
   Timer? _notificationsDebounce;
+  Timer? _midnightTimer;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _scheduleMidnightRefresh();
     // Controllo aggiornamenti su GitHub all'avvio (se sono passate 24 ore).
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
@@ -50,6 +56,7 @@ class _FinCoupleAppState extends ConsumerState<FinCoupleApp>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _notificationsDebounce?.cancel();
+    _midnightTimer?.cancel();
     super.dispose();
   }
 
@@ -57,20 +64,68 @@ class _FinCoupleAppState extends ConsumerState<FinCoupleApp>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final lock = ref.read(appLockProvider.notifier);
     switch (state) {
+      case AppLifecycleState.inactive:
+        lock.onInactive();
       case AppLifecycleState.paused:
       case AppLifecycleState.hidden:
         lock.onBackground();
       case AppLifecycleState.resumed:
         lock.onForeground();
+        _refreshIfDayChanged();
+        _scheduleMidnightRefresh();
         _lastAutoPost = null;
         final data = ref.read(financeDataOrNullProvider);
         if (data != null) unawaited(_autoPost(data));
         unawaited(ref.read(syncControllerProvider.notifier).syncNow());
         unawaited(ref.read(updateControllerProvider.notifier).checkIfDue());
-      case AppLifecycleState.inactive:
       case AppLifecycleState.detached:
         break;
     }
+  }
+
+  @override
+  void didChangeLocales(List<Locale>? locales) {
+    // Lingua di sistema cambiata: conta solo con la preferenza "Sistema".
+    final device = (locales == null || locales.isEmpty)
+        ? WidgetsBinding.instance.platformDispatcher.locale
+        : locales.first;
+    ref.read(deviceLocaleProvider.notifier).update(device);
+  }
+
+  /// "Oggi" è fissato quando i dati vengono letti: se nel frattempo è
+  /// cambiato il giorno (app aperta a cavallo della mezzanotte o ripresa
+  /// dal background), Safe-to-Spend, liquidità e scadenze si ricalcolano.
+  void _refreshIfDayChanged() {
+    final data = ref.read(financeDataOrNullProvider);
+    if (data != null && !Dates.isSameDay(data.now, DateTime.now())) {
+      ref.invalidate(financeDataProvider);
+    }
+  }
+
+  void _scheduleMidnightRefresh() {
+    _midnightTimer?.cancel();
+    final now = DateTime.now();
+    final midnight = Dates.addDays(Dates.dateOnly(now), 1);
+    _midnightTimer = Timer(
+      midnight.difference(now) + const Duration(seconds: 1),
+      () {
+        if (!mounted) return;
+        _refreshIfDayChanged();
+        _scheduleMidnightRefresh();
+      },
+    );
+  }
+
+  /// Dopo un cambio di lingua ricostruisce ogni widget, anche quelli che
+  /// non dipendono da `Localizations` (importi, date, etichette degli enum
+  /// formattati con [L10n.current]); navigazione e stato restano intatti.
+  void _rebuildAll() {
+    void mark(Element element) {
+      element.markNeedsBuild();
+      element.visitChildren(mark);
+    }
+
+    if (mounted) (context as Element).visitChildren(mark);
   }
 
   /// Registra stipendi e addebiti ricorrenti maturati (una volta al giorno).
@@ -140,6 +195,7 @@ class _FinCoupleAppState extends ConsumerState<FinCoupleApp>
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsControllerProvider);
     final router = ref.watch(appRouterProvider);
+    final locale = ref.watch(appLocaleProvider);
     Haptics.enabled = settings.hapticsEnabled;
 
     // Tiene attivo il motore di sincronizzazione (solo in modalità cloud).
@@ -150,9 +206,17 @@ class _FinCoupleAppState extends ConsumerState<FinCoupleApp>
       _scheduleNotifications();
     });
     ref.listen(
-      settingsControllerProvider.select((s) => s.notificationsEnabled),
+      settingsControllerProvider.select(
+        (s) => (s.notificationsEnabled, s.privacyMode),
+      ),
       (_, _) => _scheduleNotifications(),
     );
+    ref.listen(appLocaleProvider, (previous, next) {
+      if (previous == next) return;
+      // Testi delle notifiche programmate nella nuova lingua.
+      _scheduleNotifications();
+      WidgetsBinding.instance.addPostFrameCallback((_) => _rebuildAll());
+    });
 
     return MaterialApp.router(
       title: 'FinCouple',
@@ -164,12 +228,14 @@ class _FinCoupleAppState extends ConsumerState<FinCoupleApp>
       // superfici e FinColors (ThemeExtension.lerp) in modo continuo.
       themeAnimationDuration: const Duration(milliseconds: 550),
       themeAnimationCurve: Curves.easeInOutCubic,
-      locale: const Locale('it', 'IT'),
-      supportedLocales: const [Locale('it', 'IT')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      locale: locale,
+      supportedLocales: L10n.supportedLocales,
+      localizationsDelegates: L10n.localizationsDelegates,
       routerConfig: router,
-      builder: (context, child) =>
-          LockGate(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => PrivacyScope(
+        hidden: settings.privacyMode,
+        child: LockGate(child: child ?? const SizedBox.shrink()),
+      ),
     );
   }
 }

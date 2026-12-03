@@ -6,6 +6,7 @@ import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
 import '../../../core/domain/ids.dart';
 import '../../../core/domain/macroarea.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
@@ -41,10 +42,10 @@ class WishlistTab extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
           children: [
             if (items.isEmpty)
-              const EmptyState(
+              EmptyState(
                 icon: AppIcons.duoShopping,
-                title: 'La vostra wishlist è vuota',
-                message: 'Annotate acquisti per la casa o idee regalo: si trasformano in un obiettivo o in una spesa con un tocco.',
+                title: context.l10n.wishlistEmpty,
+                message: context.l10n.wishlistEmptyHint,
               )
             else ...[
               MutedBox(
@@ -54,7 +55,7 @@ class WishlistTab extends ConsumerWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        '${open.length} desideri in lista',
+                        context.l10n.wishlistCount(open.length),
                         style: context.text.titleSmall,
                       ),
                     ),
@@ -70,7 +71,7 @@ class WishlistTab extends ConsumerWidget {
               for (final (i, item) in open.indexed)
                 _WishCard(item: item, data: data).entrance(i),
               if (closed.isNotEmpty) ...[
-                const SectionHeader('Realizzati'),
+                SectionHeader(context.l10n.wishlistDone),
                 for (final item in closed) _WishCard(item: item, data: data),
               ],
             ],
@@ -83,7 +84,7 @@ class WishlistTab extends ConsumerWidget {
             heroTag: 'fab-wishlist',
             onPressed: () => showWishlistForm(context, data),
             icon: const Icon(AppIcons.add),
-            label: const Text('Desiderio'),
+            label: Text(context.l10n.wishlistFab),
           ),
         ),
       ],
@@ -144,11 +145,15 @@ class _WishCard extends ConsumerWidget {
                     Text(
                       [
                         if (forPartner != null)
-                          'Regalo a sorpresa per ${forPartner.displayName}',
+                          context.l10n.wishlistSurpriseFor(
+                            forPartner.displayName,
+                          ),
                         if (addedBy != null)
-                          'Aggiunto da ${addedBy.displayName}',
-                        if (item.convertedGoalId != null) 'Diventato obiettivo',
-                        if (item.convertedTransactionId != null) 'Acquistato',
+                          context.l10n.wishlistAddedBy(addedBy.displayName),
+                        if (item.convertedGoalId != null)
+                          context.l10n.wishlistBecameGoal,
+                        if (item.convertedTransactionId != null)
+                          context.l10n.wishlistBought,
                         if (item.note != null) item.note!,
                       ].join(' · '),
                       style: context.text.bodySmall,
@@ -214,17 +219,23 @@ class _WishCard extends ConsumerWidget {
                 },
                 itemBuilder: (_) => [
                   if (!done)
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'goal',
-                      child: Text('Trasforma in obiettivo'),
+                      child: Text(context.l10n.wishlistToGoal),
                     ),
                   if (!done)
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'buy',
-                      child: Text('Registra acquisto'),
+                      child: Text(context.l10n.wishlistRecordPurchase),
                     ),
-                  const PopupMenuItem(value: 'edit', child: Text('Modifica')),
-                  const PopupMenuItem(value: 'delete', child: Text('Elimina')),
+                  PopupMenuItem(
+                    value: 'edit',
+                    child: Text(context.l10n.commonEdit),
+                  ),
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: Text(context.l10n.commonDelete),
+                  ),
                 ],
               ),
             ],
@@ -277,7 +288,7 @@ class _WishlistFormState extends ConsumerState<_WishlistForm> {
 
   Future<void> _save() async {
     if (_title.text.trim().isEmpty) {
-      showSnack(context, 'Dai un nome al desiderio');
+      showSnack(context, context.l10n.wishlistNameRequired);
       return;
     }
     final data = widget.data;
@@ -320,21 +331,25 @@ class _WishlistFormState extends ConsumerState<_WishlistForm> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              widget.item == null ? 'Nuovo desiderio' : 'Modifica desiderio',
+              widget.item == null
+                  ? context.l10n.wishlistNew
+                  : context.l10n.wishlistEdit,
               style: context.text.titleLarge,
             ),
             const SizedBox(height: 14),
             SegmentedButton<WishlistType>(
               segments: [
-                const ButtonSegment(
+                ButtonSegment(
                   value: WishlistType.wishlist,
-                  label: Text('Per noi'),
-                  icon: Icon(AppIcons.duoHouse),
+                  label: Text(context.l10n.wishlistForUs),
+                  icon: const Icon(AppIcons.duoHouse),
                 ),
                 if (widget.data.other != null)
                   ButtonSegment(
                     value: WishlistType.gift,
-                    label: Text('Regalo per ${widget.data.other!.displayName}'),
+                    label: Text(
+                      context.l10n.wishlistGiftFor(widget.data.other!.displayName),
+                    ),
                     icon: const Icon(AppIcons.duoGift),
                   ),
               ],
@@ -354,7 +369,10 @@ class _WishlistFormState extends ConsumerState<_WishlistForm> {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      '${widget.data.other?.displayName} non vedrà questo elemento.',
+                      context.l10n.wishlistHiddenFrom(
+                        widget.data.other?.displayName ??
+                            context.l10n.commonPartner,
+                      ),
                       style: context.text.bodySmall,
                     ),
                   ),
@@ -366,29 +384,40 @@ class _WishlistFormState extends ConsumerState<_WishlistForm> {
               controller: _title,
               autofocus: widget.item == null,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(labelText: 'Cosa desiderate?'),
+              decoration: InputDecoration(
+                labelText: context.l10n.wishlistWhat,
+              ),
             ),
             const SizedBox(height: 12),
             EuroField(
-              label: 'Costo stimato',
+              label: context.l10n.wishlistEstimate,
               initialCents: _estimate,
               onChanged: (c) => _estimate = c,
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _note,
-              decoration: const InputDecoration(
-                labelText: 'Note o link (opzionale)',
+              decoration: InputDecoration(
+                labelText: context.l10n.wishlistNotes,
               ),
             ),
             const SizedBox(height: 14),
-            Text('Priorità', style: context.text.labelLarge),
+            Text(context.l10n.goalFormPriority, style: context.text.labelLarge),
             const SizedBox(height: 8),
             SegmentedButton<int>(
-              segments: const [
-                ButtonSegment(value: 1, label: Text('Alta')),
-                ButtonSegment(value: 2, label: Text('Media')),
-                ButtonSegment(value: 3, label: Text('Bassa')),
+              segments: [
+                ButtonSegment(
+                  value: 1,
+                  label: Text(context.l10n.goalPriorityHigh),
+                ),
+                ButtonSegment(
+                  value: 2,
+                  label: Text(context.l10n.goalPriorityMedium),
+                ),
+                ButtonSegment(
+                  value: 3,
+                  label: Text(context.l10n.goalPriorityLow),
+                ),
               ],
               selected: {_priority},
               showSelectedIcon: false,
@@ -397,13 +426,16 @@ class _WishlistFormState extends ConsumerState<_WishlistForm> {
             const SizedBox(height: 20),
             SizedBox(
               width: double.infinity,
-              child: FilledButton(onPressed: _save, child: const Text('Salva')),
+              child: FilledButton(
+                onPressed: _save,
+                child: Text(context.l10n.commonSave),
+              ),
             ),
             if (_estimate != null && _estimate! > 0) ...[
               const SizedBox(height: 8),
               Center(
                 child: Text(
-                  'Stima: ${Money.format(_estimate!)}',
+                  context.l10n.wishlistEstimateValue(Money.format(_estimate!)),
                   style: context.text.bodySmall,
                 ),
               ),

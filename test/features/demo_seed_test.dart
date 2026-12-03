@@ -111,8 +111,8 @@ void main() {
       allWishlist: data.allWishlist,
       now: now,
     );
-    expect(data.accounts.any((a) => a.name == 'Conto Deposito'), isFalse);
-    expect(marcoView.accounts.any((a) => a.name == 'Conto Deposito'), isTrue);
+    expect(data.accounts.any((a) => a.name == 'Conto deposito'), isFalse);
+    expect(marcoView.accounts.any((a) => a.name == 'Conto deposito'), isTrue);
     expect(data.goals.any((g) => g.name == 'Regalo anniversario'), isFalse);
     expect(marcoView.wishlist.any((w) => w.title == 'Smartwatch'), isFalse);
     expect(data.wishlist.any((w) => w.title == 'Weekend alle terme'), isFalse);

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/data/repositories/finance_repository.dart';
 import '../../../core/domain/enums.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/services/cloud_service.dart';
 import '../../../core/sync/sync_providers.dart';
@@ -40,7 +41,7 @@ class _CloudConnectScreenState extends ConsumerState<CloudConnectScreen> {
     final email = _email.text.trim();
     final password = _password.text;
     if (!email.contains('@') || password.length < 6) {
-      setState(() => _error = 'Email valida e password di almeno 6 caratteri.');
+      setState(() => _error = context.l10n.cloudConnectInvalid);
       return;
     }
     setState(() {
@@ -89,7 +90,7 @@ class _CloudConnectScreenState extends ConsumerState<CloudConnectScreen> {
     if (couple == null) {
       if (mounted) {
         setState(
-          () => _error = 'Impossibile scaricare i dati: controlla la connessione e riprova.',
+          () => _error = context.l10n.cloudConnectDownloadFailed,
         );
       }
       return;
@@ -122,13 +123,13 @@ class _CloudConnectScreenState extends ConsumerState<CloudConnectScreen> {
     final cloud = CloudService.instance;
     final user = ref.watch(cloudUserProvider).value;
     return Scaffold(
-      appBar: AppBar(title: const Text('Sincronizzazione cloud')),
+      appBar: AppBar(title: Text(context.l10n.settingsCloudSync)),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
           children: [
             Text(
-              'Ogni partner accede con il proprio account. Firebase tiene i dati in sincronia in tempo reale (anche offline) e le regole di sicurezza di Firestore garantiscono la privacy di ciascun conto.',
+              context.l10n.cloudConnectIntro,
               style: context.text.bodyMedium?.copyWith(
                 color: context.fin.textSecondary,
               ),
@@ -151,19 +152,22 @@ class _CloudConnectScreenState extends ConsumerState<CloudConnectScreen> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          '1 · Progetto Firebase',
+                          context.l10n.cloudConnectStep1,
                           style: context.text.titleMedium,
                         ),
                       ),
                       if (cloud.isAvailable)
-                        StatusPill('Collegato', color: context.fin.positive),
+                        StatusPill(
+                          context.l10n.cloudConnectLinked,
+                          color: context.fin.positive,
+                        ),
                     ],
                   ),
                   const SizedBox(height: 12),
                   Text(
                     cloud.isAvailable
-                        ? 'Progetto ${cloud.projectId}: autenticazione, database Firestore e Storage sono configurati dai file google-services.json (Android) e GoogleService-Info.plist (iOS).'
-                        : 'Firebase non è configurato in questa build: aggiungi android/app/google-services.json e ios/Runner/GoogleService-Info.plist del tuo progetto e ricompila (vedi README). Nel frattempo puoi usare la demo o la modalità locale.',
+                        ? context.l10n.cloudConnectProject(cloud.projectId ?? '—')
+                        : context.l10n.cloudConnectNotConfigured,
                     style: context.text.bodySmall,
                   ),
                 ],
@@ -185,18 +189,21 @@ class _CloudConnectScreenState extends ConsumerState<CloudConnectScreen> {
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              '2 · Il tuo account',
+                              context.l10n.cloudConnectStep2,
                               style: context.text.titleMedium,
                             ),
                           ),
                           if (user != null)
-                            StatusPill('Connesso', color: context.fin.positive),
+                            StatusPill(
+                              context.l10n.cloudConnected,
+                              color: context.fin.positive,
+                            ),
                         ],
                       ),
                       const SizedBox(height: 12),
                       if (user != null) ...[
                         Text(
-                          'Accesso effettuato come ${user.email}',
+                          context.l10n.cloudConnectSignedInAs(user.email ?? '—'),
                           style: context.text.bodyMedium,
                         ),
                         const SizedBox(height: 12),
@@ -210,7 +217,7 @@ class _CloudConnectScreenState extends ConsumerState<CloudConnectScreen> {
                                   );
                                   ref.invalidate(cloudUserProvider);
                                 },
-                                child: const Text('Esci'),
+                                child: Text(context.l10n.cloudSignOutAction),
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -233,18 +240,21 @@ class _CloudConnectScreenState extends ConsumerState<CloudConnectScreen> {
                                           );
                                         }
                                       },
-                                child: const Text('Continua'),
+                                child: Text(context.l10n.commonContinue),
                               ),
                             ),
                           ],
                         ),
                       ] else ...[
                         SegmentedButton<bool>(
-                          segments: const [
-                            ButtonSegment(value: false, label: Text('Accedi')),
+                          segments: [
+                            ButtonSegment(
+                              value: false,
+                              label: Text(context.l10n.cloudConnectSignIn),
+                            ),
                             ButtonSegment(
                               value: true,
-                              label: Text('Registrati'),
+                              label: Text(context.l10n.cloudConnectSignUp),
                             ),
                           ],
                           selected: {_signUp},
@@ -257,9 +267,9 @@ class _CloudConnectScreenState extends ConsumerState<CloudConnectScreen> {
                           controller: _email,
                           keyboardType: TextInputType.emailAddress,
                           autofillHints: const [AutofillHints.email],
-                          decoration: const InputDecoration(
-                            labelText: 'Email',
-                            prefixIcon: Icon(AppIcons.email),
+                          decoration: InputDecoration(
+                            labelText: context.l10n.cloudConnectEmail,
+                            prefixIcon: const Icon(AppIcons.email),
                           ),
                         ),
                         const SizedBox(height: 10),
@@ -267,9 +277,9 @@ class _CloudConnectScreenState extends ConsumerState<CloudConnectScreen> {
                           controller: _password,
                           obscureText: true,
                           autofillHints: const [AutofillHints.password],
-                          decoration: const InputDecoration(
-                            labelText: 'Password',
-                            prefixIcon: Icon(AppIcons.key),
+                          decoration: InputDecoration(
+                            labelText: context.l10n.cloudConnectPassword,
+                            prefixIcon: const Icon(AppIcons.key),
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -277,7 +287,11 @@ class _CloudConnectScreenState extends ConsumerState<CloudConnectScreen> {
                           width: double.infinity,
                           child: FilledButton(
                             onPressed: _busy ? null : _authenticate,
-                            child: Text(_signUp ? 'Crea account' : 'Accedi'),
+                            child: Text(
+                              _signUp
+                                  ? context.l10n.cloudConnectCreateAccount
+                                  : context.l10n.cloudConnectSignIn,
+                            ),
                           ),
                         ),
                       ],
@@ -318,10 +332,10 @@ class _CloudConnectScreenState extends ConsumerState<CloudConnectScreen> {
             TextButton.icon(
               onPressed: () => showSnack(
                 context,
-                'Puoi sempre iniziare con la demo e passare al cloud in seguito.',
+                context.l10n.cloudConnectDemoFirst,
               ),
               icon: const Icon(AppIcons.help),
-              label: const Text('Firebase non ancora configurato?'),
+              label: Text(context.l10n.cloudConnectNotYet),
             ),
           ],
         ),

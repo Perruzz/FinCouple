@@ -1,8 +1,11 @@
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/l10n.dart';
+import '../../../core/services/app_lock.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
@@ -26,13 +29,18 @@ class _ScannerScreenState extends State<ScannerScreen> {
     await Haptics.light();
     if (!mounted) return;
     final colors = context.colors;
+    final lock = ProviderScope.containerOf(context).read(appLockProvider.notifier);
     setState(() => _processing = true);
     try {
-      final result = await OcrService.instance.scan(
-        source,
-        toolbarColor: colors.surface,
-        onToolbar: colors.onSurface,
-        accent: colors.primary,
+      // Fotocamera, galleria e ritaglio mettono l'app in pausa: al ritorno
+      // non deve scattare il blocco biometrico.
+      final result = await lock.suspendWhile(
+        () => OcrService.instance.scan(
+          source,
+          toolbarColor: colors.surface,
+          onToolbar: colors.onSurface,
+          accent: colors.primary,
+        ),
       );
       if (!mounted) return;
       setState(() => _processing = false);
@@ -42,7 +50,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _processing = false);
-      showSnack(context, 'Scansione non riuscita: $e');
+      showSnack(context, context.l10n.scanFailed('$e'));
     }
   }
 
@@ -50,10 +58,10 @@ class _ScannerScreenState extends State<ScannerScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Scansiona scontrino'),
+        title: Text(context.l10n.txScanReceipt),
         actions: [
           IconButton(
-            tooltip: 'Archivio',
+            tooltip: context.l10n.scanArchive,
             onPressed: () => context.push('/receipts'),
             icon: const Icon(AppIcons.duoArchive),
           ),
@@ -112,12 +120,12 @@ class _Choice extends StatelessWidget {
         ),
         const SizedBox(height: 20),
         Text(
-          'Totale, data, esercente e macroarea in un attimo',
+          context.l10n.scanHeadline,
           style: context.text.titleMedium,
         ),
         const SizedBox(height: 6),
         Text(
-          'Il riconoscimento del testo avviene interamente sul telefono con Google ML Kit: gratuito e privato. Potrai sempre correggere i dati prima di salvare.',
+          context.l10n.scanPrivacy,
           style: context.text.bodyMedium?.copyWith(
             color: context.fin.textSecondary,
           ),
@@ -133,9 +141,12 @@ class _Choice extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Scatta una foto', style: context.text.titleSmall),
                     Text(
-                      'Appoggia lo scontrino su una superficie scura e ben illuminata',
+                      context.l10n.scanTakePhoto,
+                      style: context.text.titleSmall,
+                    ),
+                    Text(
+                      context.l10n.scanTakePhotoHint,
                       style: context.text.bodySmall,
                     ),
                   ],
@@ -156,11 +167,11 @@ class _Choice extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Scegli dalla galleria',
+                      context.l10n.scanGallery,
                       style: context.text.titleSmall,
                     ),
                     Text(
-                      'Anche screenshot di fatture e ricevute online',
+                      context.l10n.scanGalleryHint,
                       style: context.text.bodySmall,
                     ),
                   ],
@@ -194,10 +205,10 @@ class _Processing extends StatelessWidget {
               .then()
               .rotate(begin: 0.03, end: -0.03, duration: 500.ms),
           const SizedBox(height: 16),
-          Text('Leggo lo scontrino…', style: context.text.titleMedium),
+          Text(context.l10n.scanReading, style: context.text.titleMedium),
           const SizedBox(height: 6),
           Text(
-            'Estraggo totale, data ed esercente',
+            context.l10n.scanReadingHint,
             style: context.text.bodySmall,
           ),
         ],

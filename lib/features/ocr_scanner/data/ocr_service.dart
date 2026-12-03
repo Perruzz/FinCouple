@@ -11,6 +11,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/ids.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../core/services/cloud_service.dart';
 import '../domain/receipt_parser.dart';
@@ -62,7 +63,7 @@ class OcrService {
         compressQuality: 95,
         uiSettings: [
           AndroidUiSettings(
-            toolbarTitle: 'Ritaglia lo scontrino',
+            toolbarTitle: L10n.current.scanCropTitle,
             toolbarColor: toolbarColor,
             toolbarWidgetColor: onToolbar,
             activeControlsWidgetColor: accent,
@@ -71,9 +72,9 @@ class OcrService {
             initAspectRatio: CropAspectRatioPreset.original,
           ),
           IOSUiSettings(
-            title: 'Ritaglia lo scontrino',
-            doneButtonTitle: 'Fatto',
-            cancelButtonTitle: 'Annulla',
+            title: L10n.current.scanCropTitle,
+            doneButtonTitle: L10n.current.scanCropDone,
+            cancelButtonTitle: L10n.current.commonCancel,
             aspectRatioLockEnabled: false,
           ),
         ],

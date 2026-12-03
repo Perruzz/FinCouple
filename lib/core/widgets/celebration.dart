@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
 import '../theme/pastel_palette.dart';
@@ -23,7 +24,7 @@ Future<void> showCelebration(
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: 'Chiudi',
+    barrierLabel: context.l10n.commonClose,
     barrierColor: Colors.black.withValues(alpha: 0.35),
     transitionDuration: const Duration(milliseconds: 320),
     pageBuilder: (context, _, _) => _CelebrationView(
@@ -235,7 +236,7 @@ class _CelebrationViewState extends State<_CelebrationView>
                               TextButton(
                                 onPressed: () =>
                                     Navigator.of(context).maybePop(),
-                                child: const Text('Evviva!'),
+                                child: Text(context.l10n.celebrationHooray),
                               ),
                             ],
                           ),

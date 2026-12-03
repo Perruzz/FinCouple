@@ -5,14 +5,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
-import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/celebration.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/sheets.dart';
 import '../../transactions/application/transaction_service.dart';
 import '../../transactions/presentation/quick_add_sheet.dart';
@@ -27,16 +28,16 @@ class ScheduledDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Spesa programmata')),
+      appBar: AppBar(title: Text(context.l10n.eventScheduled)),
       body: FinanceDataBuilder(
         builder: (context, data) {
           final s = data.scheduled
               .where((e) => e.id == scheduledId)
               .firstOrNull;
           if (s == null) {
-            return const EmptyState(
+            return EmptyState(
               icon: AppIcons.duoArchive,
-              title: 'Spesa non disponibile',
+              title: context.l10n.scheduledUnavailable,
             );
           }
           return _Body(expense: s, data: data);
@@ -81,15 +82,15 @@ class _Body extends ConsumerWidget {
               const SizedBox(height: 4),
               Text(
                 s.periodEnd != null
-                    ? 'Nel mese di ${Dates.month(s.dueDate)}'
+                    ? context.l10n.scheduledInMonth(Dates.month(s.dueDate))
                     : Dates.full(s.dueDate),
                 style: context.text.bodyMedium,
               ),
               const SizedBox(height: 12),
               Text(
                 s.isUncertain
-                    ? '${Money.formatRounded(s.optimisticCents)} – ${Money.formatRounded(s.prudentialCents)}'
-                    : Money.format(s.amountCents),
+                    ? '${context.moneyRounded(s.optimisticCents)} – ${context.moneyRounded(s.prudentialCents)}'
+                    : context.money(s.amountCents),
                 style: context.text.displaySmall?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
@@ -97,7 +98,9 @@ class _Body extends ConsumerWidget {
               const SizedBox(height: 8),
               StatusPill(
                 s.status == ScheduledStatus.planned
-                    ? (days < 0 ? 'Data passata' : Dates.countdown(s.dueDate))
+                    ? (days < 0
+                          ? context.l10n.scheduledPastDate
+                          : Dates.countdown(s.dueDate))
                     : s.status.label,
                 color: s.status == ScheduledStatus.converted
                     ? context.fin.positive
@@ -111,44 +114,46 @@ class _Body extends ConsumerWidget {
           child: Column(
             children: [
               InfoRow(
-                label: 'Tipo',
+                label: context.l10n.txType,
                 icon: AppIcons.filters,
                 value: Text(
-                  s.isUncertain ? 'Importo da definire' : 'Importo certo',
+                  s.isUncertain
+                      ? context.l10n.scheduledUncertainAmount
+                      : context.l10n.scheduledFixedAmount,
                 ),
               ),
               if (s.isUncertain)
                 InfoRow(
-                  label: 'Stima prudenziale',
+                  label: context.l10n.scheduledPrudent,
                   icon: AppIcons.shield,
-                  value: Text(Money.format(s.prudentialCents)),
+                  value: Text(context.money(s.prudentialCents)),
                 ),
               InfoRow(
-                label: 'Conto',
+                label: context.l10n.txFilterAccount,
                 icon: AppIcons.duoWallet,
                 value: Text(
                   s.accountId == null
-                      ? 'Da decidere'
+                      ? context.l10n.scheduledToDecide
                       : data.accountLabel(s.accountId),
                 ),
               ),
               InfoRow(
-                label: 'A carico di',
+                label: context.l10n.scheduledPaidBy,
                 icon: AppIcons.users,
                 value: Text(
                   s.isShared
-                      ? 'Coppia · ${data.splitModeLabel(s.splitMode ?? data.couple.splitMode)}'
+                      ? '${context.l10n.scopeCouple} · ${data.splitModeLabel(s.splitMode ?? data.couple.splitMode)}'
                       : data.nameOf(s.ownerId),
                 ),
               ),
               InfoRow(
-                label: 'Promemoria',
+                label: context.l10n.homeReminders,
                 icon: AppIcons.bell,
-                value: Text('${s.reminderDaysBefore} giorni prima'),
+                value: Text(context.l10n.scheduledDaysBefore(s.reminderDaysBefore)),
               ),
               if (s.note != null)
                 InfoRow(
-                  label: 'Note',
+                  label: context.l10n.txNoteLabel,
                   icon: AppIcons.notes,
                   value: Text(s.note!),
                 ),
@@ -178,10 +183,14 @@ class _Body extends ConsumerWidget {
                     : tx.amountCents - s.amountCents;
                 await showCelebration(
                   context,
-                  title: 'Spesa registrata',
+                  title: context.l10n.scheduledRecordedTitle,
                   message: diff <= 0
-                      ? 'Hai speso ${Money.formatRounded(-diff)} in meno della stima prudenziale.'
-                      : 'Hai superato la stima di ${Money.formatRounded(diff)}: il budget è già aggiornato.',
+                      ? context.l10n.scheduledUnderEstimate(
+                          context.moneyRounded(-diff),
+                        )
+                      : context.l10n.scheduledOverEstimate(
+                          context.moneyRounded(diff),
+                        ),
                   icon: diff <= 0 ? AppIcons.duoTarget : AppIcons.duoReceipt,
                 );
               }
@@ -189,8 +198,8 @@ class _Body extends ConsumerWidget {
             icon: const Icon(AppIcons.checkCircle),
             label: Text(
               s.isUncertain
-                  ? 'Converti la stima nella spesa reale'
-                  : 'Registra come pagata',
+                  ? context.l10n.scheduledConvert
+                  : context.l10n.scheduledMarkPaid,
             ),
           ),
           const SizedBox(height: 10),
@@ -201,7 +210,7 @@ class _Body extends ConsumerWidget {
                   onPressed: () =>
                       showScheduledExpenseSheet(context, expense: s),
                   icon: const Icon(AppIcons.edit),
-                  label: const Text('Modifica'),
+                  label: Text(context.l10n.commonEdit),
                 ),
               ),
               const SizedBox(width: 10),
@@ -210,8 +219,8 @@ class _Body extends ConsumerWidget {
                   onPressed: () async {
                     final ok = await confirmAction(
                       context,
-                      title: 'Annullare la spesa?',
-                      message: 'Non verrà più considerata nelle previsioni.',
+                      title: context.l10n.scheduledCancelConfirm,
+                      message: context.l10n.scheduledCancelMessage,
                     );
                     if (!ok) return;
                     await repo.saveScheduled(
@@ -220,12 +229,21 @@ class _Body extends ConsumerWidget {
                     if (context.mounted) context.pop();
                   },
                   icon: const Icon(AppIcons.eventCancelled),
-                  label: const Text('Annulla'),
+                  label: Text(context.l10n.scheduledCancel),
                 ),
               ),
             ],
           ),
-        ] else if (converted != null)
+        ] else if (s.status == ScheduledStatus.cancelled)
+          // Una spesa annullata per errore torna nelle previsioni.
+          OutlinedButton.icon(
+            onPressed: () => repo.saveScheduled(
+              s.copyWith(status: ScheduledStatus.planned),
+            ),
+            icon: const Icon(AppIcons.restart),
+            label: Text(context.l10n.scheduledRestore),
+          )
+        else if (converted != null)
           AppCard(
             onTap: () => context.push('/transactions/${converted.id}'),
             child: Row(
@@ -234,7 +252,10 @@ class _Body extends ConsumerWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Registrata il ${Dates.dayYear(converted.occurredOn)} per ${Money.format(converted.amountCents)}',
+                    context.l10n.scheduledRecordedOn(
+                      Dates.dayYear(converted.occurredOn),
+                      context.money(converted.amountCents),
+                    ),
                   ),
                 ),
                 const Icon(AppIcons.chevronRight),
@@ -247,17 +268,17 @@ class _Body extends ConsumerWidget {
           onPressed: () async {
             final ok = await confirmAction(
               context,
-              title: 'Eliminare definitivamente?',
-              message: 'La spesa programmata verrà rimossa.',
+              title: context.l10n.scheduledDeleteConfirm,
+              message: context.l10n.scheduledDeleteMessage,
               destructive: true,
-              confirmLabel: 'Elimina',
+              confirmLabel: context.l10n.commonDelete,
             );
             if (!ok) return;
             await repo.deleteScheduled(s);
             if (context.mounted) context.pop();
           },
           icon: const Icon(AppIcons.delete),
-          label: const Text('Elimina'),
+          label: Text(context.l10n.commonDelete),
         ),
       ],
     );

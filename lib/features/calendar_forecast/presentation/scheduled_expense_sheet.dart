@@ -6,6 +6,7 @@ import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
 import '../../../core/domain/ids.dart';
 import '../../../core/domain/macroarea.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../core/theme/app_icons.dart';
@@ -82,7 +83,7 @@ class _ScheduledFormState extends ConsumerState<_ScheduledForm> {
     final max = (_range.end * 100).round();
     if (title.isEmpty || (!_uncertain && _amount <= 0)) {
       await Haptics.error();
-      if (mounted) showSnack(context, 'Inserisci titolo e importo');
+      if (mounted) showSnack(context, context.l10n.scheduledFormRequired);
       return;
     }
     final now = DateTime.now();
@@ -144,10 +145,9 @@ class _ScheduledFormState extends ConsumerState<_ScheduledForm> {
         children: [
           SheetHeader(
             title: _isEdit
-                ? 'Modifica spesa programmata'
-                : 'Pianifica una spesa',
-            subtitle:
-                'Verrà accantonata nella previsione di liquidità e nel budget.',
+                ? context.l10n.scheduledFormEdit
+                : context.l10n.scheduledFormNew,
+            subtitle: context.l10n.scheduledFormHint,
           ),
           Flexible(
             child: SingleChildScrollView(
@@ -158,23 +158,23 @@ class _ScheduledFormState extends ConsumerState<_ScheduledForm> {
                   TextField(
                     controller: _title,
                     textCapitalization: TextCapitalization.sentences,
-                    decoration: const InputDecoration(
-                      labelText: 'Cosa?',
-                      hintText: 'es. Viaggio estivo, revisione auto…',
+                    decoration: InputDecoration(
+                      labelText: context.l10n.scheduledFormWhat,
+                      hintText: context.l10n.scheduledFormWhatHint,
                     ),
                   ),
                   const SizedBox(height: 14),
                   SegmentedButton<bool>(
-                    segments: const [
+                    segments: [
                       ButtonSegment(
                         value: false,
-                        label: Text('Importo certo'),
-                        icon: Icon(AppIcons.euro),
+                        label: Text(context.l10n.scheduledFixedAmount),
+                        icon: const Icon(AppIcons.euro),
                       ),
                       ButtonSegment(
                         value: true,
-                        label: Text('Da definire'),
-                        icon: Icon(AppIcons.help),
+                        label: Text(context.l10n.eventToDefine),
+                        icon: const Icon(AppIcons.help),
                       ),
                     ],
                     selected: {_uncertain},
@@ -190,7 +190,12 @@ class _ScheduledFormState extends ConsumerState<_ScheduledForm> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Range stimato: ${Money.formatRounded((_range.start * 100).round())} – ${Money.formatRounded((_range.end * 100).round())}',
+                                context.l10n.scheduledFormRange(
+                                  Money.formatRounded(
+                                    (_range.start * 100).round(),
+                                  ),
+                                  Money.formatRounded((_range.end * 100).round()),
+                                ),
                                 style: context.text.titleMedium,
                               ),
                               RangeSlider(
@@ -216,7 +221,11 @@ class _ScheduledFormState extends ConsumerState<_ScheduledForm> {
                               Row(
                                 children: [
                                   Text(
-                                    'Scala fino a ${Money.formatRounded((_rangeMax * 100).round())}',
+                                    context.l10n.scheduledFormScale(
+                                      Money.formatRounded(
+                                        (_rangeMax * 100).round(),
+                                      ),
+                                    ),
                                     style: context.text.labelSmall,
                                   ),
                                   const Spacer(),
@@ -226,20 +235,26 @@ class _ScheduledFormState extends ConsumerState<_ScheduledForm> {
                                           .clamp(500, 50000)
                                           .toDouble(),
                                     ),
-                                    child: const Text('Aumenta scala'),
+                                    child: Text(
+                                      context.l10n.scheduledFormIncreaseScale,
+                                    ),
                                   ),
                                 ],
                               ),
                               MutedBox(
                                 child: Text(
-                                  'Il motore previsionale accantona la stima prudenziale (${Money.formatRounded((_range.end * 100).round())}) e ti ricorderà di convertirla nella spesa reale.',
+                                  context.l10n.scheduledFormEngineHint(
+                                    Money.formatRounded(
+                                      (_range.end * 100).round(),
+                                    ),
+                                  ),
                                   style: context.text.bodySmall,
                                 ),
                               ),
                             ],
                           )
                         : EuroField(
-                            label: 'Importo',
+                            label: context.l10n.commonAmount,
                             initialCents: _amount,
                             onChanged: (c) => _amount = c ?? 0,
                           ),
@@ -250,7 +265,7 @@ class _ScheduledFormState extends ConsumerState<_ScheduledForm> {
                     leading: const Icon(AppIcons.duoCalendar),
                     title: Text(
                       _wholeMonth
-                          ? 'Nel mese di ${Dates.month(_date)}'
+                          ? context.l10n.scheduledInMonth(Dates.month(_date))
                           : Dates.full(_date),
                     ),
                     subtitle: Text(Dates.countdown(_date)),
@@ -268,15 +283,16 @@ class _ScheduledFormState extends ConsumerState<_ScheduledForm> {
                   ),
                   AppSwitchTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Data non precisa (tutto il mese)'),
-                    subtitle: const Text(
-                      'Es. "ad agosto", senza un giorno preciso',
-                    ),
+                    title: Text(context.l10n.scheduledFormWholeMonth),
+                    subtitle: Text(context.l10n.scheduledFormWholeMonthHint),
                     value: _wholeMonth,
                     onChanged: (v) => setState(() => _wholeMonth = v),
                   ),
                   const SizedBox(height: 8),
-                  Text('Macroarea', style: context.text.labelLarge),
+                  Text(
+                    context.l10n.commonMacroarea,
+                    style: context.text.labelLarge,
+                  ),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 6,
@@ -294,7 +310,7 @@ class _ScheduledFormState extends ConsumerState<_ScheduledForm> {
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    'Conto da cui uscirà (opzionale)',
+                    context.l10n.scheduledFormAccount,
                     style: context.text.labelLarge,
                   ),
                   const SizedBox(height: 8),
@@ -303,7 +319,7 @@ class _ScheduledFormState extends ConsumerState<_ScheduledForm> {
                     runSpacing: 6,
                     children: [
                       ChoiceChip(
-                        label: const Text('Non so ancora'),
+                        label: Text(context.l10n.scheduledFormDontKnow),
                         selected: _accountId == null,
                         onSelected: (_) => setState(() => _accountId = null),
                       ),
@@ -313,7 +329,7 @@ class _ScheduledFormState extends ConsumerState<_ScheduledForm> {
                         ChoiceChip(
                           label: Text(
                             a.isJoint
-                                ? '${a.name} · Nostro'
+                                ? '${a.name} · ${context.l10n.commonOurs}'
                                 : '${a.name} · ${data.nameOf(a.ownerId)}',
                           ),
                           selected: _accountId == a.id,
@@ -327,16 +343,18 @@ class _ScheduledFormState extends ConsumerState<_ScheduledForm> {
                   if (data.isPaired)
                     AppSwitchTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Spesa di coppia'),
+                      title: Text(context.l10n.recurringCoupleExpense),
                       subtitle: Text(
-                        'Ripartita con la regola ${data.splitModeLabel(data.couple.splitMode)}',
+                        context.l10n.scheduledFormSplitRule(
+                          data.splitModeLabel(data.couple.splitMode),
+                        ),
                       ),
                       value: _shared,
                       onChanged: (v) => setState(() => _shared = v),
                     ),
                   const SizedBox(height: 4),
                   Text(
-                    'Promemoria $_reminder giorni prima',
+                    context.l10n.recurringReminder(_reminder),
                     style: context.text.labelLarge,
                   ),
                   Slider(
@@ -344,13 +362,13 @@ class _ScheduledFormState extends ConsumerState<_ScheduledForm> {
                     min: 0,
                     max: 60,
                     divisions: 12,
-                    label: '$_reminder giorni',
+                    label: context.l10n.liquidityDays(_reminder),
                     onChanged: (v) => setState(() => _reminder = v.round()),
                   ),
                   TextField(
                     controller: _note,
-                    decoration: const InputDecoration(
-                      labelText: 'Note (opzionale)',
+                    decoration: InputDecoration(
+                      labelText: context.l10n.scheduledFormNotes,
                     ),
                   ),
                 ],
@@ -363,7 +381,9 @@ class _ScheduledFormState extends ConsumerState<_ScheduledForm> {
               width: double.infinity,
               child: FilledButton(
                 onPressed: () => _save(data),
-                child: Text(_isEdit ? 'Salva' : 'Pianifica'),
+                child: Text(
+                  _isEdit ? context.l10n.commonSave : context.l10n.calendarPlan,
+                ),
               ),
             ),
           ),

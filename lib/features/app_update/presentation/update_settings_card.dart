@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
@@ -34,19 +35,19 @@ class UpdateSettingsCard extends ConsumerWidget {
       case UpdateCheckStatus.upToDate:
         showSnack(
           context,
-          'Hai già l\'ultima versione ($installed)',
+          context.l10n.updateUpToDate(installed),
           icon: AppIcons.checkCircle,
         );
       case UpdateCheckStatus.noReleases:
         showSnack(
           context,
-          'Nessuna release pubblicata su GitHub',
+          context.l10n.updateNoReleases,
           icon: AppIcons.info,
         );
       case UpdateCheckStatus.failed:
         showSnack(
           context,
-          result.message ?? 'Controllo non riuscito',
+          result.message ?? context.l10n.updateCheckFailed,
           icon: AppIcons.wifiOff,
         );
     }
@@ -70,9 +71,12 @@ class UpdateSettingsCard extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Aggiornamenti App', style: context.text.titleMedium),
                     Text(
-                      'Versione installata ${state.installedLabel}',
+                      context.l10n.updateTitle,
+                      style: context.text.titleMedium,
+                    ),
+                    Text(
+                      context.l10n.updateInstalled(state.installedLabel),
                       style: context.text.bodySmall,
                     ),
                   ],
@@ -88,8 +92,10 @@ class UpdateSettingsCard extends ConsumerWidget {
               Expanded(
                 child: Text(
                   lastCheck == null
-                      ? 'Ultimo controllo: mai'
-                      : 'Ultimo controllo: ${Dates.relativeWithTime(lastCheck)}',
+                      ? context.l10n.updateLastCheckNever
+                      : context.l10n.updateLastCheck(
+                          Dates.relativeWithTime(lastCheck),
+                        ),
                   style: context.text.bodySmall,
                 ),
               ),
@@ -125,14 +131,16 @@ class UpdateSettingsCard extends ConsumerWidget {
                               const SizedBox(width: 10),
                               Expanded(
                                 child: Text(
-                                  'Disponibile FinCouple ${available.label}',
+                                  context.l10n.updateAvailableShort(
+                                    available.label,
+                                  ),
                                   style: context.text.titleSmall?.copyWith(
                                     color: context.colors.onPrimaryContainer,
                                   ),
                                 ),
                               ),
                               Text(
-                                'Novità',
+                                context.l10n.updateWhatsNew,
                                 style: context.text.labelLarge?.copyWith(
                                   color: context.colors.onPrimaryContainer,
                                 ),
@@ -152,11 +160,11 @@ class UpdateSettingsCard extends ConsumerWidget {
           const SizedBox(height: 4),
           AppSwitchTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Controllo automatico giornaliero'),
+            title: Text(context.l10n.updateAutoCheck),
             subtitle: Text(
               UpdateBackgroundScheduler.isSupported
-                  ? 'Ogni 24 ore, anche ad app chiusa: notifica le nuove versioni'
-                  : 'All\'apertura dell\'app, ogni 24 ore: notifica le nuove versioni',
+                  ? context.l10n.updateAutoCheckAndroid
+                  : context.l10n.updateAutoCheckIos,
             ),
             value: state.autoCheck,
             onChanged: (v) =>
@@ -179,8 +187,8 @@ class UpdateSettingsCard extends ConsumerWidget {
                   : const Icon(AppIcons.refresh),
               label: Text(
                 state.checking
-                    ? 'Controllo in corso…'
-                    : 'Controlla aggiornamenti',
+                    ? context.l10n.updateChecking
+                    : context.l10n.updateCheckNow,
               ),
             ),
           ),

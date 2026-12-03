@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../domain/entities/entities.dart';
 import '../domain/enums.dart';
 import '../domain/ids.dart';
+import '../l10n/l10n.dart';
 import '../sync/firestore_codec.dart';
 
 /// Risultato del pairing (creazione o unione a uno spazio di coppia).
@@ -140,7 +141,7 @@ class CloudService implements ReceiptPhotoStore {
       password: password,
     );
     final user = credential.user;
-    if (user == null) throw const CloudException('Accesso non riuscito.');
+    if (user == null) throw CloudException(L10n.current.cloudErrSignIn);
     return user;
   }
 
@@ -152,7 +153,7 @@ class CloudService implements ReceiptPhotoStore {
       password: password,
     );
     final user = credential.user;
-    if (user == null) throw const CloudException('Registrazione non riuscita.');
+    if (user == null) throw CloudException(L10n.current.cloudErrSignUp);
     return user;
   }
 
@@ -164,9 +165,7 @@ class CloudService implements ReceiptPhotoStore {
 
   void _requireAvailable() {
     if (!_available) {
-      throw const CloudException(
-        'Firebase non è configurato in questa build (vedi README).',
-      );
+      throw CloudException(L10n.current.cloudErrNotConfigured);
     }
   }
 
@@ -174,7 +173,7 @@ class CloudService implements ReceiptPhotoStore {
     _requireAvailable();
     final user = auth.currentUser;
     if (user == null) {
-      throw const CloudException('Accedi prima con il tuo account.');
+      throw CloudException(L10n.current.cloudErrSignInFirst);
     }
     return user;
   }
@@ -199,9 +198,7 @@ class CloudService implements ReceiptPhotoStore {
   Future<void> _ensureNotPaired(User user) async {
     final snap = await _serverGet(firestore.doc(FirestorePaths.user(user.uid)));
     if (snap.exists) {
-      throw const CloudException(
-        'Questo account appartiene già a uno spazio di coppia.',
-      );
+      throw CloudException(L10n.current.cloudErrAlreadyPaired);
     }
   }
 
@@ -212,9 +209,7 @@ class CloudService implements ReceiptPhotoStore {
       final snap = await _serverGet(firestore.doc(FirestorePaths.invite(code)));
       if (!snap.exists) return code;
     }
-    throw const CloudException(
-      'Impossibile generare il codice invito: riprova.',
-    );
+    throw CloudException(L10n.current.cloudErrInviteCode);
   }
 
   /// Partner A: crea lo spazio di coppia, il proprio profilo e il codice
@@ -232,7 +227,9 @@ class CloudService implements ReceiptPhotoStore {
     final now = DateTime.now();
     final couple = Couple(
       id: coupleId,
-      name: coupleName.trim().isEmpty ? 'La nostra coppia' : coupleName.trim(),
+      name: coupleName.trim().isEmpty
+          ? L10n.current.cloudDefaultCoupleName
+          : coupleName.trim(),
       inviteCode: code,
       splitMode: SplitMode.proportional,
       splitRatioABp: 5000,
@@ -302,7 +299,7 @@ class CloudService implements ReceiptPhotoStore {
     final invite = await _serverGet(firestore.doc(FirestorePaths.invite(code)));
     final coupleId = invite.data()?['couple_id'];
     if (!invite.exists || coupleId is! String) {
-      throw const CloudException('Codice invito non valido.');
+      throw CloudException(L10n.current.cloudErrInvalidCode);
     }
 
     final now = DateTime.now();
@@ -340,10 +337,7 @@ class CloudService implements ReceiptPhotoStore {
       await batch.commit().timeout(_timeout);
     } on FirebaseException catch (e) {
       if (e.code == 'permission-denied') {
-        throw const CloudException(
-          'Impossibile unirsi: lo spazio di coppia è già completo oppure le '
-          'regole di Firestore non sono pubblicate.',
-        );
+        throw CloudException(L10n.current.cloudErrJoinDenied);
       }
       rethrow;
     }
@@ -423,49 +417,43 @@ class CloudService implements ReceiptPhotoStore {
   Future<Uint8List> downloadReceipt(String storagePath) async {
     _requireAvailable();
     final data = await storage.ref(storagePath).getData();
-    if (data == null) throw const CloudException('Foto non disponibile.');
+    if (data == null) throw CloudException(L10n.current.cloudErrPhoto);
     return data;
   }
 
   // --------------------------------------------------------------- errori
   /// Messaggio d'errore leggibile per l'utente.
   static String describeError(Object error) {
+    final l10n = L10n.current;
     if (error is CloudException) return error.message;
     if (error is FirebaseAuthException) {
       return switch (error.code) {
         'invalid-credential' ||
         'invalid-login-credentials' ||
         'wrong-password' ||
-        'user-not-found' => 'Email o password non corretti.',
-        'email-already-in-use' => 'Questa email è già registrata: accedi.',
-        'invalid-email' => 'Indirizzo email non valido.',
-        'weak-password' => 'Password troppo debole: usa almeno 6 caratteri.',
-        'user-disabled' => 'Questo account è stato disattivato.',
-        'too-many-requests' => 'Troppi tentativi: riprova tra qualche minuto.',
-        'network-request-failed' =>
-          'Connessione assente: riprova quando sei online.',
-        'operation-not-allowed' =>
-          'Accesso con email e password non attivo: abilitalo in Firebase '
-              'Console → Authentication.',
-        _ => error.message ?? 'Errore di autenticazione (${error.code}).',
+        'user-not-found' => l10n.cloudErrCredentials,
+        'email-already-in-use' => l10n.cloudErrEmailInUse,
+        'invalid-email' => l10n.cloudErrInvalidEmail,
+        'weak-password' => l10n.cloudErrWeakPassword,
+        'user-disabled' => l10n.cloudErrDisabled,
+        'too-many-requests' => l10n.cloudErrTooMany,
+        'network-request-failed' => l10n.cloudErrOffline,
+        'operation-not-allowed' => l10n.cloudErrEmailDisabled,
+        _ => error.message ?? l10n.cloudErrAuth(error.code),
       };
     }
     if (error is FirebaseException) {
       return switch (error.code) {
-        'permission-denied' =>
-          'Operazione non consentita dalle regole di sicurezza di Firebase.',
-        'unavailable' || 'deadline-exceeded' =>
-          'Connessione assente: riprova quando sei online.',
-        'unauthenticated' => 'Sessione scaduta: accedi di nuovo.',
-        'not-found' =>
-          'Dati non trovati: verifica di aver creato il database Firestore.',
-        'failed-precondition' =>
-          error.message ?? 'Database Firestore non pronto (vedi README).',
-        _ => error.message ?? 'Errore Firebase (${error.code}).',
+        'permission-denied' => l10n.cloudErrPermission,
+        'unavailable' || 'deadline-exceeded' => l10n.cloudErrOffline,
+        'unauthenticated' => l10n.cloudErrSessionExpired,
+        'not-found' => l10n.cloudErrNotFound,
+        'failed-precondition' => error.message ?? l10n.cloudErrNotReady,
+        _ => error.message ?? l10n.cloudErrFirebase(error.code),
       };
     }
     if (error is TimeoutException || error is SocketException) {
-      return 'Connessione assente: riprova quando sei online.';
+      return l10n.cloudErrOffline;
     }
     return error.toString();
   }

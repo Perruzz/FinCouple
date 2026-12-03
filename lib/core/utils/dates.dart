@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:intl/intl.dart';
 
+import '../l10n/l10n.dart';
+
 /// Utility sulle date pensate per evitare i classici errori di ora legale:
 /// le somme di giorni usano sempre il costruttore `DateTime(y, m, d + n)`.
 abstract final class Dates {
@@ -65,57 +67,83 @@ abstract final class Dates {
       daysInMonth(d.year, d.month) - d.day + 1;
 
   // ------------------------------------------------------------------ format
-  static final DateFormat _day = DateFormat('d MMM', 'it_IT');
-  static final DateFormat _dayYear = DateFormat('d MMM yyyy', 'it_IT');
-  static final DateFormat _full = DateFormat('EEEE d MMMM', 'it_IT');
-  static final DateFormat _month = DateFormat('MMMM yyyy', 'it_IT');
-  static final DateFormat _monthShort = DateFormat('MMM yy', 'it_IT');
-  static final DateFormat _monthOnly = DateFormat('MMM', 'it_IT');
-  static final DateFormat _monthName = DateFormat('MMMM', 'it_IT');
-  static final DateFormat _numeric = DateFormat('dd/MM/yyyy', 'it_IT');
+  // I formati seguono la lingua attiva ([L10n]): "3 dic 2026" in italiano,
+  // "Dec 3, 2026" in inglese.
+  static final Map<String, DateFormat> _formats = {};
+
+  static DateFormat _format(String it, String en) {
+    final locale = L10n.intlLocale;
+    final pattern = L10n.isEnglish ? en : it;
+    return _formats.putIfAbsent(
+      '$locale|$pattern',
+      () => DateFormat(pattern, locale),
+    );
+  }
+
   static final DateFormat _iso = DateFormat('yyyy-MM-dd');
-  static final DateFormat _time = DateFormat('HH:mm', 'it_IT');
 
-  static String day(DateTime d) => _day.format(d);
-  static String dayYear(DateTime d) => _dayYear.format(d);
-  static String full(DateTime d) => capitalize(_full.format(d));
-  static String month(DateTime d) => capitalize(_month.format(d));
-  static String monthShort(DateTime d) => capitalize(_monthShort.format(d));
-  static String monthOnly(DateTime d) => capitalize(_monthOnly.format(d));
+  static String day(DateTime d) => _format('d MMM', 'MMM d').format(d);
+  static String dayYear(DateTime d) =>
+      _format('d MMM yyyy', 'MMM d, yyyy').format(d);
+  static String full(DateTime d) =>
+      capitalize(_format('EEEE d MMMM', 'EEEE, MMMM d').format(d));
+  static String month(DateTime d) =>
+      capitalize(_format('MMMM yyyy', 'MMMM yyyy').format(d));
+  static String monthShort(DateTime d) =>
+      capitalize(_format('MMM yy', "MMM ''yy").format(d));
+  static String monthOnly(DateTime d) =>
+      capitalize(_format('MMM', 'MMM').format(d));
 
-  /// Nome del mese per esteso e minuscolo ("dicembre").
-  static String monthName(DateTime d) => _monthName.format(d);
-  static String numeric(DateTime d) => _numeric.format(d);
+  /// Nome del mese per esteso ("dicembre" / "December").
+  static String monthName(DateTime d) => _format('MMMM', 'MMMM').format(d);
+
+  /// Iniziale del giorno della settimana per i calendari ("L" / "M").
+  static String weekdayShort(DateTime d) =>
+      capitalize(_format('EEE', 'EEE').format(d));
+  static String numeric(DateTime d) =>
+      _format('dd/MM/yyyy', 'MM/dd/yyyy').format(d);
   static String iso(DateTime d) => _iso.format(d);
-  static String time(DateTime d) => _time.format(d);
+  static String time(DateTime d) => _format('HH:mm', 'h:mm a').format(d);
 
   /// "Oggi alle 10:32", "Ieri alle 21:05", "3 dic alle 09:00".
   static String relativeWithTime(DateTime d, {DateTime? now}) =>
-      '${relative(d, now: now)} alle ${time(d)}';
+      L10n.current.dateAtTime(relative(d, now: now), time(d));
 
   /// "Oggi", "Ieri", "Domani" oppure la data breve.
   static String relative(DateTime d, {DateTime? now}) {
+    final l10n = L10n.current;
     final base = dateOnly(now ?? DateTime.now());
     final diff = daysBetween(base, d);
-    if (diff == 0) return 'Oggi';
-    if (diff == -1) return 'Ieri';
-    if (diff == 1) return 'Domani';
-    if (diff > 1 && diff < 7) return 'Tra $diff giorni';
+    if (diff == 0) return l10n.dateToday;
+    if (diff == -1) return l10n.dateYesterday;
+    if (diff == 1) return l10n.dateTomorrow;
+    if (diff > 1 && diff < 7) return l10n.dateInDays(diff);
     return d.year == base.year ? day(d) : dayYear(d);
+  }
+
+  /// Come [relative], ma da inserire a metà frase ("prossima: oggi",
+  /// "next: in 2 days"): le parole relative perdono la maiuscola, le date
+  /// restano come sono ("Dec 12" in inglese).
+  static String relativeInline(DateTime d, {DateTime? now}) {
+    final label = relative(d, now: now);
+    final diff = daysBetween(dateOnly(now ?? DateTime.now()), d);
+    if (diff < -1 || diff >= 7 || label.isEmpty) return label;
+    return label[0].toLowerCase() + label.substring(1);
   }
 
   /// "tra 3 mesi", "tra 12 giorni", "scaduto".
   static String countdown(DateTime target, {DateTime? now}) {
+    final l10n = L10n.current;
     final base = dateOnly(now ?? DateTime.now());
     final days = daysBetween(base, target);
-    if (days < 0) return 'scaduto';
-    if (days == 0) return 'oggi';
-    if (days == 1) return 'domani';
-    if (days < 45) return 'tra $days giorni';
+    if (days < 0) return l10n.countdownExpired;
+    if (days == 0) return l10n.countdownToday;
+    if (days == 1) return l10n.countdownTomorrow;
+    if (days < 45) return l10n.countdownDays(days);
     final months = (days / 30.4).round();
-    if (months < 24) return 'tra $months mesi';
-    final years = days / 365;
-    return 'tra ${years.toStringAsFixed(1).replaceAll('.', ',')} anni';
+    if (months < 24) return l10n.countdownMonths(months);
+    final years = (days / 365).toStringAsFixed(1);
+    return l10n.countdownYears(L10n.isEnglish ? years : years.replaceAll('.', ','));
   }
 
   static String capitalize(String s) =>

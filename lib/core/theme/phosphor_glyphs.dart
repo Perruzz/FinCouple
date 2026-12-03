@@ -68,6 +68,7 @@ abstract final class PhRegular {
   static const flag = IconData(0xe244, fontFamily: family);
   static const flask = IconData(0xe79e, fontFamily: family);
   static const gift = IconData(0xe276, fontFamily: family);
+  static const globe = IconData(0xe288, fontFamily: family);
   static const handshake = IconData(0xe582, fontFamily: family);
   static const hardDrives = IconData(0xe2a0, fontFamily: family);
   static const heart = IconData(0xe2a8, fontFamily: family);
@@ -112,6 +113,7 @@ abstract final class PhRegular {
   static const sun = IconData(0xe472, fontFamily: family);
   static const table = IconData(0xe476, fontFamily: family);
   static const tag = IconData(0xe478, fontFamily: family);
+  static const translate = IconData(0xe4a2, fontFamily: family);
   static const trash = IconData(0xe4a6, fontFamily: family);
   static const trayArrowUp = IconData(0xee52, fontFamily: family);
   static const user = IconData(0xe4c2, fontFamily: family);

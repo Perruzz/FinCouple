@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../theme/app_icons.dart';
 import 'icon_keys.dart';
 
@@ -38,35 +39,46 @@ T? enumFromDbOrNull<T extends Enum>(List<T> values, Object? raw) {
 /// Ruolo del partner nello spazio di coppia: A ha creato lo spazio, B si è unito.
 enum PartnerRole { a, b }
 
+// Le etichette sono getter tradotti nella lingua attiva ([L10n.current]):
+// su database e Firestore si salva sempre e solo il nome dell'enum.
+
 /// Modalità dati dell'app.
 enum DataMode {
-  demo('Demo', 'Dati di esempio, tutto in locale'),
-  local('Locale', 'Dati reali solo su questo telefono'),
-  cloud('Cloud', 'Sincronizzazione in tempo reale con Firebase');
+  demo,
+  local,
+  cloud;
 
-  const DataMode(this.label, this.description);
-  final String label;
-  final String description;
+  String get label {
+    final l10n = L10n.current;
+    return switch (this) {
+      demo => l10n.dataModeDemo,
+      local => l10n.dataModeLocal,
+      cloud => l10n.dataModeCloud,
+    };
+  }
+
+  String get description {
+    final l10n = L10n.current;
+    return switch (this) {
+      demo => l10n.dataModeDemoDesc,
+      local => l10n.dataModeLocalDesc,
+      cloud => l10n.dataModeCloudDesc,
+    };
+  }
 }
 
 /// Tipologie di conto.
 enum AccountType {
-  checking('Conto corrente', AppIcons.duoBank, isLiquid: true),
-  prepaid('Carta prepagata', AppIcons.duoCreditCard, isLiquid: true),
-  cash('Contanti', AppIcons.duoCash, isLiquid: true),
-  savings('Conto deposito', AppIcons.duoSavings),
-  investment('Conto titoli / PAC', AppIcons.duoInvestment),
-  creditCard('Carta di credito', AppIcons.duoCardholder, isLiability: true),
-  loan('Prestito / Mutuo', AppIcons.duoLoan, isLiability: true);
+  checking(AppIcons.duoBank, isLiquid: true),
+  prepaid(AppIcons.duoCreditCard, isLiquid: true),
+  cash(AppIcons.duoCash, isLiquid: true),
+  savings(AppIcons.duoSavings),
+  investment(AppIcons.duoInvestment),
+  creditCard(AppIcons.duoCardholder, isLiability: true),
+  loan(AppIcons.duoLoan, isLiability: true);
 
-  const AccountType(
-    this.label,
-    this.icon, {
-    this.isLiquid = false,
-    this.isLiability = false,
-  });
+  const AccountType(this.icon, {this.isLiquid = false, this.isLiability = false});
 
-  final String label;
   final IconData icon;
 
   /// Liquidità spendibile nel quotidiano (usata per l'indicatore spese future).
@@ -75,34 +87,73 @@ enum AccountType {
   /// Passività: il saldo è tipicamente negativo e rientra nei debiti.
   final bool isLiability;
 
+  String get label {
+    final l10n = L10n.current;
+    return switch (this) {
+      checking => l10n.accountTypeChecking,
+      prepaid => l10n.accountTypePrepaid,
+      cash => l10n.accountTypeCash,
+      savings => l10n.accountTypeSavings,
+      investment => l10n.accountTypeInvestment,
+      creditCard => l10n.accountTypeCreditCard,
+      loan => l10n.accountTypeLoan,
+    };
+  }
+
   bool get isInvestment => this == AccountType.investment;
   bool get isCashLike => isLiquid || this == AccountType.savings;
 }
 
 /// Matrice privacy di un conto individuale verso il partner.
 enum AccountVisibility {
-  private('Privato', 'Invisibile al partner', AppIcons.lock),
-  balanceOnly('Solo saldo', 'Il partner vede solo il totale', AppIcons.coins),
-  transparent('Trasparente', 'Visibilità completa dei movimenti', AppIcons.eye);
+  private(AppIcons.lock),
+  balanceOnly(AppIcons.coins),
+  transparent(AppIcons.eye);
 
-  const AccountVisibility(this.label, this.description, this.icon);
-  final String label;
-  final String description;
+  const AccountVisibility(this.icon);
   final IconData icon;
+
+  String get label {
+    final l10n = L10n.current;
+    return switch (this) {
+      private => l10n.visibilityPrivate,
+      balanceOnly => l10n.visibilityBalanceOnly,
+      transparent => l10n.visibilityTransparent,
+    };
+  }
+
+  String get description {
+    final l10n = L10n.current;
+    return switch (this) {
+      private => l10n.visibilityPrivateDesc,
+      balanceOnly => l10n.visibilityBalanceOnlyDesc,
+      transparent => l10n.visibilityTransparentDesc,
+    };
+  }
 }
 
 /// Tipologia di movimento.
 enum TxKind {
-  expense('Spesa'),
-  income('Entrata'),
-  transfer('Trasferimento'),
-  settlement('Pareggio'),
-  adjustment('Rettifica'),
-  goalDeposit('Versamento obiettivo'),
-  goalWithdrawal('Prelievo obiettivo');
+  expense,
+  income,
+  transfer,
+  settlement,
+  adjustment,
+  goalDeposit,
+  goalWithdrawal;
 
-  const TxKind(this.label);
-  final String label;
+  String get label {
+    final l10n = L10n.current;
+    return switch (this) {
+      expense => l10n.txKindExpense,
+      income => l10n.txKindIncome,
+      transfer => l10n.txKindTransfer,
+      settlement => l10n.txKindSettlement,
+      adjustment => l10n.txKindAdjustment,
+      goalDeposit => l10n.txKindGoalDeposit,
+      goalWithdrawal => l10n.txKindGoalWithdrawal,
+    };
+  }
 
   bool get isGoal => this == goalDeposit || this == goalWithdrawal;
   bool get hasTarget => this == transfer || this == settlement;
@@ -110,90 +161,156 @@ enum TxKind {
 
 /// Regole di ripartizione delle spese di coppia.
 enum SplitMode {
-  equal('50 / 50', 'Metà ciascuno'),
-  proportional('Proporzionale', 'In base agli stipendi'),
-  custom('Personalizzata', 'Percentuale scelta da voi'),
-  exact('Importi esatti', 'Quote in euro'),
-  fullA('Tutto a carico di A', '100% al partner A'),
-  fullB('Tutto a carico di B', '100% al partner B');
+  equal,
+  proportional,
+  custom,
+  exact,
+  fullA,
+  fullB;
 
-  const SplitMode(this.label, this.description);
-  final String label;
-  final String description;
+  String get label {
+    final l10n = L10n.current;
+    return switch (this) {
+      equal => l10n.splitEqual,
+      proportional => l10n.splitProportional,
+      custom => l10n.splitCustom,
+      exact => l10n.splitExact,
+      fullA => l10n.splitFullA,
+      fullB => l10n.splitFullB,
+    };
+  }
+
+  String get description {
+    final l10n = L10n.current;
+    return switch (this) {
+      equal => l10n.splitEqualDesc,
+      proportional => l10n.splitProportionalDesc,
+      custom => l10n.splitCustomDesc,
+      exact => l10n.splitExactDesc,
+      fullA => l10n.splitFullADesc,
+      fullB => l10n.splitFullBDesc,
+    };
+  }
 
   /// Modalità selezionabili come regola predefinita della coppia.
   static const coupleDefaults = [equal, proportional, custom];
 }
 
 enum IncomeKind {
-  salary('Stipendio'),
-  variable('Entrata variabile'),
-  other('Altra entrata');
+  salary,
+  variable,
+  other;
 
-  const IncomeKind(this.label);
-  final String label;
+  String get label {
+    final l10n = L10n.current;
+    return switch (this) {
+      salary => l10n.incomeKindSalary,
+      variable => l10n.incomeKindVariable,
+      other => l10n.incomeKindOther,
+    };
+  }
 }
 
 enum Frequency {
-  weekly('Settimanale', 0),
-  monthly('Mensile', 1),
-  bimonthly('Bimestrale', 2),
-  quarterly('Trimestrale', 3),
-  semiannual('Semestrale', 6),
-  yearly('Annuale', 12);
+  weekly(0),
+  monthly(1),
+  bimonthly(2),
+  quarterly(3),
+  semiannual(6),
+  yearly(12);
 
-  const Frequency(this.label, this.monthStep);
-  final String label;
+  const Frequency(this.monthStep);
 
   /// Passo in mesi (0 per la frequenza settimanale).
   final int monthStep;
+
+  String get label {
+    final l10n = L10n.current;
+    return switch (this) {
+      weekly => l10n.frequencyWeekly,
+      monthly => l10n.frequencyMonthly,
+      bimonthly => l10n.frequencyBimonthly,
+      quarterly => l10n.frequencyQuarterly,
+      semiannual => l10n.frequencySemiannual,
+      yearly => l10n.frequencyYearly,
+    };
+  }
 
   /// Fattore per convertire l'importo di una ricorrenza in equivalente mensile.
   double get monthlyFactor => this == weekly ? 52 / 12 : 1 / monthStep;
 }
 
 enum RecurringKind {
-  expense('Spesa'),
-  transfer('Trasferimento');
+  expense,
+  transfer;
 
-  const RecurringKind(this.label);
-  final String label;
+  String get label => switch (this) {
+    expense => TxKind.expense.label,
+    transfer => TxKind.transfer.label,
+  };
 }
 
 enum ScheduledStatus {
-  planned('Pianificata'),
-  converted('Registrata'),
-  cancelled('Annullata');
+  planned,
+  converted,
+  cancelled;
 
-  const ScheduledStatus(this.label);
-  final String label;
+  String get label {
+    final l10n = L10n.current;
+    return switch (this) {
+      planned => l10n.scheduledStatusPlanned,
+      converted => l10n.scheduledStatusConverted,
+      cancelled => l10n.scheduledStatusCancelled,
+    };
+  }
 }
 
 enum GoalKind {
-  emergency('Fondo emergenza', IconKeys.lifebuoy),
-  car('Auto', IconKeys.car),
-  house('Casa', IconKeys.house),
-  travel('Viaggio', IconKeys.airplane),
-  tech('Tecnologia', IconKeys.laptop),
-  education('Formazione', IconKeys.graduation),
-  wedding('Matrimonio', IconKeys.champagne),
-  other('Altro', IconKeys.target);
+  emergency(IconKeys.lifebuoy),
+  car(IconKeys.car),
+  house(IconKeys.house),
+  travel(IconKeys.airplane),
+  tech(IconKeys.laptop),
+  education(IconKeys.graduation),
+  wedding(IconKeys.champagne),
+  other(IconKeys.target);
 
-  const GoalKind(this.label, this.iconKey);
-  final String label;
+  const GoalKind(this.iconKey);
 
   /// Icona predefinita della tipologia (chiave di [IconKeys]).
   final String iconKey;
+
+  String get label {
+    final l10n = L10n.current;
+    return switch (this) {
+      emergency => l10n.goalKindEmergency,
+      car => l10n.goalKindCar,
+      house => l10n.goalKindHouse,
+      travel => l10n.goalKindTravel,
+      tech => l10n.goalKindTech,
+      education => l10n.goalKindEducation,
+      wedding => l10n.goalKindWedding,
+      other => l10n.goalKindOther,
+    };
+  }
 }
 
 enum WishlistType {
-  wishlist('Wishlist', AppIcons.duoHeart),
-  shopping('Lista spesa', AppIcons.duoBasket),
-  gift('Idea regalo', AppIcons.duoGift);
+  wishlist(AppIcons.duoHeart),
+  shopping(AppIcons.duoBasket),
+  gift(AppIcons.duoGift);
 
-  const WishlistType(this.label, this.icon);
-  final String label;
+  const WishlistType(this.icon);
   final IconData icon;
+
+  String get label {
+    final l10n = L10n.current;
+    return switch (this) {
+      wishlist => l10n.wishlistTypeWishlist,
+      shopping => l10n.wishlistTypeShopping,
+      gift => l10n.wishlistTypeGift,
+    };
+  }
 }
 
 /// Ambito di calcolo: io, il partner o la coppia nel suo insieme.

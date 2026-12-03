@@ -3,9 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/charts.dart';
 import '../../../core/widgets/common.dart';
@@ -27,7 +27,7 @@ class _NetWorthScreenState extends ConsumerState<NetWorthScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Patrimonio netto')),
+      appBar: AppBar(title: Text(context.l10n.netWorthTitle)),
       body: FinanceDataBuilder(
         builder: (context, data) {
           final history = ref.watch(netWorthHistoryProvider(_scope));
@@ -55,7 +55,7 @@ class _NetWorthScreenState extends ConsumerState<NetWorthScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Patrimonio netto · ${data.scopeLabel(_scope)}',
+                      context.l10n.netWorthOf(data.scopeLabel(_scope)),
                       style: context.text.titleSmall,
                     ),
                     const SizedBox(height: 6),
@@ -71,7 +71,9 @@ class _NetWorthScreenState extends ConsumerState<NetWorthScreen> {
                       spacing: 10,
                       children: [
                         StatusPill(
-                          '${Money.formatRounded(delta.abs())} vs mese scorso',
+                          context.l10n.netWorthVsLastMonth(
+                            context.moneyRounded(delta.abs()),
+                          ),
                           icon: delta >= 0
                               ? AppIcons.trendUp
                               : AppIcons.trendDown,
@@ -80,7 +82,9 @@ class _NetWorthScreenState extends ConsumerState<NetWorthScreen> {
                               : context.fin.negative,
                         ),
                         StatusPill(
-                          '${Money.formatRounded(yearDelta.abs())} in 12 mesi',
+                          context.l10n.netWorthIn12Months(
+                            context.moneyRounded(yearDelta.abs()),
+                          ),
                           icon: yearDelta >= 0
                               ? AppIcons.trendUp
                               : AppIcons.trendDown,
@@ -108,7 +112,7 @@ class _NetWorthScreenState extends ConsumerState<NetWorthScreen> {
                   _scope != BudgetScope.me) ...[
                 const SizedBox(height: 10),
                 Text(
-                  'I conti privati del partner non sono inclusi; per i conti "Solo saldo" lo storico è stimato.',
+                  context.l10n.netWorthPartialNote,
                   style: context.text.labelSmall,
                 ),
               ],
@@ -129,20 +133,25 @@ class _Breakdown extends StatelessWidget {
   Widget build(BuildContext context) {
     final fin = context.fin;
     final items = [
-      ('Liquidità conti', point.liquidity, AppIcons.duoWallet, fin.info),
       (
-        'Salvadanai obiettivi',
+        context.l10n.netWorthLiquidity,
+        point.liquidity,
+        AppIcons.duoWallet,
+        fin.info,
+      ),
+      (
+        context.l10n.netWorthGoals,
         point.goals,
         AppIcons.duoSavings,
         context.colors.primary,
       ),
       (
-        'PAC e investimenti',
+        context.l10n.netWorthInvestments,
         point.investments,
         AppIcons.duoInvestment,
         fin.positive,
       ),
-      ('Debiti', -point.debts, AppIcons.duoLoan, fin.negative),
+      (context.l10n.netWorthDebts, -point.debts, AppIcons.duoLoan, fin.negative),
     ];
     return GridView.count(
       padding: EdgeInsets.zero,
@@ -208,8 +217,8 @@ class _AccountsList extends StatelessWidget {
               title: Text(a.name),
               subtitle: Text(
                 a.isJoint
-                    ? 'Cointestato · ${a.type.label}'
-                    : '${data.nameOf(a.ownerId)} · ${a.type.label}${data.accessFor(a) == AccountAccess.balanceOnly ? ' · solo saldo' : ''}',
+                    ? '${context.l10n.accountsJointLabel} · ${a.type.label}'
+                    : '${data.nameOf(a.ownerId)} · ${a.type.label}${data.accessFor(a) == AccountAccess.balanceOnly ? ' · ${context.l10n.visibilityBalanceOnly.toLowerCase()}' : ''}',
               ),
               trailing: MoneyText(
                 data.balanceOf(a.id),

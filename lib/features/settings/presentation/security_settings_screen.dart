@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/services/app_lock.dart';
 import '../../../core/services/biometric_service.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/theme/app_icons.dart';
@@ -11,7 +13,7 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
 import '../../../core/widgets/sheets.dart';
 
-/// Biometria, Privacy Occhio, notifiche e feedback aptico.
+/// Biometria, blocco automatico, Privacy Occhio, notifiche e feedback aptico.
 class SecuritySettingsScreen extends ConsumerStatefulWidget {
   const SecuritySettingsScreen({super.key});
 
@@ -22,7 +24,7 @@ class SecuritySettingsScreen extends ConsumerStatefulWidget {
 
 class _SecuritySettingsScreenState
     extends ConsumerState<SecuritySettingsScreen> {
-  String _method = 'Biometria';
+  String? _method;
   bool _available = true;
 
   @override
@@ -43,29 +45,39 @@ class _SecuritySettingsScreenState
   }
 
   Future<void> _toggleBiometric(bool enable) async {
+    final l10n = context.l10n;
+    final method = _method ?? l10n.biometricGeneric;
     final controller = ref.read(settingsControllerProvider.notifier);
     if (!enable) {
       await controller.setBiometricLock(false);
       return;
     }
     // Verifica che l'utente riesca davvero a sbloccare prima di attivare.
-    final ok = await BiometricService.instance.authenticate(
-      reason: 'Conferma per attivare lo sblocco con $_method',
-    );
-    if (ok) {
+    final result = await ref
+        .read(appLockProvider.notifier)
+        .authenticate(reason: l10n.securityConfirmEnable(method));
+    if (result == AuthResult.success) {
       await controller.setBiometricLock(true);
-      if (mounted) showSnack(context, 'Sblocco con $_method attivo');
+      if (mounted) showSnack(context, l10n.securityEnabledSnack(method));
     } else if (mounted) {
-      showSnack(context, 'Autenticazione non riuscita');
+      showSnack(context, l10n.lockFailed);
     }
   }
 
+  String _delayLabel(AppLocalizations l10n, int seconds) => switch (seconds) {
+    0 => l10n.securityLockImmediately,
+    < 60 => l10n.securityLockAfterSeconds(seconds),
+    _ => l10n.securityLockAfterMinutes(seconds ~/ 60),
+  };
+
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final settings = ref.watch(settingsControllerProvider);
     final controller = ref.read(settingsControllerProvider.notifier);
+    final method = _method ?? l10n.biometricGeneric;
     return Scaffold(
-      appBar: AppBar(title: const Text('Sicurezza e privacy')),
+      appBar: AppBar(title: Text(l10n.securityTitle)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
         children: [
@@ -75,39 +87,76 @@ class _SecuritySettingsScreenState
               children: [
                 AppSwitchTile(
                   secondary: const Icon(AppIcons.fingerprint),
-                  title: Text('Sblocca con $_method'),
+                  title: Text(l10n.securityUnlockWith(method)),
                   subtitle: Text(
                     _available
-                        ? 'Richiesto all\'avvio e dopo 30 secondi in background'
-                        : 'Non disponibile su questo dispositivo',
+                        ? l10n.securityUnlockHint
+                        : l10n.securityUnavailable,
                   ),
                   value: settings.biometricLock,
                   onChanged: _available ? _toggleBiometric : null,
                 ),
+                if (settings.biometricLock) ...[
+                  const Divider(indent: 64),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              AppIcons.clock,
+                              size: 20,
+                              color: context.fin.textSecondary,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                l10n.securityAutoLock,
+                                style: context.text.titleSmall,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final seconds in AppSettings.lockDelayOptions)
+                              ChoiceChip(
+                                label: Text(_delayLabel(l10n, seconds)),
+                                selected: settings.lockDelaySeconds == seconds,
+                                onSelected: (_) =>
+                                    controller.setLockDelay(seconds),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const Divider(indent: 64),
                 AppSwitchTile(
                   secondary: const Icon(AppIcons.eyeSlash),
-                  title: const Text('Privacy Occhio'),
-                  subtitle: const Text(
-                    'Offusca tutti i saldi (attivabile anche dall\'occhio in Home)',
-                  ),
+                  title: Text(l10n.securityPrivacyEye),
+                  subtitle: Text(l10n.securityPrivacyEyeHint),
                   value: settings.privacyMode,
                   onChanged: (_) => controller.togglePrivacy(),
                 ),
               ],
             ),
           ),
-          const SectionHeader('Notifiche e feedback'),
+          SectionHeader(l10n.securityNotificationsSection),
           AppCard(
             padding: const EdgeInsets.symmetric(vertical: 6),
             child: Column(
               children: [
                 AppSwitchTile(
                   secondary: const Icon(AppIcons.bell),
-                  title: const Text('Promemoria intelligenti'),
-                  subtitle: const Text(
-                    'Spese da definire, garanzie, addebiti, obiettivi',
-                  ),
+                  title: Text(l10n.securityReminders),
+                  subtitle: Text(l10n.securityRemindersHint),
                   value: settings.notificationsEnabled,
                   onChanged: (v) async {
                     if (v) {
@@ -120,7 +169,7 @@ class _SecuritySettingsScreenState
                 const Divider(indent: 64),
                 AppSwitchTile(
                   secondary: const Icon(AppIcons.vibrate),
-                  title: const Text('Feedback aptico'),
+                  title: Text(l10n.securityHaptics),
                   value: settings.hapticsEnabled,
                   onChanged: controller.setHaptics,
                 ),
@@ -135,7 +184,7 @@ class _SecuritySettingsScreenState
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'I dati sono salvati nel database locale del telefono. In modalità cloud le regole di sicurezza di Firestore impediscono al partner di leggere i conti privati e i movimenti dei conti "Solo saldo" anche lato server.',
+                    l10n.securityStorageNote,
                     style: context.text.bodySmall,
                   ),
                 ),

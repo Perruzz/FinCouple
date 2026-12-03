@@ -3,11 +3,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/domain/finance_data.dart';
 import '../../../../core/domain/macroarea.dart';
+import '../../../../core/l10n/l10n.dart';
 import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/dates.dart';
-import '../../../../core/utils/money.dart';
 import '../../../../core/widgets/common.dart';
+import '../../../../core/widgets/money_text.dart';
 import '../../domain/forecast_engine.dart';
 
 /// Colore e icona di un tipo di evento del calendario.
@@ -68,19 +69,20 @@ class EventTile extends StatelessWidget {
     final subtitle = <String>[
       if (showDate) Dates.relative(event.date),
       event.type.label,
-      if (event.periodEnd != null) 'entro ${Dates.day(event.periodEnd!)}',
+      if (event.periodEnd != null)
+        context.l10n.eventBy(Dates.day(event.periodEnd!)),
       if (event.accountId != null)
         data.accountLabel(event.accountId)
       else if (event.isShared)
-        'Di coppia'
+        context.l10n.txShared
       else if (owner != null)
         owner.displayName,
     ];
     final amountText = event.isUncertain
-        ? '${Money.formatRounded(event.optimisticCents)} – ${Money.formatRounded(event.amountCents)}'
+        ? '${context.moneyRounded(event.optimisticCents)} – ${context.moneyRounded(event.amountCents)}'
         : (event.type == CalendarEventType.warranty
               ? ''
-              : Money.format(event.amountCents, showSign: event.type.isIncome));
+              : context.money(event.amountCents, showSign: event.type.isIncome));
 
     return InkWell(
       onTap: () => _open(context),
@@ -138,11 +140,12 @@ class EventTile extends StatelessWidget {
                   ),
                 if (event.isPaid)
                   StatusPill(
-                    'Registrato',
+                    context.l10n.eventRecorded,
                     color: context.fin.positive,
                     icon: AppIcons.check,
                   ),
-                if (event.isUncertain) StatusPill('Da definire', color: color),
+                if (event.isUncertain)
+                  StatusPill(context.l10n.eventToDefine, color: color),
               ],
             ),
           ],

@@ -186,7 +186,7 @@ final class SettingsControllerProvider
 }
 
 String _$settingsControllerHash() =>
-    r'82c8809e49077d8282ce75026747f345d480f4bf';
+    r'2cf476e89db495618fa7091311d010a05ab3c076';
 
 abstract class _$SettingsController extends $Notifier<AppSettings> {
   AppSettings build();
@@ -309,4 +309,4 @@ final class FinanceRepositoryProvider
   }
 }
 
-String _$financeRepositoryHash() => r'492ea967eb6a5f69c592242528cac09deeb08596';
+String _$financeRepositoryHash() => r'68f2294a75d085cb4db0e741093507c64c55eccd';

@@ -6,11 +6,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/haptics.dart';
-import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/money_text.dart';
@@ -40,16 +40,16 @@ class _WhatIfScreenState extends ConsumerState<WhatIfScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Simulatore What-If')),
+      appBar: AppBar(title: Text(context.l10n.whatIfTitle)),
       body: FinanceDataBuilder(
         builder: (context, data) {
           final goals = data.goals.where((g) => !g.isCompleted).toList();
           if (goals.isEmpty) {
             return EmptyState(
               icon: AppIcons.duoCalculator,
-              title: 'Nessun obiettivo da simulare',
-              message: 'Crea prima un obiettivo di risparmio.',
-              actionLabel: 'Crea obiettivo',
+              title: context.l10n.whatIfEmpty,
+              message: context.l10n.whatIfEmptyHint,
+              actionLabel: context.l10n.goalsCreate,
               onAction: () => showGoalForm(context),
             );
           }
@@ -149,13 +149,15 @@ class _WhatIfPanelState extends ConsumerState<WhatIfPanel> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Se cambio il risparmio mensile per "${widget.goal.name}" di…',
+                context.l10n.whatIfQuestion(widget.goal.name),
                 style: context.text.titleSmall,
               ),
               const SizedBox(height: 10),
               Center(
                 child: Text(
-                  '${delta >= 0 ? '+' : '−'} ${Money.formatRounded((delta.abs() * 100).round())} / mese',
+                  context.l10n.whatIfDelta(
+                    '${delta >= 0 ? '+' : '−'} ${context.moneyRounded((delta.abs() * 100).round())}',
+                  ),
                   style: context.text.headlineMedium?.copyWith(
                     color: delta >= 0 ? context.colors.primary : fin.warning,
                   ),
@@ -176,12 +178,12 @@ class _WhatIfPanelState extends ConsumerState<WhatIfPanel> {
               Row(
                 children: [
                   Text(
-                    Money.formatRounded((minDelta * 100).round()),
+                    context.moneyRounded((minDelta * 100).round()),
                     style: context.text.labelSmall,
                   ),
                   const Spacer(),
                   Text(
-                    '+ ${Money.formatRounded((maxDelta * 100).round())}',
+                    '+ ${context.moneyRounded((maxDelta * 100).round())}',
                     style: context.text.labelSmall,
                   ),
                 ],
@@ -190,58 +192,74 @@ class _WhatIfPanelState extends ConsumerState<WhatIfPanel> {
           ),
         ),
         const SizedBox(height: 14),
-        Row(
-          children: [
-            Expanded(
-              child: _ResultTile(
-                title: gained >= 0 ? 'Mesi di anticipo' : 'Mesi di ritardo',
-                value: Text(
-                  '${gained.abs()}',
-                  style: context.text.displaySmall?.copyWith(
-                    color: gained >= 0 ? fin.positive : fin.warning,
+        // Stessa altezza per le due card anche con contenuti diversi.
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _ResultTile(
+                  title: gained >= 0
+                      ? context.l10n.whatIfMonthsAhead
+                      : context.l10n.whatIfMonthsLate,
+                  value: Text(
+                    '${gained.abs()}',
+                    style: context.text.displaySmall?.copyWith(
+                      color: gained >= 0 ? fin.positive : fin.warning,
+                    ),
+                  ),
+                  subtitle: result.newDate == null
+                      ? context.l10n.whatIfTooLow
+                      : context.l10n.whatIfFinish(Dates.month(result.newDate!)),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _ResultTile(
+                  title: context.l10n.whatIfPacLeft,
+                  value: MoneyText(
+                    result.newPac,
+                    decimals: false,
+                    style: context.text.headlineSmall?.copyWith(
+                      color: result.pacExhausted ? fin.negative : null,
+                    ),
+                  ),
+                  subtitle: context.l10n.whatIfBefore(
+                    context.moneyRounded(result.basePac),
                   ),
                 ),
-                subtitle: result.newDate == null
-                    ? 'Quota troppo bassa'
-                    : 'Traguardo: ${Dates.month(result.newDate!)}',
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _ResultTile(
-                title: 'Resta per il PAC',
-                value: MoneyText(
-                  result.newPac,
-                  decimals: false,
-                  style: context.text.headlineSmall?.copyWith(
-                    color: result.pacExhausted ? fin.negative : null,
-                  ),
-                ),
-                subtitle: 'Prima: ${Money.formatRounded(result.basePac)}/mese',
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 12),
         AppCard(
           child: Column(
             children: [
               InfoRow(
-                label: 'Quota attuale',
-                value: Text('${Money.formatRounded(result.baseMonthly)}/mese'),
+                label: context.l10n.whatIfCurrent,
+                value: Text(
+                  context.l10n.recurringPerMonth(
+                    context.moneyRounded(result.baseMonthly),
+                  ),
+                ),
               ),
               InfoRow(
-                label: 'Nuova quota',
-                value: Text('${Money.formatRounded(result.newMonthly)}/mese'),
+                label: context.l10n.whatIfNew,
+                value: Text(
+                  context.l10n.recurringPerMonth(
+                    context.moneyRounded(result.newMonthly),
+                  ),
+                ),
               ),
               InfoRow(
-                label: 'Mesi necessari',
+                label: context.l10n.whatIfMonthsNeeded,
                 value: Text(
                   '${result.baseMonths ?? '∞'} → ${result.newMonths ?? '∞'}',
                 ),
               ),
               InfoRow(
-                label: 'Scadenza obiettivo',
+                label: context.l10n.whatIfDeadline,
                 value: Text(Dates.month(result.targetDate)),
               ),
               const SizedBox(height: 6),
@@ -260,8 +278,8 @@ class _WhatIfPanelState extends ConsumerState<WhatIfPanel> {
                     Expanded(
                       child: Text(
                         result.meetsDeadline
-                            ? 'Con questa quota raggiungete l\'obiettivo entro la data prevista.'
-                            : 'Con questa quota sforate la data prevista: valutate di spostarla o aumentare la quota.',
+                            ? context.l10n.whatIfMeets
+                            : context.l10n.whatIfMisses,
                         style: context.text.bodySmall,
                       ),
                     ),
@@ -271,7 +289,7 @@ class _WhatIfPanelState extends ConsumerState<WhatIfPanel> {
               if (result.pacExhausted) ...[
                 const SizedBox(height: 8),
                 Text(
-                  'Attenzione: la quota supera il surplus investibile in sicurezza.',
+                  context.l10n.whatIfPacWarning,
                   style: context.text.labelSmall?.copyWith(color: fin.negative),
                 ),
               ],

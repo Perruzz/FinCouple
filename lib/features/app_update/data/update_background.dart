@@ -6,6 +6,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/services/notification_service.dart';
 import 'update_checker_service.dart';
 
@@ -23,6 +24,12 @@ void updateCheckDispatcher() {
       final prefs = await SharedPreferences.getInstance();
       // L'isolate principale potrebbe aver scritto da poco (es. tag notificato).
       await prefs.reload();
+      // Notifica nella lingua scelta nell'app (isolate separato: va riletta).
+      L10n.apply(
+        L10n.resolve(
+          AppLanguage.fromStorage(prefs.getString(L10n.preferenceKey)),
+        ),
+      );
       final info = await PackageInfo.fromPlatform();
       final service = UpdateCheckerService(
         client: client,

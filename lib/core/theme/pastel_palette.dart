@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import 'phosphor_glyphs.dart';
 
 /// Colori di una variante (chiara o scura) di una palette pastello.
@@ -53,16 +54,19 @@ class PaletteColors {
 }
 
 /// Le 5 palette pastello curate, ognuna con variante Light e Soft Dark.
+///
+/// Testi e colori d'accento rispettano il contrasto WCAG AA (≥ 4,5:1) su
+/// superfici, sfondi e gradienti hero: lo verifica
+/// `test/core/theme_contrast_test.dart`.
 enum PastelPalette {
   matchaSage(
     'Matcha Sage',
-    'Verde salvia pastello & crema',
     PhDuotone.leaf,
     light: PaletteColors(
       background: Color(0xFFF6F4EC),
       surface: Color(0xFFFFFDF7),
       surfaceMuted: Color(0xFFEDEADD),
-      primary: Color(0xFF5E8B65),
+      primary: Color(0xFF527958),
       onPrimary: Color(0xFFFFFFFF),
       primaryContainer: Color(0xFFDCEBD6),
       onPrimaryContainer: Color(0xFF203C27),
@@ -72,7 +76,7 @@ enum PastelPalette {
       tertiary: Color(0xFF7FAE9C),
       tertiaryContainer: Color(0xFFD8EDE5),
       textPrimary: Color(0xFF26332A),
-      textSecondary: Color(0xFF68766A),
+      textSecondary: Color(0xFF606D62),
       outline: Color(0xFFDAD6C6),
       partnerA: Color(0xFF6E9C74),
       partnerB: Color(0xFFC59B6A),
@@ -103,13 +107,12 @@ enum PastelPalette {
   ),
   lavenderMist(
     'Lavender Mist',
-    'Lilla lavanda & glicine tenue',
     PhDuotone.flowerLotus,
     light: PaletteColors(
       background: Color(0xFFF7F5FC),
       surface: Color(0xFFFFFFFF),
       surfaceMuted: Color(0xFFEEEAF7),
-      primary: Color(0xFF7D68BA),
+      primary: Color(0xFF7863B8),
       onPrimary: Color(0xFFFFFFFF),
       primaryContainer: Color(0xFFE7E0F8),
       onPrimaryContainer: Color(0xFF30245A),
@@ -119,7 +122,7 @@ enum PastelPalette {
       tertiary: Color(0xFFD99BBE),
       tertiaryContainer: Color(0xFFF8E3EE),
       textPrimary: Color(0xFF2D2740),
-      textSecondary: Color(0xFF746D88),
+      textSecondary: Color(0xFF6D6780),
       outline: Color(0xFFE0DBEC),
       partnerA: Color(0xFF8C79C9),
       partnerB: Color(0xFFD996B8),
@@ -150,13 +153,12 @@ enum PastelPalette {
   ),
   peachBlossom(
     'Peach Blossom',
-    'Pesca caldo & albicocca',
     PhDuotone.orangeSlice,
     light: PaletteColors(
       background: Color(0xFFFFF6F1),
       surface: Color(0xFFFFFFFF),
       surfaceMuted: Color(0xFFFBEBE3),
-      primary: Color(0xFFC9734F),
+      primary: Color(0xFFB05A36),
       onPrimary: Color(0xFFFFFFFF),
       primaryContainer: Color(0xFFFFE1D3),
       onPrimaryContainer: Color(0xFF5A2914),
@@ -166,7 +168,7 @@ enum PastelPalette {
       tertiary: Color(0xFFDE9AA3),
       tertiaryContainer: Color(0xFFFBE3E6),
       textPrimary: Color(0xFF3C2A24),
-      textSecondary: Color(0xFF886E66),
+      textSecondary: Color(0xFF7F675F),
       outline: Color(0xFFF0DDD3),
       partnerA: Color(0xFFE08E6D),
       partnerB: Color(0xFFD99AA6),
@@ -187,7 +189,7 @@ enum PastelPalette {
       tertiary: Color(0xFFF1B5BD),
       tertiaryContainer: Color(0xFF5C3338),
       textPrimary: Color(0xFFF6EAE4),
-      textSecondary: Color(0xFFBEA69D),
+      textSecondary: Color(0xFFC4AEA6),
       outline: Color(0xFF433530),
       partnerA: Color(0xFFF6B79C),
       partnerB: Color(0xFFF1B5BD),
@@ -197,13 +199,12 @@ enum PastelPalette {
   ),
   skySerene(
     'Sky Serene',
-    'Azzurro carta da zucchero & nebbia',
     PhDuotone.cloud,
     light: PaletteColors(
       background: Color(0xFFF3F7FA),
       surface: Color(0xFFFFFFFF),
       surfaceMuted: Color(0xFFE6EEF4),
-      primary: Color(0xFF4F83AE),
+      primary: Color(0xFF46759B),
       onPrimary: Color(0xFFFFFFFF),
       primaryContainer: Color(0xFFDAE9F5),
       onPrimaryContainer: Color(0xFF173652),
@@ -213,7 +214,7 @@ enum PastelPalette {
       tertiary: Color(0xFF8CC2BE),
       tertiaryContainer: Color(0xFFDDF0EE),
       textPrimary: Color(0xFF22303C),
-      textSecondary: Color(0xFF687987),
+      textSecondary: Color(0xFF5E6D7A),
       outline: Color(0xFFDAE3EB),
       partnerA: Color(0xFF6C9DC6),
       partnerB: Color(0xFFE0A88F),
@@ -244,13 +245,12 @@ enum PastelPalette {
   ),
   buttercreamSand(
     'Buttercream Sand',
-    'Giallo burro & sabbia calda',
     PhDuotone.sun,
     light: PaletteColors(
       background: Color(0xFFFBF7EE),
       surface: Color(0xFFFFFFFF),
       surfaceMuted: Color(0xFFF3ECDC),
-      primary: Color(0xFFA9832F),
+      primary: Color(0xFF8C6D27),
       onPrimary: Color(0xFFFFFFFF),
       primaryContainer: Color(0xFFF8EBC4),
       onPrimaryContainer: Color(0xFF473710),
@@ -260,7 +260,7 @@ enum PastelPalette {
       tertiary: Color(0xFF9DBB8E),
       tertiaryContainer: Color(0xFFE5F0DD),
       textPrimary: Color(0xFF38311F),
-      textSecondary: Color(0xFF827760),
+      textSecondary: Color(0xFF746A56),
       outline: Color(0xFFEBE2CC),
       partnerA: Color(0xFFD4AE52),
       partnerB: Color(0xFFC79A7A),
@@ -281,7 +281,7 @@ enum PastelPalette {
       tertiary: Color(0xFFB9D3AB),
       tertiaryContainer: Color(0xFF384A2F),
       textPrimary: Color(0xFFF3EDDF),
-      textSecondary: Color(0xFFB8AD95),
+      textSecondary: Color(0xFFBCB29B),
       outline: Color(0xFF403A2D),
       partnerA: Color(0xFFEBD08A),
       partnerB: Color(0xFFE6B898),
@@ -292,14 +292,25 @@ enum PastelPalette {
 
   const PastelPalette(
     this.label,
-    this.description,
     this.icon, {
     required this.light,
     required this.dark,
   });
 
+  /// Nome della palette (uguale in tutte le lingue).
   final String label;
-  final String description;
+
+  /// Descrizione dei colori nella lingua attiva.
+  String get description {
+    final l10n = L10n.current;
+    return switch (this) {
+      matchaSage => l10n.paletteMatchaSageDesc,
+      lavenderMist => l10n.paletteLavenderMistDesc,
+      peachBlossom => l10n.palettePeachBlossomDesc,
+      skySerene => l10n.paletteSkySereneDesc,
+      buttercreamSand => l10n.paletteButtercreamSandDesc,
+    };
+  }
 
   /// Icona vettoriale che rappresenta la palette nei selettori.
   final IconData icon;

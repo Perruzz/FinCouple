@@ -8,6 +8,7 @@ import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
 import '../../../core/domain/macroarea.dart';
 import '../../../core/domain/split_calculator.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../core/theme/app_icons.dart';
@@ -19,6 +20,7 @@ import '../../../core/widgets/amount_keypad.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
+import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/sheets.dart';
 import '../../ocr_scanner/domain/receipt_parser.dart';
 import '../application/transaction_service.dart';
@@ -110,6 +112,11 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
     }
   }
 
+  /// Schermi bassi (iPhone SE, Android compatti): tastierino e importo più
+  /// compatti, così il foglio resta senza overflow.
+  static bool _compact(BuildContext context) =>
+      MediaQuery.sizeOf(context).height < 700;
+
   void _press(String key) {
     setState(() => _amount = _amount.press(key));
   }
@@ -143,13 +150,16 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
         SnackBar(
           content: Text(
             _draft.isEdit
-                ? 'Movimento aggiornato'
-                : '${tx.kind.label} di ${Money.format(tx.amountCents)} salvata',
+                ? L10n.current.txUpdated
+                : L10n.current.txSaved(
+                    tx.kind.label,
+                    Money.format(tx.amountCents),
+                  ),
           ),
           action: _draft.isEdit
               ? null
               : SnackBarAction(
-                  label: 'Annulla',
+                  label: L10n.current.commonUndo,
                   onPressed: () => service.delete(tx),
                 ),
         ),
@@ -157,7 +167,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
     } catch (e) {
       if (mounted) {
         setState(() => _saving = false);
-        showSnack(context, 'Impossibile salvare: $e');
+        showSnack(context, context.l10n.txSaveFailed('$e'));
       }
     }
   }
@@ -168,9 +178,10 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
     if (data == null) return const SizedBox(height: 240, child: LoadingView());
     _applyDefaults(data);
 
+    final l10n = context.l10n;
     final title = widget.convertFrom != null
-        ? 'Converti "${widget.convertFrom!.title}"'
-        : (_draft.isEdit ? 'Modifica movimento' : 'Nuovo movimento');
+        ? l10n.txConvertTitle(widget.convertFrom!.title)
+        : (_draft.isEdit ? l10n.txEditTitle : l10n.txNewTitle);
 
     return SafeArea(
       top: false,
@@ -180,12 +191,15 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
           SheetHeader(
             title: title,
             subtitle: widget.convertFrom?.isUncertain == true
-                ? 'Stima: ${Money.formatRounded(widget.convertFrom!.optimisticCents)} – ${Money.formatRounded(widget.convertFrom!.prudentialCents)}'
+                ? l10n.txConvertEstimate(
+                    context.moneyRounded(widget.convertFrom!.optimisticCents),
+                    context.moneyRounded(widget.convertFrom!.prudentialCents),
+                  )
                 : null,
             trailing: _draft.isEdit || widget.convertFrom != null
                 ? null
                 : IconButton.filledTonal(
-                    tooltip: 'Scansiona scontrino',
+                    tooltip: l10n.txScanReceipt,
                     onPressed: () {
                       Navigator.of(context).pop();
                       context.push('/scanner');
@@ -199,21 +213,21 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
               child: SizedBox(
                 width: double.infinity,
                 child: SegmentedButton<TxKind>(
-                  segments: const [
+                  segments: [
                     ButtonSegment(
                       value: TxKind.expense,
-                      label: Text('Spesa'),
-                      icon: Icon(AppIcons.minus),
+                      label: Text(TxKind.expense.label),
+                      icon: const Icon(AppIcons.minus),
                     ),
                     ButtonSegment(
                       value: TxKind.income,
-                      label: Text('Entrata'),
-                      icon: Icon(AppIcons.add),
+                      label: Text(TxKind.income.label),
+                      icon: const Icon(AppIcons.add),
                     ),
                     ButtonSegment(
                       value: TxKind.transfer,
-                      label: Text('Giroconto'),
-                      icon: Icon(AppIcons.swap),
+                      label: Text(l10n.txTransferShort),
+                      icon: const Icon(AppIcons.swap),
                     ),
                   ],
                   selected: {
@@ -231,7 +245,11 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                 ),
               ),
             ),
-          _AmountDisplay(amount: _amount, kind: _draft.kind),
+          _AmountDisplay(
+            amount: _amount,
+            kind: _draft.kind,
+            compact: _compact(context),
+          ),
           Flexible(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
@@ -242,8 +260,8 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                     _label(
                       context,
                       _draft.kind == TxKind.income
-                          ? 'Categoria (opzionale)'
-                          : 'Macroarea',
+                          ? l10n.txCategoryOptional
+                          : l10n.commonMacroarea,
                     ),
                     _MacroareaPicker(
                       selected: _draft.category,
@@ -267,10 +285,10 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                   _label(
                     context,
                     _draft.kind == TxKind.transfer
-                        ? 'Da conto'
+                        ? l10n.recurringFromAccount
                         : (_draft.kind == TxKind.income
-                              ? 'Su conto'
-                              : 'Conto impattato'),
+                              ? l10n.txIntoAccount
+                              : l10n.txChargedAccount),
                   ),
                   _AccountPicker(
                     data: data,
@@ -285,7 +303,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                   ),
                   if (_draft.kind == TxKind.transfer) ...[
                     const SizedBox(height: 14),
-                    _label(context, 'Verso conto'),
+                    _label(context, l10n.recurringToAccount),
                     _AccountPicker(
                       data: data,
                       selectedId: _draft.toAccountId,
@@ -296,27 +314,27 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                     ),
                   ],
                   const SizedBox(height: 14),
-                  _label(context, 'Data'),
+                  _label(context, l10n.commonDate),
                   _DatePicker(
                     date: _draft.date,
                     onChanged: (d) => setState(() => _draft.date = d),
                   ),
                   if (_draft.kind == TxKind.expense && data.isPaired) ...[
                     const SizedBox(height: 14),
-                    _label(context, 'Tipologia'),
+                    _label(context, l10n.txType),
                     SizedBox(
                       width: double.infinity,
                       child: SegmentedButton<bool>(
-                        segments: const [
+                        segments: [
                           ButtonSegment(
                             value: false,
-                            label: Text('Individuale'),
-                            icon: Icon(AppIcons.user),
+                            label: Text(l10n.txIndividual),
+                            icon: const Icon(AppIcons.user),
                           ),
                           ButtonSegment(
                             value: true,
-                            label: Text('Di coppia'),
-                            icon: Icon(AppIcons.users),
+                            label: Text(l10n.txShared),
+                            icon: const Icon(AppIcons.users),
                           ),
                         ],
                         selected: {_draft.isShared},
@@ -342,8 +360,8 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                     textCapitalization: TextCapitalization.words,
                     decoration: InputDecoration(
                       labelText: _draft.kind == TxKind.income
-                          ? 'Descrizione'
-                          : 'Esercente o descrizione',
+                          ? l10n.commonDescription
+                          : l10n.txMerchant,
                       prefixIcon: const Icon(AppIcons.store),
                     ),
                     onChanged: (value) {
@@ -361,9 +379,9 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                   const SizedBox(height: 10),
                   TextField(
                     controller: _note,
-                    decoration: const InputDecoration(
-                      labelText: 'Nota (opzionale)',
-                      prefixIcon: Icon(AppIcons.notes),
+                    decoration: InputDecoration(
+                      labelText: l10n.txNote,
+                      prefixIcon: const Icon(AppIcons.notes),
                     ),
                   ),
                   if (_draft.kind == TxKind.expense)
@@ -371,10 +389,8 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                       contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                       value: _draft.isFixed,
                       onChanged: (v) => setState(() => _draft.isFixed = v),
-                      title: const Text('Spesa fissa'),
-                      subtitle: const Text(
-                        'Bollette, affitto, rate: esclusa dalla spesa variabile',
-                      ),
+                      title: Text(l10n.recurringFixed),
+                      subtitle: Text(l10n.txFixedHint),
                     ),
                 ],
               ),
@@ -383,14 +399,15 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             child: _saving
-                ? const SizedBox(
+                ? SizedBox(
                     height: 200,
-                    child: LoadingView(message: 'Salvataggio…'),
+                    child: LoadingView(message: l10n.commonSaving),
                   )
                 : AmountKeypad(
                     onKey: _press,
                     submitEnabled: _amount.cents > 0,
                     onSubmit: () => _save(data),
+                    keyHeight: _compact(context) ? 42 : 50,
                   ),
           ),
         ],
@@ -411,22 +428,27 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
   Widget _splitSection(BuildContext context, FinanceData data) {
     final amount = _amount.cents;
     const modes = SplitMode.values;
-    final preview = data.splitFor(
-      amount,
-      _draft.splitMode,
-      overrideBp: _draft.splitMode == SplitMode.custom
-          ? (_draft.customRatioBp ?? data.couple.splitRatioABp)
-          : null,
-      exactShareA: _draft.splitMode == SplitMode.exact
-          ? Money.parse(_exactShare.text)
-          : null,
-    );
+    // In modifica l'anteprima mostra le quote congelate, come verranno salvate.
+    _draft.amountCents = amount;
+    final frozenA = _draft.frozenShareA();
+    final preview = frozenA != null
+        ? ShareSplit(frozenA, amount - frozenA)
+        : data.splitFor(
+            amount,
+            _draft.splitMode,
+            overrideBp: _draft.splitMode == SplitMode.custom
+                ? (_draft.customRatioBp ?? data.couple.splitRatioABp)
+                : null,
+            exactShareA: _draft.splitMode == SplitMode.exact
+                ? Money.parse(_exactShare.text)
+                : null,
+          );
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _label(context, 'Regola di ripartizione'),
+          _label(context, context.l10n.txSplitRule),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -464,7 +486,9 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                 decimal: true,
               ),
               decoration: InputDecoration(
-                labelText: 'Quota di ${data.partnerA?.displayName ?? 'A'} (€)',
+                labelText: context.l10n.txShareOf(
+                  data.partnerA?.displayName ?? 'A',
+                ),
                 prefixIcon: const Icon(AppIcons.euro),
               ),
               onChanged: (_) => setState(() {}),
@@ -503,17 +527,22 @@ class _ShareLabel extends StatelessWidget {
       children: [
         PartnerAvatar(partner: partner, size: 24, ring: false),
         const SizedBox(width: 8),
-        Text(Money.format(cents), style: context.text.titleSmall),
+        Text(context.money(cents), style: context.text.titleSmall),
       ],
     );
   }
 }
 
 class _AmountDisplay extends StatelessWidget {
-  const _AmountDisplay({required this.amount, required this.kind});
+  const _AmountDisplay({
+    required this.amount,
+    required this.kind,
+    this.compact = false,
+  });
 
   final AmountInput amount;
   final TxKind kind;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -523,14 +552,14 @@ class _AmountDisplay extends StatelessWidget {
       _ => context.colors.onSurface,
     };
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 14),
+      padding: EdgeInsets.symmetric(vertical: compact ? 6 : 14),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.baseline,
         textBaseline: TextBaseline.alphabetic,
         children: [
           Text(
-            '€ ',
+            L10n.isEnglish ? '€' : '€ ',
             style: context.text.headlineSmall?.copyWith(
               color: context.fin.textSecondary,
             ),
@@ -639,7 +668,7 @@ class _SubcategoryPicker extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(right: 6),
               child: ChoiceChip(
-                label: Text(s),
+                label: Text(Macroarea.subcategoryLabel(s)),
                 selected: s == selected,
                 visualDensity: VisualDensity.compact,
                 onSelected: (v) => onSelected(v ? s : null),
@@ -673,7 +702,7 @@ class _AccountPicker extends StatelessWidget {
         .toList();
     if (accounts.isEmpty) {
       return Text(
-        'Nessun conto disponibile: aggiungine uno dalle Impostazioni.',
+        context.l10n.txNoAccounts,
         style: context.text.bodySmall,
       );
     }
@@ -690,7 +719,7 @@ class _AccountPicker extends StatelessWidget {
             ),
             label: Text(
               a.isJoint
-                  ? '${a.name} · Nostro'
+                  ? '${a.name} · ${context.l10n.commonOurs}'
                   : '${a.name} · ${data.nameOf(a.ownerId)}',
             ),
             selected: a.id == selectedId,
@@ -720,18 +749,20 @@ class _DatePicker extends StatelessWidget {
       spacing: 8,
       children: [
         ChoiceChip(
-          label: const Text('Oggi'),
+          label: Text(context.l10n.dateToday),
           selected: Dates.isSameDay(date, today),
           onSelected: (_) => onChanged(today),
         ),
         ChoiceChip(
-          label: const Text('Ieri'),
+          label: Text(context.l10n.dateYesterday),
           selected: Dates.isSameDay(date, yesterday),
           onSelected: (_) => onChanged(yesterday),
         ),
         ChoiceChip(
           avatar: const Icon(AppIcons.duoCalendar, size: 18),
-          label: Text(isCustom ? Dates.dayYear(date) : 'Altra data'),
+          label: Text(
+            isCustom ? Dates.dayYear(date) : context.l10n.txOtherDate,
+          ),
           selected: isCustom,
           onSelected: (_) async {
             final picked = await pickDate(context, initial: date);

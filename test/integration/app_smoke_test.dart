@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:fincouple/app.dart';
 import 'package:fincouple/core/data/local/app_database.dart';
+import 'package:fincouple/core/l10n/l10n.dart';
 import 'package:fincouple/core/providers/core_providers.dart';
 import 'package:fincouple/core/providers/data_providers.dart';
 import 'package:fincouple/core/router/app_router.dart';
@@ -10,20 +11,23 @@ import 'package:fincouple/features/onboarding/application/onboarding_service.dar
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../helpers/l10n.dart';
 import '../helpers/update_fakes.dart';
 
 /// Smoke test end-to-end: avvia la demo e apre tutte le schermate principali
 /// su uno schermo da smartphone, fallendo su eccezioni o overflow di layout.
 void main() {
   setUpAll(() async {
-    Intl.defaultLocale = 'it_IT';
     await initializeDateFormatting('it_IT');
+    await initializeDateFormatting('en_US');
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   });
+
+  // Ogni test parte in italiano (la lingua è globale nell'isolate dei test).
+  setUp(() => useLanguage(L10n.italian));
 
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 15; i++) {
@@ -38,7 +42,7 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
 
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues(languagePrefs());
     final prefs = await SharedPreferences.getInstance();
     final db = AppDatabase(NativeDatabase.memory());
     final alerts = <String>[];
@@ -128,7 +132,7 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
 
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues(languagePrefs());
     final prefs = await SharedPreferences.getInstance();
     final container = ProviderContainer(
       overrides: [
@@ -168,7 +172,7 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
 
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues(languagePrefs());
     final prefs = await SharedPreferences.getInstance();
     final container = ProviderContainer(
       overrides: [
