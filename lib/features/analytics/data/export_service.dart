@@ -16,9 +16,11 @@ import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
 import '../../../core/domain/macroarea.dart';
+import '../../../core/domain/portfolio.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/money.dart';
+import '../../couple_sync/domain/ledger_engine.dart';
 import '../../goals_pac/domain/goal_math.dart';
 import '../domain/analytics_engine.dart';
 
@@ -38,37 +40,56 @@ enum ExportFormat {
 }
 
 enum ExportPeriod {
+  selectedMonth,
   currentMonth,
   lastThreeMonths,
   currentYear,
   all;
 
-  String get label {
+  String labelFor([DateTime? focusMonth]) {
     final l10n = L10n.current;
     return switch (this) {
+      selectedMonth =>
+        focusMonth == null
+            ? l10n.exportPeriodMonth
+            : l10n.exportPeriodSelectedMonth(Dates.month(focusMonth)),
       currentMonth => l10n.exportPeriodMonth,
       lastThreeMonths => l10n.exportPeriodThreeMonths,
       currentYear => l10n.exportPeriodYear,
       all => l10n.exportPeriodAll,
     };
   }
+
+  String get label => labelFor();
 }
 
-/// Esportazione completa in CSV, Excel (.xlsx) e PDF, rispettando la
-/// privacy: vengono esportati solo i dati visibili al partner corrente.
-/// Intestazioni, etichette e formati seguono la lingua attiva ([L10n]).
+/// Esportazione completa in CSV, Excel (.xlsx) e Report PDF mensile di coppia
+/// (100% locale), rispettando la privacy: vengono esportati solo i dati
+/// visibili al partner corrente. Intestazioni, etichette e formati seguono la
+/// lingua attiva ([L10n]).
 class ExportService {
   /// Righe massime della tabella movimenti nel PDF (l'elenco completo è
   /// sempre nel CSV e nell'Excel; oltre il limite il PDF lo segnala).
   static const pdfTransactionLimit = 1500;
 
-  ExportService(this.data, {required this.period, required this.scope});
+  ExportService(
+    this.data, {
+    required this.period,
+    required this.scope,
+    this.focusMonth,
+  });
 
   final FinanceData data;
   final ExportPeriod period;
   final BudgetScope scope;
 
+  /// Mese di riferimento quando [period] è [ExportPeriod.selectedMonth].
+  final DateTime? focusMonth;
+
+  DateTime get _targetMonth => Dates.startOfMonth(focusMonth ?? data.today);
+
   late final DateTime _from = switch (period) {
+    ExportPeriod.selectedMonth => _targetMonth,
     ExportPeriod.currentMonth => Dates.startOfMonth(data.today),
     ExportPeriod.lastThreeMonths => Dates.addMonths(
       Dates.startOfMonth(data.today),
@@ -84,6 +105,14 @@ class ExportService {
       }
       return Dates.dateOnly(earliest);
     }(),
+  };
+
+  late final DateTime _to = switch (period) {
+    ExportPeriod.selectedMonth => () {
+      final end = Dates.endOfMonth(_targetMonth);
+      return end.isAfter(data.today) ? data.today : end;
+    }(),
+    _ => data.today,
   };
 
   bool _matchesScope(FinTransaction t) {
@@ -102,7 +131,7 @@ class ExportService {
           .where(
             (t) =>
                 !Dates.dateOnly(t.occurredOn).isBefore(_from) &&
-                !Dates.dateOnly(t.occurredOn).isAfter(data.today),
+                !Dates.dateOnly(t.occurredOn).isAfter(_to),
           )
           .where(_matchesScope)
           .toList()
@@ -125,12 +154,16 @@ class ExportService {
   }
 
   late final List<DateTime> _months = () {
+    if (period == ExportPeriod.selectedMonth ||
+        period == ExportPeriod.currentMonth) {
+      return [Dates.startOfMonth(_from)];
+    }
     final first = transactions.isEmpty
-        ? Dates.startOfMonth(data.today)
+        ? Dates.startOfMonth(_from)
         : Dates.startOfMonth(transactions.first.occurredOn);
     final months = <DateTime>[];
     var m = first;
-    while (!m.isAfter(data.today)) {
+    while (!m.isAfter(_to)) {
       months.add(m);
       m = Dates.addMonths(m, 1, preferredDay: 1);
     }
@@ -140,7 +173,7 @@ class ExportService {
   AppLocalizations get _l10n => L10n.current;
 
   String get fileBaseName =>
-      'FinCouple_${data.scopeLabel(scope).replaceAll(RegExp(r'[^A-Za-z0-9]'), '')}_${Dates.iso(_from)}_${Dates.iso(data.today)}';
+      'FinCouple_${data.scopeLabel(scope).replaceAll(RegExp(r'[^A-Za-z0-9]'), '')}_${Dates.iso(_from)}_${Dates.iso(_to)}';
 
   List<String> get _headers => [
     _l10n.exportColDate,
@@ -419,18 +452,40 @@ class ExportService {
   }
 
   // ------------------------------------------------------------------- PDF
-  /// Il font PDF standard non supporta emoji e alcuni simboli tipografici.
+  /// Il font PDF standard Helvetica (WinAnsi) non include il glifo Unicode `€`
+  /// né alcuni simboli tipografici: li converte in testo stampabile pulito.
   static String _pdfSafe(String s) => s
+      .replaceAll('€', 'EUR ')
       .replaceAll('−', '-')
       .replaceAll('–', '-')
       .replaceAll('•', '-')
-      .replaceAll(RegExp(r'[^\u0000-ÿ€]'), '')
+      .replaceAll('·', '-')
+      .replaceAll(RegExp(r'[^\u0000-ÿ]'), '')
+      .replaceAll(RegExp(r' {2,}'), ' ')
       .trim();
 
   Future<Uint8List> buildPdf() async {
     final l10n = _l10n;
     final engine = AnalyticsEngine(data);
     final reports = [for (final m in _months) engine.monthly(m, scope)];
+    final isSingleMonth = reports.length == 1;
+    final refMonth = _months.last;
+    final comparison = isSingleMonth ? engine.comparison(refMonth, scope) : null;
+    final budgetStatuses = engine.categoryBudgets(refMonth, scope);
+    final ledger = LedgerEngine.compute(data);
+    final jointFunding = LedgerEngine.jointFunding(data);
+    final netWorth = NetWorthEngine(data).current(scope);
+
+    // Portafoglio aggregato sui soli Conti Titoli visibili con accesso completo.
+    final visibleHoldings = <Holding>[
+      for (final a in _scopedAccounts)
+        if (a.type.isInvestment && data.accessFor(a) == AccountAccess.full)
+          ...data.holdingsOf(a.id),
+    ];
+    final portfolio = visibleHoldings.isEmpty
+        ? null
+        : PortfolioMath.summarize(visibleHoldings, data.quotes);
+
     final income = reports.fold<int>(0, (s, r) => s + r.income);
     final expenses = reports.fold<int>(0, (s, r) => s + r.expenses);
     final fixed = reports.fold<int>(0, (s, r) => s + r.fixedExpenses);
@@ -444,16 +499,73 @@ class ExportService {
     final sortedMacro = macro.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
     final maxMacro = sortedMacro.isEmpty ? 1 : sortedMacro.first.value;
-    const accent = PdfColor.fromInt(0xFF527958);
-    const soft = PdfColor.fromInt(0xFFEDEADD);
 
-    final doc = pw.Document(title: l10n.exportPdfTitle, author: 'FinCouple');
-    pw.Widget kpi(String label, String value) => pw.Expanded(
+    const accent = PdfColor.fromInt(0xFF486E50);
+    const soft = PdfColor.fromInt(0xFFF3F0E6);
+    const softBorder = PdfColor.fromInt(0xFFDCD8C8);
+    const positiveColor = PdfColor.fromInt(0xFF2D6E41);
+    const warningColor = PdfColor.fromInt(0xFF9C6B14);
+    const negativeColor = PdfColor.fromInt(0xFFB53E36);
+
+    final periodLabel = period.labelFor(focusMonth);
+    final headerTitle = isSingleMonth
+        ? l10n.pdfMonthlyTitle
+        : l10n.exportPdfHeader;
+
+    final doc = pw.Document(
+      title: _pdfSafe('$headerTitle - ${data.couple.name}'),
+      author: 'FinCouple',
+    );
+
+    String? ratioDelta(double? r) {
+      if (r == null || r.abs() < 0.005) return null;
+      final sign = r > 0 ? '+' : '-';
+      return '$sign${Money.percent(r.abs())}';
+    }
+
+    String? ppDelta(double? pp) {
+      if (pp == null || pp.abs() < 0.005) return null;
+      final sign = pp > 0 ? '+' : '-';
+      return '$sign${(pp.abs() * 100).toStringAsFixed(1)} pp';
+    }
+
+    pw.Widget sectionTitle(String title) => pw.Padding(
+      padding: const pw.EdgeInsets.only(top: 16, bottom: 8),
+      child: pw.Row(
+        children: [
+          pw.Container(
+            width: 4,
+            height: 14,
+            decoration: pw.BoxDecoration(
+              color: accent,
+              borderRadius: pw.BorderRadius.circular(2),
+            ),
+          ),
+          pw.SizedBox(width: 8),
+          pw.Text(
+            _pdfSafe(title),
+            style: pw.TextStyle(
+              fontSize: 12.5,
+              fontWeight: pw.FontWeight.bold,
+              color: PdfColors.grey900,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    pw.Widget kpi(
+      String label,
+      String value, {
+      String? sub,
+      PdfColor? valueColor,
+    }) => pw.Expanded(
       child: pw.Container(
-        margin: const pw.EdgeInsets.all(4),
-        padding: const pw.EdgeInsets.all(10),
+        margin: const pw.EdgeInsets.all(3),
+        padding: const pw.EdgeInsets.all(9),
         decoration: pw.BoxDecoration(
           color: soft,
+          border: pw.Border.all(color: softBorder, width: 0.6),
           borderRadius: pw.BorderRadius.circular(8),
         ),
         child: pw.Column(
@@ -461,13 +573,27 @@ class ExportService {
           children: [
             pw.Text(
               _pdfSafe(label),
-              style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
+              style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey700),
             ),
-            pw.SizedBox(height: 4),
+            pw.SizedBox(height: 3),
             pw.Text(
               _pdfSafe(value),
-              style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
+              style: pw.TextStyle(
+                fontSize: 13,
+                fontWeight: pw.FontWeight.bold,
+                color: valueColor ?? PdfColors.grey900,
+              ),
             ),
+            if (sub != null) ...[
+              pw.SizedBox(height: 2),
+              pw.Text(
+                _pdfSafe(sub),
+                style: const pw.TextStyle(
+                  fontSize: 7.5,
+                  color: PdfColors.grey700,
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -477,7 +603,6 @@ class ExportService {
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.all(32),
-        // Abbastanza pagine per l'elenco completo dei movimenti.
         maxPages: 200,
         header: (context) => pw.Container(
           padding: const pw.EdgeInsets.only(bottom: 8),
@@ -488,16 +613,16 @@ class ExportService {
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             children: [
               pw.Text(
-                _pdfSafe(l10n.exportPdfHeader),
+                _pdfSafe(headerTitle),
                 style: pw.TextStyle(
-                  fontSize: 16,
+                  fontSize: 15,
                   fontWeight: pw.FontWeight.bold,
                   color: accent,
                 ),
               ),
               pw.Text(
-                _pdfSafe('${data.scopeLabel(scope)} - ${period.label}'),
-                style: const pw.TextStyle(fontSize: 10),
+                _pdfSafe('${data.scopeLabel(scope)} - $periodLabel'),
+                style: const pw.TextStyle(fontSize: 9.5),
               ),
             ],
           ),
@@ -516,26 +641,79 @@ class ExportService {
           ),
         ),
         build: (context) => [
-          pw.SizedBox(height: 12),
-          pw.Text(
-            _pdfSafe(data.couple.name),
-            style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold),
-          ),
-          pw.Text(
-            _pdfSafe(
-              l10n.exportPdfPeriod(
-                Dates.numeric(_from),
-                Dates.numeric(data.today),
+          pw.SizedBox(height: 10),
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: pw.CrossAxisAlignment.end,
+            children: [
+              pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Text(
+                    _pdfSafe(data.couple.name),
+                    style: pw.TextStyle(
+                      fontSize: 19,
+                      fontWeight: pw.FontWeight.bold,
+                    ),
+                  ),
+                  pw.Text(
+                    _pdfSafe(
+                      l10n.exportPdfPeriod(
+                        Dates.numeric(_from),
+                        Dates.numeric(_to),
+                      ),
+                    ),
+                    style: const pw.TextStyle(
+                      fontSize: 9.5,
+                      color: PdfColors.grey700,
+                    ),
+                  ),
+                ],
               ),
-            ),
-            style: const pw.TextStyle(fontSize: 10),
+              if (isSingleMonth)
+                pw.Container(
+                  padding: const pw.EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: pw.BoxDecoration(
+                    color: accent,
+                    borderRadius: pw.BorderRadius.circular(12),
+                  ),
+                  child: pw.Text(
+                    _pdfSafe(Dates.month(refMonth)),
+                    style: pw.TextStyle(
+                      fontSize: 10,
+                      fontWeight: pw.FontWeight.bold,
+                      color: PdfColors.white,
+                    ),
+                  ),
+                ),
+            ],
           ),
-          pw.SizedBox(height: 12),
+          pw.SizedBox(height: 10),
+          // 1. Quadro economico + delta MoM
           pw.Row(
             children: [
-              kpi(l10n.chartIncome, Money.format(income)),
-              kpi(l10n.chartExpenses, Money.format(expenses)),
-              kpi(l10n.exportColSavings, Money.format(income - expenses)),
+              kpi(
+                l10n.chartIncome,
+                Money.format(income),
+                sub: ratioDelta(comparison?.incomeDeltaRatio),
+                valueColor: positiveColor,
+              ),
+              kpi(
+                l10n.chartExpenses,
+                Money.format(expenses),
+                sub: ratioDelta(comparison?.expensesDeltaRatio),
+              ),
+              kpi(
+                l10n.exportColSavings,
+                Money.format(income - expenses),
+                sub: ratioDelta(comparison?.netDeltaRatio),
+                valueColor: income - expenses >= 0
+                    ? positiveColor
+                    : negativeColor,
+              ),
               kpi(
                 l10n.exportColSavingsRate,
                 income == 0
@@ -544,6 +722,7 @@ class ExportService {
                         ((income - expenses) / income).clamp(-1.0, 1.0),
                         decimals: 1,
                       ),
+                sub: ppDelta(comparison?.savingsRateDeltaPp),
               ),
             ],
           ),
@@ -558,120 +737,324 @@ class ExportService {
               kpi(l10n.navTransactions, '${transactions.length}'),
             ],
           ),
-          pw.SizedBox(height: 18),
-          pw.Text(
-            _pdfSafe(l10n.exportPdfByCategory),
-            style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold),
-          ),
-          pw.SizedBox(height: 8),
-          for (final e in sortedMacro)
-            pw.Padding(
-              padding: const pw.EdgeInsets.symmetric(vertical: 3),
-              child: pw.Row(
-                children: [
-                  pw.SizedBox(
-                    width: 150,
-                    child: pw.Text(
-                      _pdfSafe(e.key),
-                      style: const pw.TextStyle(fontSize: 9),
-                    ),
-                  ),
-                  pw.Expanded(
-                    child: pw.Stack(
-                      children: [
-                        pw.Container(
-                          height: 10,
-                          decoration: pw.BoxDecoration(
-                            color: soft,
-                            borderRadius: pw.BorderRadius.circular(5),
-                          ),
-                        ),
-                        pw.Container(
-                          height: 10,
-                          width: 240 * e.value / maxMacro,
-                          decoration: pw.BoxDecoration(
-                            color: accent,
-                            borderRadius: pw.BorderRadius.circular(5),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  pw.SizedBox(
-                    width: 80,
-                    child: pw.Text(
-                      _pdfSafe(Money.format(e.value)),
-                      textAlign: pw.TextAlign.right,
-                      style: const pw.TextStyle(fontSize: 9),
-                    ),
-                  ),
-                  pw.SizedBox(
-                    width: 44,
-                    child: pw.Text(
-                      expenses == 0 ? '' : Money.percent(e.value / expenses),
-                      textAlign: pw.TextAlign.right,
-                      style: const pw.TextStyle(
-                        fontSize: 9,
-                        color: PdfColors.grey700,
+          // 2. Categorie
+          if (sortedMacro.isNotEmpty) ...[
+            sectionTitle(l10n.exportPdfByCategory),
+            for (final e in sortedMacro)
+              pw.Padding(
+                padding: const pw.EdgeInsets.symmetric(vertical: 3),
+                child: pw.Row(
+                  children: [
+                    pw.SizedBox(
+                      width: 145,
+                      child: pw.Text(
+                        _pdfSafe(e.key),
+                        style: const pw.TextStyle(fontSize: 9),
                       ),
                     ),
-                  ),
-                ],
+                    pw.Expanded(
+                      child: pw.Stack(
+                        children: [
+                          pw.Container(
+                            height: 9,
+                            decoration: pw.BoxDecoration(
+                              color: soft,
+                              borderRadius: pw.BorderRadius.circular(5),
+                            ),
+                          ),
+                          pw.Container(
+                            height: 9,
+                            width: 220 * e.value / maxMacro,
+                            decoration: pw.BoxDecoration(
+                              color: accent,
+                              borderRadius: pw.BorderRadius.circular(5),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    pw.SizedBox(
+                      width: 76,
+                      child: pw.Text(
+                        _pdfSafe(Money.format(e.value)),
+                        textAlign: pw.TextAlign.right,
+                        style: const pw.TextStyle(fontSize: 9),
+                      ),
+                    ),
+                    pw.SizedBox(
+                      width: 40,
+                      child: pw.Text(
+                        expenses == 0 ? '' : Money.percent(e.value / expenses),
+                        textAlign: pw.TextAlign.right,
+                        style: const pw.TextStyle(
+                          fontSize: 8.5,
+                          color: PdfColors.grey700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          pw.SizedBox(height: 18),
-          pw.Text(
-            _pdfSafe(l10n.exportPdfMonthly),
-            style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold),
-          ),
-          pw.SizedBox(height: 8),
-          pw.TableHelper.fromTextArray(
-            headerStyle: pw.TextStyle(
-              fontSize: 9,
-              fontWeight: pw.FontWeight.bold,
-              color: PdfColors.white,
-            ),
-            headerDecoration: const pw.BoxDecoration(color: accent),
-            cellStyle: const pw.TextStyle(fontSize: 9),
-            cellAlignments: {
-              0: pw.Alignment.centerLeft,
-              for (var i = 1; i < 6; i++) i: pw.Alignment.centerRight,
-            },
-            headers: [
-              l10n.exportColMonth,
-              l10n.chartIncome,
-              l10n.chartExpenses,
-              l10n.exportColFixedPlural,
-              l10n.exportColSavings,
-              l10n.exportColRate,
-            ].map(_pdfSafe).toList(),
-            data: [
-              for (final r in reports)
-                [
-                  _pdfSafe(Dates.month(r.month)),
-                  _pdfSafe(Money.format(r.income)),
-                  _pdfSafe(Money.format(r.expenses)),
-                  _pdfSafe(Money.format(r.fixedExpenses)),
-                  _pdfSafe(Money.format(r.net)),
-                  r.income == 0 ? '-' : Money.percent(r.savingsRate),
-                ],
-            ],
-          ),
-          if (_scopedGoals.isNotEmpty) ...[
-            pw.SizedBox(height: 18),
-            pw.Text(
-              _pdfSafe(l10n.navGoals),
-              style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold),
-            ),
-            pw.SizedBox(height: 8),
+          ],
+          // 3. Stato delle soglie mensili
+          if (budgetStatuses.isNotEmpty) ...[
+            sectionTitle(l10n.pdfSectionBudgets),
             pw.TableHelper.fromTextArray(
               headerStyle: pw.TextStyle(
-                fontSize: 9,
+                fontSize: 8.5,
                 fontWeight: pw.FontWeight.bold,
                 color: PdfColors.white,
               ),
               headerDecoration: const pw.BoxDecoration(color: accent),
-              cellStyle: const pw.TextStyle(fontSize: 9),
+              cellStyle: const pw.TextStyle(fontSize: 8.5),
+              cellAlignments: {
+                0: pw.Alignment.centerLeft,
+                1: pw.Alignment.centerRight,
+                2: pw.Alignment.centerRight,
+                3: pw.Alignment.centerRight,
+                4: pw.Alignment.center,
+              },
+              headers: [
+                l10n.pdfColCategory,
+                l10n.pdfColSpent,
+                l10n.pdfColLimit,
+                l10n.pdfColDelta,
+                l10n.pdfColStatus,
+              ].map(_pdfSafe).toList(),
+              data: [
+                for (final b in budgetStatuses)
+                  [
+                    _pdfSafe(b.macroarea.label),
+                    _pdfSafe(Money.formatRounded(b.spentCents)),
+                    _pdfSafe(Money.formatRounded(b.limitCents)),
+                    _pdfSafe(Money.formatRounded(b.remainingCents)),
+                    _pdfSafe(
+                      b.isExceeded
+                          ? l10n.pdfBudgetStatusOver
+                          : b.isWarning
+                          ? l10n.pdfBudgetStatusWarn
+                          : l10n.pdfBudgetStatusOk,
+                    ),
+                  ],
+              ],
+            ),
+          ],
+          // 4. Pareggio tra partner ("Chi deve cosa") e conto cointestato
+          if (scope == BudgetScope.couple && ledger.partnerB != null) ...[
+            sectionTitle(l10n.pdfSectionLedger),
+            pw.Container(
+              padding: const pw.EdgeInsets.all(10),
+              decoration: pw.BoxDecoration(
+                color: soft,
+                border: pw.Border.all(color: softBorder, width: 0.6),
+                borderRadius: pw.BorderRadius.circular(8),
+              ),
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Row(
+                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                    children: [
+                      pw.Text(
+                        _pdfSafe(l10n.pdfLedgerBalance),
+                        style: const pw.TextStyle(
+                          fontSize: 9,
+                          color: PdfColors.grey700,
+                        ),
+                      ),
+                      pw.Text(
+                        _pdfSafe(
+                          ledger.isSettled
+                              ? l10n.widgetCoupleEven
+                              : '${l10n.widgetCoupleOwes(ledger.debtor!.displayName, ledger.creditor!.displayName)} · ${Money.format(ledger.amount)}',
+                        ),
+                        style: pw.TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: pw.FontWeight.bold,
+                          color: ledger.isSettled
+                              ? positiveColor
+                              : warningColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                  pw.SizedBox(height: 5),
+                  pw.Text(
+                    _pdfSafe(
+                      '${l10n.pdfLedgerPaidThisMonth}: '
+                      '${ledger.partnerA?.displayName ?? 'A'} ${Money.format(ledger.paidByAThisMonth)}  |  '
+                      '${ledger.partnerB!.displayName} ${Money.format(ledger.paidByBThisMonth)}',
+                    ),
+                    style: const pw.TextStyle(fontSize: 8.5),
+                  ),
+                  if (jointFunding != null) ...[
+                    pw.SizedBox(height: 4),
+                    pw.Text(
+                      _pdfSafe(
+                        l10n.pdfJointFundingLine(
+                          jointFunding.primaryJointAccount.name,
+                          Money.formatRounded(
+                            jointFunding.transferredA +
+                                jointFunding.transferredB,
+                          ),
+                          Money.formatRounded(jointFunding.monthlyNeeded),
+                        ),
+                      ),
+                      style: const pw.TextStyle(
+                        fontSize: 8.5,
+                        color: PdfColors.grey700,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+          // 5. Fotografia Patrimonio Netto & Conto Titoli
+          sectionTitle(l10n.pdfSectionNetWorth),
+          pw.Row(
+            children: [
+              kpi(l10n.pdfNetWorthLiquidity, Money.formatRounded(netWorth.liquidity)),
+              kpi(l10n.pdfNetWorthGoals, Money.formatRounded(netWorth.goals)),
+              kpi(
+                l10n.pdfNetWorthInvestments,
+                Money.formatRounded(netWorth.investments),
+              ),
+              kpi(
+                l10n.pdfNetWorthTotal,
+                Money.formatRounded(netWorth.netWorth),
+                sub: netWorth.debts > 0
+                    ? '${l10n.pdfNetWorthDebts}: -${Money.formatRounded(netWorth.debts)}'
+                    : null,
+                valueColor: accent,
+              ),
+            ],
+          ),
+          if (portfolio != null && !portfolio.isEmpty) ...[
+            sectionTitle(l10n.pdfSectionPortfolio),
+            pw.Container(
+              padding: const pw.EdgeInsets.all(10),
+              decoration: pw.BoxDecoration(
+                color: soft,
+                border: pw.Border.all(color: softBorder, width: 0.6),
+                borderRadius: pw.BorderRadius.circular(8),
+              ),
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Text(
+                    _pdfSafe(
+                      l10n.pdfPortfolioSummary(
+                        Money.format(portfolio.valueCents),
+                        portfolio.hasCost
+                            ? Money.format(portfolio.costCents)
+                            : '-',
+                        portfolio.hasCost
+                            ? '${Money.format(portfolio.gainCents, showSign: true)}${portfolio.gainRatio != null ? ' (${Money.percent(portfolio.gainRatio!, decimals: 1)})' : ''}'
+                            : '-',
+                      ),
+                    ),
+                    style: pw.TextStyle(
+                      fontSize: 9.5,
+                      fontWeight: pw.FontWeight.bold,
+                    ),
+                  ),
+                  if (portfolio.currencyExposure.isNotEmpty) ...[
+                    pw.SizedBox(height: 4),
+                    pw.Text(
+                      _pdfSafe(
+                        '${l10n.portfolioCurrencyExposure}: '
+                        '${portfolio.currencyExposure.map((c) => '${c.currency} ${Money.percent(c.share)}').join(' · ')}',
+                      ),
+                      style: const pw.TextStyle(
+                        fontSize: 8.5,
+                        color: PdfColors.grey700,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+          if (_scopedAccounts.isNotEmpty) ...[
+            pw.SizedBox(height: 8),
+            pw.TableHelper.fromTextArray(
+              headerStyle: pw.TextStyle(
+                fontSize: 8.5,
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColors.white,
+              ),
+              headerDecoration: const pw.BoxDecoration(color: accent),
+              cellStyle: const pw.TextStyle(fontSize: 8.5),
+              cellAlignments: {3: pw.Alignment.centerRight},
+              headers: [
+                l10n.txFilterAccount,
+                l10n.exportColType,
+                l10n.exportColOwner,
+                l10n.exportColBalance,
+              ].map(_pdfSafe).toList(),
+              data: [
+                for (final a in _scopedAccounts)
+                  [
+                    _pdfSafe(a.name),
+                    _pdfSafe(a.type.label),
+                    _pdfSafe(
+                      a.isJoint
+                          ? l10n.accountsJointLabel
+                          : data.nameOf(a.ownerId),
+                    ),
+                    _pdfSafe(Money.format(data.balanceOf(a.id))),
+                  ],
+              ],
+            ),
+          ],
+          // 6. Andamento mensile (solo se multi-mese)
+          if (!isSingleMonth) ...[
+            sectionTitle(l10n.exportPdfMonthly),
+            pw.TableHelper.fromTextArray(
+              headerStyle: pw.TextStyle(
+                fontSize: 8.5,
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColors.white,
+              ),
+              headerDecoration: const pw.BoxDecoration(color: accent),
+              cellStyle: const pw.TextStyle(fontSize: 8.5),
+              cellAlignments: {
+                0: pw.Alignment.centerLeft,
+                for (var i = 1; i < 6; i++) i: pw.Alignment.centerRight,
+              },
+              headers: [
+                l10n.exportColMonth,
+                l10n.chartIncome,
+                l10n.chartExpenses,
+                l10n.exportColFixedPlural,
+                l10n.exportColSavings,
+                l10n.exportColRate,
+              ].map(_pdfSafe).toList(),
+              data: [
+                for (final r in reports)
+                  [
+                    _pdfSafe(Dates.month(r.month)),
+                    _pdfSafe(Money.format(r.income)),
+                    _pdfSafe(Money.format(r.expenses)),
+                    _pdfSafe(Money.format(r.fixedExpenses)),
+                    _pdfSafe(Money.format(r.net)),
+                    r.income == 0 ? '-' : Money.percent(r.savingsRate),
+                  ],
+              ],
+            ),
+          ],
+          // 7. Obiettivi
+          if (_scopedGoals.isNotEmpty) ...[
+            sectionTitle(l10n.navGoals),
+            pw.TableHelper.fromTextArray(
+              headerStyle: pw.TextStyle(
+                fontSize: 8.5,
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColors.white,
+              ),
+              headerDecoration: const pw.BoxDecoration(color: accent),
+              cellStyle: const pw.TextStyle(fontSize: 8.5),
               headers: [
                 l10n.exportColGoal,
                 l10n.goalFormTarget,
@@ -691,17 +1074,14 @@ class ExportService {
               ],
             ),
           ],
-          pw.SizedBox(height: 18),
-          pw.Text(
-            _pdfSafe(l10n.navTransactions),
-            style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold),
-          ),
+          // 8. Movimenti del periodo
+          sectionTitle(l10n.navTransactions),
           if (transactions.length > pdfTransactionLimit)
             pw.Text(
               _pdfSafe(l10n.exportPdfTruncated(pdfTransactionLimit)),
               style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
             ),
-          pw.SizedBox(height: 8),
+          pw.SizedBox(height: 4),
           pw.TableHelper.fromTextArray(
             headerStyle: pw.TextStyle(
               fontSize: 8,
@@ -755,7 +1135,7 @@ class ExportService {
     await SharePlus.instance.share(
       ShareParams(
         files: [XFile(file.path, mimeType: format.mimeType)],
-        subject: _l10n.exportShareSubject(period.label),
+        subject: _l10n.exportShareSubject(period.labelFor(focusMonth)),
         title: _l10n.exportShareTitle(format.label),
         sharePositionOrigin: origin,
       ),

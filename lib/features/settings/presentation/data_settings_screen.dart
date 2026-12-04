@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/domain/enums.dart';
@@ -30,6 +31,32 @@ class DataSettingsScreen extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
             children: [
+              AppCard(
+                onTap: () => context.push('/import'),
+                child: Row(
+                  children: [
+                    Icon(AppIcons.unarchive, color: context.colors.primary),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.importDataCardTitle,
+                            style: context.text.titleSmall,
+                          ),
+                          Text(
+                            l10n.importDataCardHint,
+                            style: context.text.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(AppIcons.chevronRight),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
               AppCard(
                 onTap: () => showExportSheet(context, data, BudgetScope.couple),
                 child: Row(

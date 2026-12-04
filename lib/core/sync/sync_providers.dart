@@ -66,7 +66,6 @@ class SyncController extends _$SyncController {
       coupleId: coupleId,
       partnerId: partnerId,
       prefs: ref.watch(sharedPreferencesProvider),
-      photos: cloud,
     );
     _engine = engine;
     _subscription = engine.statusStream.listen((status) => state = status);

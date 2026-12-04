@@ -1768,7 +1768,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String cloudConnectProject(Object project) {
-    return 'Project $project: authentication, the Firestore database and Storage are configured by google-services.json (Android) and GoogleService-Info.plist (iOS).';
+    return 'Project $project: authentication and the Firestore database (free Spark plan) are configured by google-services.json (Android) and GoogleService-Info.plist (iOS).';
   }
 
   @override
@@ -3527,7 +3527,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reviewCloudNote =>
-      'The compressed photo will be uploaded to Firebase Storage, in the couple\'s private folder.';
+      'The compressed photo stays locally on this device; amount, merchant, OCR text and warranty sync with your partner via Firestore.';
 
   @override
   String get receiptTotal => 'Total';
@@ -5014,4 +5014,262 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get securityNotifDenied => 'Allow notifications in device settings';
+
+  @override
+  String get importTitle => 'Import bank statement';
+
+  @override
+  String get importSubtitle =>
+      'Load a CSV or Excel (.xlsx) file exported from your bank';
+
+  @override
+  String get importStepAccount => 'Destination account';
+
+  @override
+  String get importSelectFile => 'Choose CSV or Excel file';
+
+  @override
+  String get importSelectFileHint =>
+      'Separators, Italian/international dates and amounts detected automatically';
+
+  @override
+  String get importPasteCsv => 'Paste CSV text';
+
+  @override
+  String get importPasteCsvHint =>
+      'Handy if you copied rows directly from online banking';
+
+  @override
+  String get importUseSample => 'Try with sample statement';
+
+  @override
+  String get importAnalyze => 'Analyze rows';
+
+  @override
+  String importParseError(Object error) {
+    return 'Unable to read file: $error';
+  }
+
+  @override
+  String get importEmptyResult =>
+      'No valid transactions found in this file. Check the columns or format.';
+
+  @override
+  String importSummary(num selected, num duplicates) {
+    return '$selected selected · $duplicates duplicates skipped';
+  }
+
+  @override
+  String importFilterAll(num count) {
+    return 'All ($count)';
+  }
+
+  @override
+  String importFilterSelected(num count) {
+    return 'Selected ($count)';
+  }
+
+  @override
+  String importFilterDuplicates(num count) {
+    return 'Duplicates ($count)';
+  }
+
+  @override
+  String get importDuplicatesBadge => 'Already in account';
+
+  @override
+  String get importPossibleDuplicateBadge => 'Possible duplicate';
+
+  @override
+  String get importInFileDuplicateBadge => 'Duplicate in file';
+
+  @override
+  String importDuplicateMatchHint(Object title, Object date) {
+    return 'Similar to \"$title\" on $date';
+  }
+
+  @override
+  String get importShareExpensesToggle =>
+      'Mark expenses as shared with partner';
+
+  @override
+  String get importShareExpensesHint =>
+      'Included in \"Who owes whom\" using your active split rule';
+
+  @override
+  String importColumnsToggle(Object format) {
+    return 'Adjust columns ($format)';
+  }
+
+  @override
+  String get importColDate => 'Date column';
+
+  @override
+  String get importColDescription => 'Description column';
+
+  @override
+  String get importColAmount => 'Amount column';
+
+  @override
+  String importCta(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Import $count transactions',
+      one: 'Import 1 transaction',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importSuccess(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count transactions imported',
+      one: '1 transaction imported',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importQuickAction => 'Import statement';
+
+  @override
+  String get importSelectAll => 'Select new';
+
+  @override
+  String get importDeselectAll => 'Clear all';
+
+  @override
+  String get importEditRowTitle => 'Edit imported row';
+
+  @override
+  String get importKindExpense => 'Expense';
+
+  @override
+  String get importKindIncome => 'Income';
+
+  @override
+  String get importAccountAction => 'Import CSV/Excel';
+
+  @override
+  String get importDataCardTitle => 'Import bank statement';
+
+  @override
+  String get importDataCardHint =>
+      'Bank CSV or Excel (.xlsx) with duplicate detection and smart categories';
+
+  @override
+  String get importChangeFile => 'Change file';
+
+  @override
+  String get widgetSafeToday => 'Safe today';
+
+  @override
+  String get widgetLeftMonth => 'This month';
+
+  @override
+  String get widgetCoupleEven => 'All settled';
+
+  @override
+  String widgetCoupleOwes(Object from, Object to) {
+    return '$from owes $to';
+  }
+
+  @override
+  String get widgetQuickExpense => 'Expense';
+
+  @override
+  String get widgetHideAmountsTitle => 'Mask amounts in widgets';
+
+  @override
+  String get widgetHideAmountsHint =>
+      'Hide figures in Home Screen widgets even when Privacy Eye is off';
+
+  @override
+  String get pdfMonthlyTitle => 'Monthly couple report';
+
+  @override
+  String pdfMonthlySubtitle(Object month) {
+    return 'Income, categories, budgets, settlement and net worth for $month';
+  }
+
+  @override
+  String get pdfMonthlyShare => 'Share PDF';
+
+  @override
+  String get pdfMonthlyPreview => 'Preview';
+
+  @override
+  String get pdfSectionBudgets => 'Monthly category budgets';
+
+  @override
+  String get pdfSectionLedger => 'Partner settlement (Who owes whom)';
+
+  @override
+  String get pdfSectionNetWorth => 'Net worth snapshot';
+
+  @override
+  String get pdfSectionPortfolio => 'Investment portfolio summary';
+
+  @override
+  String get pdfBudgetStatusOk => 'On track';
+
+  @override
+  String get pdfBudgetStatusWarn => 'Near limit';
+
+  @override
+  String get pdfBudgetStatusOver => 'Exceeded';
+
+  @override
+  String get pdfLedgerPaidThisMonth => 'Couple expenses paid in period';
+
+  @override
+  String get pdfLedgerBalance => 'Current balance';
+
+  @override
+  String pdfJointFundingLine(Object account, Object paid, Object target) {
+    return 'Joint account $account: $paid transferred of $target estimated';
+  }
+
+  @override
+  String get pdfNetWorthLiquidity => 'Liquidity';
+
+  @override
+  String get pdfNetWorthGoals => 'Savings goals';
+
+  @override
+  String get pdfNetWorthInvestments => 'Investments';
+
+  @override
+  String get pdfNetWorthDebts => 'Debts';
+
+  @override
+  String get pdfNetWorthTotal => 'Net worth';
+
+  @override
+  String pdfPortfolioSummary(Object value, Object cost, Object gain) {
+    return 'Value $value · Cost $cost · P/L $gain';
+  }
+
+  @override
+  String get pdfColCategory => 'Category';
+
+  @override
+  String get pdfColSpent => 'Spent';
+
+  @override
+  String get pdfColLimit => 'Limit';
+
+  @override
+  String get pdfColStatus => 'Status';
+
+  @override
+  String get pdfColDelta => 'Remaining';
+
+  @override
+  String exportPeriodSelectedMonth(Object month) {
+    return 'Selected month ($month)';
+  }
 }

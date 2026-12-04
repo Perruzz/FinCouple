@@ -255,6 +255,21 @@ class _Body extends StatelessWidget {
               ],
             ],
           ),
+          if (!account.type.isInvestment) ...[
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: () {
+                  context.push('/import?account=${account.id}');
+                },
+                child: FittedIconLabel(
+                  icon: AppIcons.unarchive,
+                  label: l10n.importAccountAction,
+                ),
+              ),
+            ),
+          ],
         ],
         if (account.type.isInvestment && full) ...[
           const SizedBox(height: 8),

@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -59,13 +58,13 @@ abstract interface class ReceiptPhotoStore {
   Future<Uint8List> downloadReceipt(String storagePath);
 }
 
-/// Accesso a Firebase: inizializzazione, autenticazione Email/Password,
-/// pairing della coppia e foto degli scontrini su Cloud Storage.
+/// Accesso a Firebase (100% piano gratuito Spark): inizializzazione,
+/// autenticazione Email/Password, Cloud Firestore offline-first e pairing.
 ///
 /// Firebase è opzionale: senza `google-services.json` /
 /// `GoogleService-Info.plist` l'inizializzazione fallisce in modo silenzioso
 /// e l'app resta utilizzabile in modalità Demo e Locale.
-class CloudService implements ReceiptPhotoStore {
+class CloudService {
   CloudService._();
 
   static final CloudService instance = CloudService._();
@@ -90,7 +89,6 @@ class CloudService implements ReceiptPhotoStore {
 
   FirebaseAuth get auth => FirebaseAuth.instance;
   FirebaseFirestore get firestore => FirebaseFirestore.instance;
-  FirebaseStorage get storage => FirebaseStorage.instance;
 
   /// Inizializza Firebase (una sola volta, in `main()`), attivando la
   /// persistenza offline nativa di Cloud Firestore.
@@ -120,9 +118,6 @@ class CloudService implements ReceiptPhotoStore {
       }
       await prefs.remove(clearCacheFlag);
     }
-    FirebaseStorage.instance
-      ..setMaxUploadRetryTime(const Duration(seconds: 30))
-      ..setMaxDownloadRetryTime(const Duration(seconds: 30));
     _available = true;
     return true;
   }
@@ -389,36 +384,6 @@ class CloudService implements ReceiptPhotoStore {
     }
     await batch.commit().timeout(_timeout);
     return code;
-  }
-
-  // ------------------------------------------------------------- storage
-  /// Carica la foto compressa dello scontrino nella cartella della coppia.
-  @override
-  Future<String> uploadReceipt({
-    required File file,
-    required String coupleId,
-    required String receiptId,
-  }) async {
-    final user = _requireUser();
-    final path = FirestorePaths.receiptPhoto(coupleId, receiptId);
-    await storage
-        .ref(path)
-        .putFile(
-          file,
-          SettableMetadata(
-            contentType: 'image/jpeg',
-            customMetadata: {'owner_uid': user.uid},
-          ),
-        );
-    return path;
-  }
-
-  @override
-  Future<Uint8List> downloadReceipt(String storagePath) async {
-    _requireAvailable();
-    final data = await storage.ref(storagePath).getData();
-    if (data == null) throw CloudException(L10n.current.cloudErrPhoto);
-    return data;
   }
 
   // --------------------------------------------------------------- errori

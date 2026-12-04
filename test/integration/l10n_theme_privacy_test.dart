@@ -94,6 +94,7 @@ void main() {
       '/couple',
       '/couple/invite',
       '/analytics',
+      '/import',
       '/net-worth',
       '/accounts/${data.accounts.firstWhere((a) => a.type.isInvestment).id}',
       '/receipts',

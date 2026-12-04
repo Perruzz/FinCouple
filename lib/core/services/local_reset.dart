@@ -4,6 +4,7 @@ import '../../features/salary/application/salary_service.dart';
 import '../providers/core_providers.dart';
 import '../sync/sync_providers.dart';
 import 'cloud_service.dart';
+import 'home_widget_service.dart';
 import 'local_data_cleaner.dart';
 import 'notification_service.dart';
 
@@ -33,5 +34,6 @@ Future<void> resetThisDevice(WidgetRef ref, {bool signOut = false}) async {
   await LocalDataCleaner.deleteReceiptPhotos();
   await LocalDataCleaner.deleteTempExports();
   await NotificationService.instance.cancelAll();
+  await HomeWidgetService.instance.clear();
   await session.reset();
 }

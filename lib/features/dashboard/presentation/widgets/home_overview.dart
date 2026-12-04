@@ -61,6 +61,7 @@ class QuickActionsRow extends StatelessWidget {
     final l10n = context.l10n;
     final actions = <(IconData, String, String)>[
       (AppIcons.duoScan, l10n.quickScan, '/scanner'),
+      (AppIcons.duoBank, l10n.importQuickAction, '/import'),
       (AppIcons.duoHandshake, l10n.quickSettle, '/couple'),
       (AppIcons.duoReport, l10n.quickReport, '/analytics'),
       (AppIcons.duoVault, l10n.quickNetWorth, '/net-worth'),
@@ -529,7 +530,8 @@ class _MonthCloseRecapSheetState extends ConsumerState<_MonthCloseRecapSheet> {
             () => ExportService(
               widget.data,
               scope: BudgetScope.couple,
-              period: ExportPeriod.currentMonth,
+              period: ExportPeriod.selectedMonth,
+              focusMonth: widget.month,
             ).share(ExportFormat.pdf),
           );
     } catch (e) {

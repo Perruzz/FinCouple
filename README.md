@@ -5,17 +5,18 @@
 ### Le finanze di coppia, senza fogli Excel: trasparenza dove serve, privacy dove conta.
 
 App **Flutter** per **Android e iOS** che riunisce conti personali e di coppia
-("Mio, Tuo, Nostro"), reverse budgeting, capacità PAC, calendario previsionale,
-scanner OCR degli scontrini e sincronizzazione in tempo reale con **Firebase**.
+("Mio, Tuo, Nostro"), reverse budgeting, capacità PAC, Conto Titoli live,
+importazione estratti conto CSV/Excel, widget nativi Home Screen, report PDF
+mensile locale e sincronizzazione in tempo reale con **Firebase Spark** (100% gratuito).
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.50%2B-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/Dart-3.14-0175C2?logo=dart&logoColor=white)](https://dart.dev)
-[![Firebase](https://img.shields.io/badge/Firebase-Auth%20%C2%B7%20Firestore%20%C2%B7%20Storage-FFCA28?logo=firebase&logoColor=black)](https://firebase.google.com)
+[![Firebase](https://img.shields.io/badge/Firebase-Spark%20(Auth%20%C2%B7%20Firestore)-FFCA28?logo=firebase&logoColor=black)](https://firebase.google.com)
 [![Piattaforme](https://img.shields.io/badge/piattaforme-Android%20%26%20iOS-6E7F80)](#installazione-sui-due-telefoni)
 [![Lingue](https://img.shields.io/badge/lingue-Italiano%20%C2%B7%20English-B48EAD)](#lingua-italiano-e-inglese)
 [![Licenza](https://img.shields.io/badge/licenza-MIT-3F8F5E)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/Perruzz/FinCouple?label=release&color=8FB8A8)](https://github.com/Perruzz/FinCouple/releases/latest)
-[![Test](https://img.shields.io/badge/test-233%20Flutter%20%2B%2035%20regole-success)](#qualità-del-codice-e-test)
+[![Test](https://img.shields.io/badge/test-243%20Flutter%20%2B%2035%20regole-success)](#qualità-del-codice-e-test)
 
 [Visione](#visione-e-problema-risolto) ·
 [Screenshot](#screenshot) ·
@@ -84,7 +85,11 @@ della lingua scelta: `€ 1.250,50` in italiano, `€1,250.50` in inglese.
 | | |
 |---|---|
 | **Tre modalità** | *Demo* (12 mesi di dati di esempio), *Locale* (un telefono, offline), *Cloud* (due telefoni sincronizzati) |
-| **Privacy granulare** | Matrice "Mio, Tuo, Nostro" applicata da `firestore.rules`, `storage.rules` e dal dominio dell'app |
+| **100% Firebase Spark** | Solo **Authentication + Cloud Firestore** sul piano gratuito: zero piano Blaze, zero Cloud Functions, zero Firebase Storage |
+| **Privacy granulare** | Matrice "Mio, Tuo, Nostro" applicata da `firestore.rules` e dal dominio dell'app |
+| **Importazione estratti conto** | Importazione guidata di file bancari **CSV ed Excel (`.xlsx`)** con auto-riconoscimento colonne/date/importi, categorie smart e **rilevamento duplicati** |
+| **Widget nativi Home Screen** | **iOS WidgetKit** (compatibile Personal Team gratuito) e **Android AppWidget** con Budget libero, bilancio di coppia, tutela privacy e tap diretto su *Spesa veloce* |
+| **Report PDF mensile** | Riepilogo mensile di coppia **100% locale** con KPI + delta MoM, macroaree, stato soglie, *Chi deve cosa*, Patrimonio Netto e Conto Titoli |
 | **Reverse budgeting** | Budget libero del mese e del giorno, capacità PAC, simulatore What-If (applicabile in un tocco all'obiettivo) |
 | **Soglie e Smart Insights** | Tetti mensili per macroarea (di coppia o personali, anche privati), avvisi all'80% e 100%, delta mese su mese e picchi di spesa |
 | **Conto Titoli** | ETF, azioni, obbligazioni e crypto con quote frazionarie, PMC, allocazione per asset/valuta, toggle *Oggi / Totale* e **quotazioni live** (Yahoo Finance, BCE, CoinGecko) |
@@ -92,16 +97,16 @@ della lingua scelta: `€ 1.250,50` in italiano, `€1,250.50` in inglese.
 | **Offline-first** | Drift/SQLite (schema v4) è la fonte di verità della UI, outbox + `SyncEngine` verso Firestore |
 | **Design premium** | 5 palette pastello, tema *Sistema / Chiaro / Scuro* con transizione animata, contrasto WCAG AA verificato su tutte le 10 varianti (badge e gradienti inclusi), icone vettoriali Phosphor, micro-interazioni aptiche |
 | **Due lingue** | Italiano e inglese (oppure *Sistema*, con ripiego sull'italiano): schermate, notifiche, report PDF/CSV/XLSX e dati demo |
-| **Sicurezza** | Blocco biometrico al ritorno dal background (ritardo configurabile), protezione nativa nell'app switcher (Android `FLAG_SECURE`, sfocatura iOS), Privacy Occhio su ogni schermata |
+| **Sicurezza** | Blocco biometrico al ritorno dal background (ritardo configurabile), protezione nativa nell'app switcher (Android `FLAG_SECURE`, sfocatura iOS con badge lucchetto), Privacy Occhio e mascheramento dedicato nei widget |
 | **Auto-updater** | Controllo giornaliero delle GitHub Releases, notifica locale e banner in Home |
-| **Qualità** | 0 problemi con `flutter analyze`, 233 test Flutter (4 flussi E2E + 5 test d'integrazione su lingua, tema e schermi stretti) + 35 test delle regole sugli emulatori |
+| **Qualità** | 0 problemi con `flutter analyze`, 243 test Flutter (4 flussi E2E + test su import CSV/XLSX, PDF, widget bridge, lingua, tema e schermi a 320 pt) + 35 test delle regole sugli emulatori |
 
 ---
 
 ## Screenshot
 
 Schermate reali dell'app in **modalità Demo** (Giulia e Marco, dati di esempio),
-catturate sul simulatore iPhone 17 (iOS 27.2) con palette e luminosità diverse.
+catturate sul simulatore iPhone (iOS 27.2) con palette e luminosità diverse.
 Le immagini sono in [`docs/screenshots/`](docs/screenshots).
 
 **Dashboard e movimenti**
@@ -110,7 +115,7 @@ Le immagini sono in [`docs/screenshots/`](docs/screenshots).
   <tr>
     <td align="center" width="33%">
       <img src="docs/screenshots/01-dashboard.png" width="250" alt="Dashboard"><br>
-      <sub><b>Dashboard</b><br>Budget libero di oggi e Liquidità reale (saldo − spese programmate) · <i>Matcha Sage, chiaro</i></sub>
+      <sub><b>Dashboard</b><br>Conferma stipendio in un tocco, promemoria intelligenti e Budget libero · <i>Matcha Sage, chiaro</i></sub>
     </td>
     <td align="center" width="33%">
       <img src="docs/screenshots/02-dashboard-soft-dark.png" width="250" alt="Dashboard in Soft Dark"><br>
@@ -118,7 +123,26 @@ Le immagini sono in [`docs/screenshots/`](docs/screenshots).
     </td>
     <td align="center" width="33%">
       <img src="docs/screenshots/03-movimenti.png" width="250" alt="Movimenti"><br>
-      <sub><b>Movimenti</b><br>Filtri Tutti / Miei / Di Marco / Di coppia, totali del periodo e quote di coppia</sub>
+      <sub><b>Movimenti</b><br>Ricerca istantanea, filtri combinabili, totali del periodo e giroconti</sub>
+    </td>
+  </tr>
+</table>
+
+**Conto Titoli, Importazione CSV/Excel e Report PDF Mensile**
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/21-conto-titoli.png" width="250" alt="Conto Titoli live"><br>
+      <sub><b>Conto Titoli live</b><br>Quotazioni in tempo reale, plus/minus, allocazione per asset ed esposizione valutaria</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/22-import-estratto.png" width="250" alt="Importazione estratti conto"><br>
+      <sub><b>Importazione CSV / Excel</b><br>Anteprima righe, categorie smart e rilevamento automatico dei duplicati (<i>Già presente</i>)</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/23-report-pdf.png" width="250" alt="Report PDF mensile di coppia"><br>
+      <sub><b>Report PDF mensile</b><br>Riepilogo di coppia 100% locale con anteprima AirPrint/Android e condivisione in un tocco</sub>
     </td>
   </tr>
 </table>
@@ -167,7 +191,7 @@ Le immagini sono in [`docs/screenshots/`](docs/screenshots).
   <tr>
     <td align="center" width="33%">
       <img src="docs/screenshots/10-chi-deve-cosa.png" width="250" alt="Chi deve cosa"><br>
-      <sub><b>Chi deve cosa</b><br>Ledger dare/avere, «Salda il conto» e spese di coppia del mese</sub>
+      <sub><b>Chi deve cosa</b><br>Ledger dare/avere, «Salda il conto» e piano ricarica conto cointestato</sub>
     </td>
     <td align="center" width="33%">
       <img src="docs/screenshots/11-coppia-soft-dark.png" width="250" alt="Coppia in Soft Dark"><br>
@@ -180,21 +204,21 @@ Le immagini sono in [`docs/screenshots/`](docs/screenshots).
   </tr>
 </table>
 
-**Analisi e impostazioni**
+**Analisi, soglie mensili e sicurezza**
 
 <table>
   <tr>
     <td align="center" width="33%">
-      <img src="docs/screenshots/13-analisi.png" width="250" alt="Analisi e report"><br>
-      <sub><b>Analisi e report</b><br>KPI del mese, fisse vs variabili, tasso di risparmio, export</sub>
+      <img src="docs/screenshots/13-analisi.png" width="250" alt="Analisi e Smart Insights"><br>
+      <sub><b>Analisi e Smart Insights</b><br>KPI con delta mese su mese, avvisi intelligenti e soglie mensili</sub>
     </td>
     <td align="center" width="33%">
-      <img src="docs/screenshots/14-analisi-categorie.png" width="250" alt="Spese per macroarea"><br>
-      <sub><b>Spese per macroarea</b><br>Quota sulle uscite e sul reddito, andamento a 6 mesi</sub>
+      <img src="docs/screenshots/14-analisi-categorie.png" width="250" alt="Soglie mensili e macroaree"><br>
+      <sub><b>Soglie e macroaree</b><br>Barre di avanzamento per categoria, fisse/variabili e ciambella interattiva</sub>
     </td>
     <td align="center" width="33%">
-      <img src="docs/screenshots/15-impostazioni.png" width="250" alt="Impostazioni"><br>
-      <sub><b>Impostazioni</b><br>Finanze, aspetto, lingua, sicurezza e dati</sub>
+      <img src="docs/screenshots/24-sicurezza-widget.png" width="250" alt="Sicurezza, privacy e widget"><br>
+      <sub><b>Sicurezza e widget</b><br>Biometria, Privacy Occhio, mascheramento widget Home Screen e protezione app switcher</sub>
     </td>
   </tr>
 </table>
@@ -316,14 +340,14 @@ couples/{coupleId}                       spazio di coppia + members {uid: partne
 ├── incomes · income_confirmations       stipendi e stipendi confermati (importo reale del mese)
 ├── goals · category_budgets             obiettivi e soglie mensili per macroarea (anche private)
 ├── recurring_rules · scheduled_expenses spese fisse/ricorrenti e spese future (personali o di coppia)
-└── receipts · wishlist_items            (+ foto su Storage: couples/{id}/receipts/{id}/photo.jpg)
+└── receipts · wishlist_items            metadati OCR/garanzie sincronizzati (foto scontrini locali)
 ```
 
 - Il **saldo attuale** dei conti viene pubblicato dal telefono del **proprietario** (`balance_cache_cents`, stessa formula di `FinanceData`): il partner vede il totale di un conto *Solo saldo* senza ricevere i movimenti. Per i **Conti Titoli** il totale comprende il controvalore delle posizioni alle ultime quotazioni (le piccole oscillazioni di prezzo si ripubblicano al massimo ogni 30 minuti).
 - Le **posizioni** di un Conto Titoli vivono sotto il conto (`accounts/{id}/holdings`) e seguono la sua privacy; acquisti e vendite sono rettifiche della liquidità collegate alla posizione (`holding_id`, `quantity`), quindi non sono né entrate né uscite.
 - Le spese visibili a entrambi (ledger "Chi deve cosa") sono copiate in `shared_transactions`; se un movimento smette di esserlo, la copia viene **revocata** e il telefono del partner la elimina.
 - Se un movimento cambia conto, nel vecchio percorso resta una **lapide** senza dati: nessuna informazione resta leggibile dove non deve.
-- Gli **obiettivi personali privati**, le **soglie mensili personali private** (`category_budgets`) e le **idee regalo** destinate al partner non gli arrivano proprio; le **foto degli scontrini** seguono la visibilità del movimento collegato e vengono nascoste quando lo scontrino è eliminato ([`storage.rules`](storage.rules)). Spostando una ricorrenza o spesa programmata tra conto personale e conto cointestato/condiviso, le regole consentono al titolare la transizione di `owner_id` tra personale e coppia impedendo modifiche su voci altrui.
+- Gli **obiettivi personali privati**, le **soglie mensili personali private** (`category_budgets`) e le **idee regalo** destinate al partner non gli arrivano proprio; i metadati degli scontrini (esercente, totale, garanzia) si sincronizzano su Firestore mentre le foto restano locali sul dispositivo che le ha scattate (100% compatibile con il piano **Firebase Spark gratuito**). Spostando una ricorrenza o spesa programmata tra conto personale e conto cointestato/condiviso, le regole consentono al titolare la transizione di `owner_id` tra personale e coppia impedendo modifiche su voci altrui.
 - Gli **stipendi** sono condivisi, perché servono alla ripartizione proporzionale; lo stesso vale per gli **stipendi confermati** (`income_confirmations`), che solo il titolare può scrivere.
 - Se un conto diventa privato o *Solo saldo*, la **riconciliazione** del motore di sync rimuove dal telefono del partner le copie locali non più visibili.
 - In Demo e Locale il pulsante **"vista di…"** in Home mostra l'app con gli occhi dell'altro partner, per verificare la matrice privacy.
@@ -386,11 +410,22 @@ couples/{coupleId}                       spazio di coppia + members {uid: partne
 - **Alimentazione mensile del conto cointestato**: stima automatica del fabbisogno del mese (ricorrenze sul cointestato + quota mensile delle programmate + media a 3 mesi delle variabili, inclusi i mesi a zero spese), confrontata con i bonifici già versati da ciascun partner, con pulsante **Versa la tua quota** che apre il giroconto precompilato.
 - **Wishlist e idee regalo** (nascoste al destinatario) convertibili in **obiettivo** o in **spesa**; **lista della spesa condivisa** in tempo reale con *Annulla* su rimozione e svuotamento.
 
-### Report ed export CSV / XLSX / PDF
+### Importazione guidata estratti conto (CSV / Excel `.xlsx`)
+- Accessibile dalla barra azioni rapide in Home, dal dettaglio di ogni conto (*Importa CSV/Excel*) o da *Impostazioni → Dati*: permette di importare direttamente gli estratti scaricati dall'home banking dentro un conto specifico rispettandone il badge privacy.
+- **Riconoscimento automatico**: rileva separatori (`;`, `,`, `\t`), codifiche UTF-8/BOM/Latin-1, righe preliminari delle banche italiane (Intesa, UniCredit, Fineco, Poste…), colonne singole con segno oppure doppia colonna *Dare/Avere*, date IT/ISO/US/testo/Excel, importi con virgola o punto (incluso formato contabile `(120,50)`) e filtra gli stati `PENDING`/`REVERTED` (es. Revolut/N26). In caso di file atipici è sempre disponibile il pannello **Regola colonne** e l'incolla rapido CSV.
+- **Categorizzazione smart e rilevamento duplicati**: impara dallo storico del conto, riusa `ReceiptParser` e un dizionario bancario IT/EU per suggerire la macroarea, e confronta data/importo/titolo contro i movimenti già salvati segnalando i duplicati (*Già presente*, *Possibile duplicato*, *Duplicato nel file*) che vengono deselezionati di default. Ogni riga si può confermare, escludere o modificare (titolo, macroarea, spesa di coppia) prima del salvataggio atomico in Drift.
+
+### Widget nativi per la Home Screen (iOS WidgetKit + Android AppWidget)
+- **A colpo d'occhio senza aprire l'app**: mostrano **Budget libero del mese e di oggi** (*Safe-to-Spend*), barra di avanzamento e stato del **bilancio di coppia** (*Chi deve cosa* / *In pari*), adattandosi alla palette pastello attiva (Chiaro e Soft Dark) e alla lingua dell'app.
+- **Azione rapida `fincouple://quick-add`**: toccando il pulsante **+ Spesa** del widget si apre subito l'inserimento rapido della spesa (differito dopo lo sblocco biometrico se il blocco app è attivo).
+- **Privacy garantita**: se è attivo *Privacy Occhio* oppure l'interruttore dedicato **Impostazioni → Sicurezza e privacy → Nascondi importi nei widget**, il widget sostituisce tutte le cifre con `••••`.
+- **Zero costi Apple**: su iOS l'estensione `FinCoupleWidget` (`.systemSmall` e `.systemMedium`) condivide lo snapshot cifrato con l'app principale tramite **Keychain Access Group** (`WidgetSharedStore.swift`), funzionando anche con un **Personal Team Apple gratuito** senza App Groups a pagamento.
+
+### Report PDF mensile di coppia ed export CSV / XLSX
+- **Report PDF mensile di coppia (100% locale)**: accessibile in un tocco dal foglio di export in *Analisi* e da *Chiusura del mese* in Home, genera sul telefono (zero server esterni) un report impaginato in stile editoriale con **KPI e delta MoM**, suddivisione per macroarea, **stato delle soglie mensili** (*In linea / Vicina / Superata*), **pareggio tra partner** (*Chi deve cosa*) con piano di ricarica del conto cointestato, fotografia di **Patrimonio Netto e Conto Titoli**, obiettivi e movimenti, pronto per anteprima AirPrint/Android o condivisione nativa.
 - **KPI del mese con delta mese su mese**, **Smart Insights** automatici (soglie vicine o superate, picchi o risparmi rispetto alla media a 3 mesi, variazioni del tasso di risparmio) e **soglie mensili per macroarea** (di coppia o personali, anche private).
 - **Ciambella interattiva** delle macroaree (tocco per evidenziare la fetta, accesso diretto ai movimenti filtrati del mese), spese in % delle uscite **e del reddito**, fisse/variabili, esercenti principali e andamento a 6 mesi.
-- Export in **CSV** (in italiano separatore `;` e virgola decimale, compatibile con Excel italiano; in inglese `,` e punto decimale), **Excel .xlsx** (fogli Movimenti, Mensile, Macroaree, Obiettivi, Conti) e **PDF** impaginato, con anteprima di stampa nativa. Intestazioni, macroaree, date e importi seguono la lingua dell'app.
-- I file vengono condivisi con il foglio di condivisione di sistema (salvataggio in *File*, Drive, e-mail…): nessun permesso di archiviazione richiesto né su Android né su iOS.
+- Export anche in **CSV** (in italiano separatore `;` e virgola decimale, compatibile con Excel italiano; in inglese `,` e punto decimale) ed **Excel .xlsx** (fogli Movimenti, Mensile, Macroaree, Obiettivi, Conti). Intestazioni, macroaree, date e importi seguono la lingua dell'app; i file si condividono con il foglio di sistema senza permessi di archiviazione.
 
 ### Aggiornamenti automatici da GitHub
 - Card **Impostazioni → App → Aggiornamenti app** con versione installata, data e ora dell'ultimo controllo, pulsante **"Controlla aggiornamenti"** e interruttore del controllo automatico.
@@ -506,7 +541,7 @@ Clean Architecture **feature-first**: ogni feature ha i propri livelli
 ```mermaid
 flowchart TB
     subgraph UI["Presentation · Flutter (material_ui) + go_router"]
-        Screens["Schermate per feature<br/>dashboard · transactions · calendar_forecast · goals_pac<br/>couple_sync · ocr_scanner · analytics · settings · onboarding · app_update"]
+        Screens["Schermate per feature<br/>dashboard · transactions · statement_import · calendar_forecast<br/>goals_pac · couple_sync · ocr_scanner · analytics · settings · onboarding"]
         DS["Design system<br/>AppIcons (Phosphor) · IconBadge · BouncyTap<br/>EmptyState illustrati · celebrazioni"]
     end
 
@@ -519,7 +554,7 @@ flowchart TB
 
     subgraph Domain["Domain · Dart puro (testato)"]
         Entities["Entità + enum<br/>(importi in centesimi, chiavi icona)"]
-        Engines["BudgetEngine · ForecastEngine · LedgerEngine<br/>AnalyticsEngine · NetWorthEngine · ReminderEngine<br/>ReceiptParser · WhatIfSimulator · AppVersion"]
+        Engines["BudgetEngine · ForecastEngine · LedgerEngine<br/>AnalyticsEngine · NetWorthEngine · ReminderEngine<br/>StatementParser · ReceiptParser · WhatIfSimulator"]
     end
 
     subgraph Data["Data · offline-first"]
@@ -534,13 +569,13 @@ flowchart TB
         MLKit["ML Kit OCR"]
         Notif["Notifiche locali"]
         Bio["local_auth"]
-        Export["CSV · XLSX · PDF"]
+        Widgets["WidgetKit iOS · AppWidget Android"]
+        Export["CSV · XLSX · Report PDF"]
     end
 
-    subgraph Cloud["Servizi esterni"]
-        Auth["Firebase Authentication<br/>Email/Password"]
+    subgraph Cloud["Servizi esterni (100% gratuiti)"]
+        Auth["Firebase Authentication<br/>Email/Password (Spark)"]
         FS[("Cloud Firestore<br/>regole di sicurezza · persistenza offline")]
-        Storage[("Cloud Storage<br/>foto scontrini")]
         GH["GitHub Releases API"]
     end
 
@@ -554,13 +589,12 @@ flowchart TB
     Sync -- "set / batch (conti prima dei movimenti)" --> FS
     FS -- "snapshot in tempo reale (cursore updated_at)" --> Sync
     Sync -- "applyRemote (LWW)" --> Drift
-    Sync --> Storage
     Sync --> Auth
     Updates --> Checker
     Checker -- "releases/latest" --> GH
     Checker --> Notif
     Screens --> MLKit & Bio & Export
-    EngineProviders --> Notif
+    EngineProviders --> Notif & Widgets
 ```
 
 **Punti chiave**
@@ -588,7 +622,7 @@ fincouple/
 │   │   ├── l10n/                     # AppLanguage (Sistema/IT/EN), L10n, provider della lingua
 │   │   ├── providers/                # sessione, impostazioni, flussi di dati
 │   │   ├── router/                   # go_router + transizioni animate
-│   │   ├── services/                 # Firebase (Auth, pairing, Storage), biometria, blocco app, notifiche, reset
+│   │   ├── services/                 # Firebase (Auth, pairing), biometria, privacy shield, home widget bridge, notifiche, reset
 │   │   ├── sync/                     # SyncEngine Firestore, codec, visibilità "Mio, Tuo, Nostro"
 │   │   ├── theme/                    # 5 palette × light/dark, AppIcons, glifi Phosphor
 │   │   ├── utils/                    # euro e date nella lingua attiva, haptics
@@ -600,13 +634,16 @@ fincouple/
 │       ├── portfolio/                # Conto Titoli: MarketPriceService, quotazioni, compravendite
 │       ├── salary/                   # giorno di stipendio: motore, conferma, card e notifiche
 │       ├── transactions/             # inserimento rapido, elenco con ricerca/filtri/swipe, dettaglio
+│       ├── statement_import/         # importazione guidata CSV/Excel, parser, picker nativo, deduplica
 │       ├── ocr_scanner/              # ML Kit, parser scontrini, archivio e garanzie
 │       ├── calendar_forecast/        # calendario, spese "da definire", previsioni
 │       ├── goals_pac/                # reverse budgeting, obiettivi, What-If, patrimonio
 │       ├── couple_sync/              # ledger, salda il conto, wishlist, lista spesa, invito
-│       ├── analytics/                # report ed export CSV/XLSX/PDF
+│       ├── analytics/                # report, soglie, Smart Insights ed export CSV/XLSX/PDF mensile
 │       ├── app_update/               # GitHub Releases: servizio, task workmanager, card, banner
 │       └── settings/                 # conti, stipendi, ricorrenze, tema, lingua, sicurezza, cloud, dati
+├── android/app/src/main/kotlin/…/    # MainActivity (privacy, widget, SAF file picker) + FinCoupleWidgetProvider
+├── ios/FinCoupleWidget/              # estensione SwiftUI WidgetKit (Small/Medium) + Keychain WidgetSharedStore
 ├── assets/fonts/phosphor/            # font Phosphor Icons (MIT) Regular · Fill · Bold · Duotone
 ├── assets/icon/                      # icona dell'app: iOS, Adaptive Icon Android, monocromatica
 ├── tool/
@@ -674,23 +711,22 @@ estivo "da definire".
 
 ## Configurazione di Firebase
 
-FinCouple usa un progetto Firebase personale (sviluppato su `fincouple-bdb66`).
-Le app registrate sono **`com.fincouple.app`** su Android (`applicationId`) e
-**`com.perruzz.fincouple`** su iOS (`PRODUCT_BUNDLE_IDENTIFIER`): sul portale
-Apple l'identificativo `com.fincouple.app` non è disponibile.
+FinCouple funziona al **100% sul piano gratuito Firebase Spark** (nessuna carta
+di credito, nessun piano Blaze, zero Cloud Functions e zero Firebase Storage).
+Il progetto di riferimento è `fincouple-bdb66`, con app registrate **`com.fincouple.app`**
+su Android (`applicationId`) e **`com.perruzz.fincouple`** su iOS (`PRODUCT_BUNDLE_IDENTIFIER`,
+perché `com.fincouple.app` non è disponibile sul portale Apple).
 
 1. **App e file di configurazione**: in *Firebase Console → Impostazioni progetto → Le tue app* registra l'app Android con `com.fincouple.app` e l'app iOS con `com.perruzz.fincouple`, poi copia `google-services.json` in `android/app/` e `GoogleService-Info.plist` in `ios/Runner/`. Entrambi sono esclusi da Git: ognuno usa i propri. Il plugin Gradle `com.google.gms.google-services` viene applicato solo se il file Android è presente.
 2. **Authentication**: *Build → Authentication → Sign-in method* → abilita **Email/Password**. Ogni partner si registra dall'app con la propria email.
 3. **Cloud Firestore**: *Build → Firestore Database → Crea database* in **modalità produzione** (località europea, es. `eur3` o `europe-west8` Milano). Nella scheda **Regole** incolla l'intero [`firestore.rules`](firestore.rules) e premi **Pubblica**. Non servono indici personalizzati.
-   > **Aggiornando a v1.3.0** va ripubblicato `firestore.rules` (nuova raccolta `category_budgets` per le soglie mensili e aggiornamento `owner_id` personale ↔ coppia su `recurring_rules` e `scheduled_expenses`) e, se Storage è attivo, `storage.rules` (nasconde le foto degli scontrini eliminati). Finché le regole non sono aggiornate i nuovi dati restano sul telefono e il motore di sync li ripubblica al successivo avvio o "Sincronizza ora".
-4. **Cloud Storage** *(opzionale, foto degli scontrini)*: *Build → Storage → Inizia*; nelle **Regole** incolla [`storage.rules`](storage.rules) e **Pubblica**, autorizzando Storage a leggere Firestore quando richiesto.
-   > Per i progetti nuovi Google richiede il piano **Blaze** per attivare Storage (con una quota gratuita ampiamente sufficiente). Senza Storage l'app funziona lo stesso: i dati degli scontrini si sincronizzano e la foto resta sul telefono che l'ha scattata.
-5. **Pairing**: sul primo telefono *Sincronizza con il partner → Registrati → Crea lo spazio* (compaiono codice e QR); sul secondo *Registrati → Unisciti → Scansiona QR*. Su un telefono nuovo basta accedere: lo spazio di coppia viene ritrovato e riscaricato.
+   > **Aggiornando da v1.2 o precedenti** va ripubblicato `firestore.rules` (raccolta `category_budgets` per le soglie mensili e aggiornamento `owner_id` personale ↔ coppia su `recurring_rules` e `scheduled_expenses`). Dalla **v1.4.0** non ci sono nuove collezioni Firestore e **Cloud Storage è stato rimosso**: i metadati OCR/garanzie si sincronizzano via Firestore Spark, mentre le foto degli scontrini restano locali sul telefono che le ha scattate.
+4. **Pairing**: sul primo telefono *Sincronizza con il partner → Registrati → Crea lo spazio* (compaiono codice e QR); sul secondo *Registrati → Unisciti → Scansiona QR*. Su un telefono nuovo basta accedere: lo spazio di coppia viene ritrovato e riscaricato.
 
 In alternativa alla console, con la [Firebase CLI](https://firebase.google.com/docs/cli):
 
 ```bash
-firebase deploy --only firestore:rules,storage --project <id-progetto>
+firebase deploy --only firestore:rules --project <id-progetto>
 ```
 
 **Test delle regole sugli emulatori locali** (Node.js 20+ e JDK 21; nessun dato
@@ -856,12 +892,10 @@ Xcode/AltStore partendo dal tag: `git pull && git checkout v1.1.0 && flutter run
 
 ```bash
 flutter analyze        # 0 problemi con flutter_lints + regole aggiuntive (strict-casts, strict-raw-types…)
-flutter test           # 233 test: motori, privacy, sync, portafoglio, stipendi, soglie, lingua, contrasto, parser, E2E
+flutter test           # 243 test: motori, privacy, sync, import CSV/XLSX, PDF, widget bridge, portafoglio, stipendi, soglie, lingua, contrasto, E2E
 ```
 
-L'app è compilata ed eseguita su **emulatore Android 16 (API 36)** e su
-simulatore iPhone (iOS 27.2); gli screenshot della versione 1.1 vengono da un
-**iPhone 17**.
+L'app è compilata ed eseguita su **Google Pixel 8a** (Android) e **iPhone 13 mini** (iOS, inclusa estensione WidgetKit firmata con Personal Team); gli screenshot della versione 1.4 vengono dal simulatore **iPhone 18 Pro (iOS 27.2)**.
 
 | Suite | Cosa verifica |
 |---|---|
@@ -876,6 +910,7 @@ simulatore iPhone (iOS 27.2); gli screenshot della versione 1.1 vengono da un
 | `firebase/rules.test.mjs` | **35 test delle regole** sugli emulatori: pairing, conti *Privato / Solo saldo / Trasparente*, movimenti, copie condivise, lapidi, vincoli sugli importi, posizioni con privacy del conto, compravendite, stipendi confermati, **soglie mensili (`category_budgets`)**, **cambio `owner_id` personale ↔ coppia su ricorrenze e programmate**, scontrini e foto su Storage |
 | `test/features/engines_test.dart` | reverse budgeting voce per voce, capacità PAC, ledger e pareggi, ricorrenze, liquidità reale, proiezioni, What-If |
 | `test/features/v130_audit_upgrades_test.dart` | **soglie mensili** con privacy e promemoria, **confronto MoM e Smart Insights**, riepilogo ricorrenze/abbonamenti, **piano alimentazione cointestato** (senza doppio conteggio e con mesi a zero), allocazione/valute/revert del portafoglio, spese fisse manuali, giroconti PAC in previsione, Venerdì Santo e parser OCR IT/EN |
+| `test/features/v140_statement_pdf_widget_test.dart` | **importazione estratti conto CSV ed Excel `.xlsx`** (banche italiane, Revolut/N26, doppia colonna Dare/Avere, formato contabile, categorizzazione smart, deduplica conto/altri conti/stesso file, salvataggio atomico Drift + test UI E2E), **Report PDF mensile di coppia** IT/EN e **HomeWidgetService** (mascheramento privacy, deduplica, retry, deep link `quick_add`) |
 | `test/features/app_update_test.dart` | **comparatore semantico delle versioni**, parsing delle release GitHub, servizio con API simulata (offline, 404, rate limit, 24 ore), notifica una sola volta per tag, card *Aggiornamenti App* |
 | `test/features/receipt_parser_test.dart` | scontrini reali italiani: supermercato, ristorante, elettronica, carburante |
 | `test/features/market_data_test.dart` | parser su **risposte reali** di Yahoo Finance (ETF, azioni USD, crypto, pence), stato della borsa, ricerca, cambi BCE, CoinGecko, fallback, HTTP 429 e offline |
@@ -897,11 +932,11 @@ simulatore iPhone (iOS 27.2); gli screenshot della versione 1.1 vengono da un
 - **Animazioni senza asset**: `flutter_animate`, animazioni implicite ed esplicite e `CustomPainter`, niente Lottie né immagini da scaricare.
 - **Compatibilità dei dati**: il campo storico `emoji` di partner e obiettivi resta su database e Firestore ma contiene una chiave icona; le emoji delle versioni precedenti vengono convertite al volo.
 - **Fuso orario** delle notifiche fissato su `Europe/Rome`, coerente con un'app pensata per una coppia in Italia.
-- **Niente Cloud Functions**: tutto funziona con il piano gratuito di Firestore; il saldo dei conti *Solo saldo* è pubblicato dal telefono del proprietario, quindi il partner lo vede aggiornato quando quel telefono si sincronizza.
-- **Aggiornamenti su iOS**: senza App Store l'installazione resta manuale (Xcode, AltStore o TestFlight); l'app avvisa e porta alla release.
+- **100% Firebase Spark (piano gratuito)**: niente Cloud Functions, niente Firebase Storage e nessun piano Blaze richiesto; il saldo dei conti *Solo saldo* è pubblicato dal telefono del proprietario, quindi il partner lo vede aggiornato quando quel telefono si sincronizza, e le foto degli scontrini restano locali sul telefono che le ha scattate.
+- **Aggiornamenti su iOS**: senza App Store l'installazione resta manuale (Xcode, AltStore, TestFlight oppure rinnovo Wi-Fi automatico tramite `tool/renew_iphone_wifi.sh`); l'app avvisa e porta alla release.
 - **Avvisi di build noti** (non bloccanti oggi): il plugin `printing` non supporta ancora Swift Package Manager e passa da CocoaPods; `flutter_image_compress_common` e `workmanager_android` applicano ancora il Kotlin Gradle Plugin, che le future versioni di Flutter rifiuteranno: conviene aggiornarli appena gli autori pubblicano versioni compatibili.
 - **Quotazioni da fonti pubbliche gratuite**: Yahoo Finance non è un'API ufficiale e può limitare le richieste; l'app usa uno User-Agent dedicato, rispetta i "troppe richieste" con una pausa e mostra l'ultimo prezzo salvato. Lo storico del patrimonio valorizza i titoli con le quote possedute a quella data al **prezzo attuale** (non c'è uno storico dei prezzi).
-- **Limiti noti**: il passaggio da modalità Locale a Cloud crea un nuovo spazio (i dati locali non vengono migrati); in cloud ognuno può modificare solo i propri conti, entrate e obiettivi personali; per i conti *Solo saldo* del partner lo storico del patrimonio è stimato con il saldo attuale; il caricamento delle foto richiede Cloud Storage (piano Blaze).
+- **Limiti noti**: il passaggio da modalità Locale a Cloud crea un nuovo spazio (i dati locali non vengono migrati); in cloud ognuno può modificare solo i propri conti, entrate e obiettivi personali; per i conti *Solo saldo* del partner lo storico del patrimonio è stimato con il saldo attuale; le foto degli scontrini non vengono caricate su cloud (solo metadati OCR e scadenze garanzia) per mantenere l'app al 100% gratuita su Firebase Spark.
 
 ---
 

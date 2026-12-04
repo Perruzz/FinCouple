@@ -152,6 +152,7 @@ class AppSettings {
     required this.themeMode,
     this.language = AppLanguage.system,
     required this.privacyMode,
+    this.hideWidgetAmounts = false,
     required this.biometricLock,
     this.lockDelaySeconds = 0,
     required this.liquidityHorizonDays,
@@ -170,6 +171,9 @@ class AppSettings {
 
   /// "Privacy Occhio": gli importi sono offuscati finché non si tocca l'occhio.
   final bool privacyMode;
+
+  /// Maschera sempre gli importi nei widget Home Screen (anche con Occhio spento).
+  final bool hideWidgetAmounts;
   final bool biometricLock;
 
   /// Secondi in background dopo cui l'app si riblocca (0 = subito).
@@ -199,6 +203,7 @@ class AppSettings {
     ThemeMode? themeMode,
     AppLanguage? language,
     bool? privacyMode,
+    bool? hideWidgetAmounts,
     bool? biometricLock,
     int? lockDelaySeconds,
     int? liquidityHorizonDays,
@@ -212,6 +217,7 @@ class AppSettings {
     themeMode: themeMode ?? this.themeMode,
     language: language ?? this.language,
     privacyMode: privacyMode ?? this.privacyMode,
+    hideWidgetAmounts: hideWidgetAmounts ?? this.hideWidgetAmounts,
     biometricLock: biometricLock ?? this.biometricLock,
     lockDelaySeconds: lockDelaySeconds ?? this.lockDelaySeconds,
     liquidityHorizonDays: liquidityHorizonDays ?? this.liquidityHorizonDays,
@@ -235,6 +241,7 @@ class AppSettings {
       other.themeMode == themeMode &&
       other.language == language &&
       other.privacyMode == privacyMode &&
+      other.hideWidgetAmounts == hideWidgetAmounts &&
       other.biometricLock == biometricLock &&
       other.lockDelaySeconds == lockDelaySeconds &&
       other.liquidityHorizonDays == liquidityHorizonDays &&
@@ -250,6 +257,7 @@ class AppSettings {
     themeMode,
     language,
     privacyMode,
+    hideWidgetAmounts,
     biometricLock,
     lockDelaySeconds,
     liquidityHorizonDays,
@@ -269,6 +277,7 @@ class SettingsController extends _$SettingsController {
   /// Chiave della lingua (letta anche dall'isolate dei controlli in background).
   static const kLanguage = L10n.preferenceKey;
   static const _kPrivacy = 'settings.privacy_mode';
+  static const _kHideWidgetAmounts = 'settings.hide_widget_amounts';
   static const _kBiometric = 'settings.biometric_lock';
   static const _kLockDelay = 'settings.lock_delay';
   static const _kHorizon = 'settings.liquidity_horizon';
@@ -290,6 +299,7 @@ class SettingsController extends _$SettingsController {
           ThemeMode.system,
       language: AppLanguage.fromStorage(prefs.getString(kLanguage)),
       privacyMode: prefs.getBool(_kPrivacy) ?? false,
+      hideWidgetAmounts: prefs.getBool(_kHideWidgetAmounts) ?? false,
       biometricLock: prefs.getBool(_kBiometric) ?? false,
       lockDelaySeconds: prefs.getInt(_kLockDelay) ?? 0,
       liquidityHorizonDays: prefs.getInt(_kHorizon) ?? 30,
@@ -319,6 +329,11 @@ class SettingsController extends _$SettingsController {
   Future<void> togglePrivacy() async {
     state = state.copyWith(privacyMode: !state.privacyMode);
     await _prefs.setBool(_kPrivacy, state.privacyMode);
+  }
+
+  Future<void> setHideWidgetAmounts(bool hide) async {
+    state = state.copyWith(hideWidgetAmounts: hide);
+    await _prefs.setBool(_kHideWidgetAmounts, hide);
   }
 
   Future<void> setBiometricLock(bool enabled) async {

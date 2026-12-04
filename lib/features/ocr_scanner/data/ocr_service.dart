@@ -13,7 +13,6 @@ import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/ids.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/data_providers.dart';
-import '../../../core/services/cloud_service.dart';
 import '../domain/receipt_parser.dart';
 
 part 'ocr_service.g.dart';
@@ -186,7 +185,8 @@ Future<Directory> receiptsDirectory() async {
   return dir;
 }
 
-/// File locale della foto di uno scontrino visibile (scaricata da Storage se serve).
+/// File locale della foto di uno scontrino (le foto restano sul dispositivo
+/// che le ha scattate; i metadati si sincronizzano su Firestore Spark).
 @riverpod
 Future<File?> receiptImage(Ref ref, String receiptId) async {
   final data = ref.watch(financeDataOrNullProvider);
@@ -209,14 +209,5 @@ Future<File?> resolveReceiptImage(Receipt receipt) async {
   final dir = await receiptsDirectory();
   final cached = File(p.join(dir.path, '${receipt.id}.jpg'));
   if (cached.existsSync()) return cached;
-  final storagePath = receipt.storagePath;
-  if (storagePath == null || !CloudService.instance.isAvailable) return null;
-  try {
-    final bytes = await CloudService.instance.downloadReceipt(storagePath);
-    await cached.writeAsBytes(bytes, flush: true);
-    return cached;
-  } catch (e) {
-    debugPrint('Download scontrino non riuscito: $e');
-    return null;
-  }
+  return null;
 }

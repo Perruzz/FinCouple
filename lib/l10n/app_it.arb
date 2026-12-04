@@ -556,7 +556,7 @@
   "cloudConnectIntro": "Ogni partner accede con il proprio account. Firebase tiene i dati in sincronia in tempo reale (anche offline) e le regole di sicurezza di Firestore garantiscono la privacy di ciascun conto.",
   "cloudConnectStep1": "1 · Progetto Firebase",
   "cloudConnectLinked": "Collegato",
-  "cloudConnectProject": "Progetto {project}: autenticazione, database Firestore e Storage sono configurati dai file google-services.json (Android) e GoogleService-Info.plist (iOS).",
+  "cloudConnectProject": "Progetto {project}: autenticazione e database Firestore (piano gratuito Spark) sono configurati dai file google-services.json (Android) e GoogleService-Info.plist (iOS).",
   "cloudConnectNotConfigured": "Firebase non è configurato in questa build: aggiungi android/app/google-services.json e ios/Runner/GoogleService-Info.plist del tuo progetto e ricompila (vedi README). Nel frattempo puoi usare la demo o la modalità locale.",
   "cloudConnectStep2": "2 · Il tuo account",
   "cloudConnectSignedInAs": "Accesso effettuato come {email}",
@@ -1241,7 +1241,7 @@
   "reviewWarrantyExpiry": "Scadenza: {date}",
   "reviewSave": "Salva spesa e scontrino",
   "reviewRawText": "Testo riconosciuto",
-  "reviewCloudNote": "La foto compressa verrà caricata su Firebase Storage, nella cartella privata della coppia.",
+  "reviewCloudNote": "La foto compressa resta in locale su questo telefono; importo, esercente, testo OCR e garanzia si sincronizzano con il partner su Firestore.",
   "receiptTotal": "Totale",
   "receiptMerchant": "Esercente",
   "reviewDateMissing": "Data non trovata: impostata a oggi",
@@ -1435,7 +1435,7 @@
   "portfolioEmptyTitle": "Nessuno strumento",
   "portfolioEmptyMessage": "Aggiungi ETF, azioni, obbligazioni o crypto: il valore del conto seguirà le quotazioni di mercato.",
   "portfolioAdd": "Aggiungi strumento",
-  "portfolioUpdatedAt": "Prezzi delle {time}",
+  "portfolioUpdatedAt": "Prezzi aggiornati · {time}",
   "@portfolioUpdatedAt": {
     "placeholders": {
       "time": {}
@@ -2090,5 +2090,166 @@
   "holdingMoreActions": "Azioni strumento",
   "cloudShowPassword": "Mostra password",
   "cloudHidePassword": "Nascondi password",
-  "securityNotifDenied": "Consenti le notifiche nelle impostazioni del dispositivo"
+  "securityNotifDenied": "Consenti le notifiche nelle impostazioni del dispositivo",
+  "importTitle": "Importa estratto conto",
+  "importSubtitle": "Carica un file CSV o Excel (.xlsx) dal tuo home banking",
+  "importStepAccount": "Conto di destinazione",
+  "importSelectFile": "Scegli file CSV o Excel",
+  "importSelectFileHint": "Separatori, date e importi italiani o internazionali riconosciuti in automatico",
+  "importPasteCsv": "Incolla testo CSV",
+  "importPasteCsvHint": "Utile se hai copiato i movimenti dalla banca",
+  "importUseSample": "Prova con estratto di esempio",
+  "importAnalyze": "Analizza movimenti",
+  "importParseError": "Impossibile leggere il file: {error}",
+  "@importParseError": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "importEmptyResult": "Nessun movimento valido trovato nel file. Verifica le colonne o il formato.",
+  "importSummary": "{selected} selezionati · {duplicates} duplicati saltati",
+  "@importSummary": {
+    "placeholders": {
+      "selected": {
+        "type": "num"
+      },
+      "duplicates": {
+        "type": "num"
+      }
+    }
+  },
+  "importFilterAll": "Tutti ({count})",
+  "@importFilterAll": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "importFilterSelected": "Selezionati ({count})",
+  "@importFilterSelected": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "importFilterDuplicates": "Duplicati ({count})",
+  "@importFilterDuplicates": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "importDuplicatesBadge": "Già presente",
+  "importPossibleDuplicateBadge": "Possibile duplicato",
+  "importInFileDuplicateBadge": "Duplicato nel file",
+  "importDuplicateMatchHint": "Simile a «{title}» del {date}",
+  "@importDuplicateMatchHint": {
+    "placeholders": {
+      "title": {},
+      "date": {}
+    }
+  },
+  "importShareExpensesToggle": "Segna le uscite come spese di coppia",
+  "importShareExpensesHint": "Entrano nel conteggio «Chi deve cosa» con la regola di ripartizione attiva",
+  "importColumnsToggle": "Regola colonne ({format})",
+  "@importColumnsToggle": {
+    "placeholders": {
+      "format": {}
+    }
+  },
+  "importColDate": "Colonna data",
+  "importColDescription": "Colonna descrizione",
+  "importColAmount": "Colonna importo",
+  "importCta": "{count, plural, =1{Importa 1 movimento} other{Importa {count} movimenti}}",
+  "@importCta": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "importSuccess": "{count, plural, =1{1 movimento importato} other{{count} movimenti importati}}",
+  "@importSuccess": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "importQuickAction": "Importa estratto",
+  "importSelectAll": "Seleziona nuovi",
+  "importDeselectAll": "Deseleziona tutti",
+  "importEditRowTitle": "Modifica riga importata",
+  "importKindExpense": "Uscita",
+  "importKindIncome": "Entrata",
+  "importAccountAction": "Importa CSV/Excel",
+  "importDataCardTitle": "Importa estratto conto",
+  "importDataCardHint": "CSV o Excel (.xlsx) bancari con rilevamento duplicati e categorie",
+  "importChangeFile": "Cambia file",
+  "widgetSafeToday": "Puoi spendere oggi",
+  "widgetLeftMonth": "Nel mese",
+  "widgetCoupleEven": "Coppia in pari",
+  "widgetCoupleOwes": "{from} deve a {to}",
+  "@widgetCoupleOwes": {
+    "placeholders": {
+      "from": {},
+      "to": {}
+    }
+  },
+  "widgetQuickExpense": "Spesa",
+  "widgetHideAmountsTitle": "Nascondi importi nei widget",
+  "widgetHideAmountsHint": "Mostra importi mascherati nei widget della schermata Home anche senza Privacy Occhio",
+  "pdfMonthlyTitle": "Report mensile di coppia",
+  "pdfMonthlySubtitle": "Entrate, categorie, budget, pareggio e patrimonio di {month}",
+  "@pdfMonthlySubtitle": {
+    "placeholders": {
+      "month": {}
+    }
+  },
+  "pdfMonthlyShare": "Condividi PDF",
+  "pdfMonthlyPreview": "Anteprima",
+  "pdfSectionBudgets": "Stato delle soglie mensili",
+  "pdfSectionLedger": "Pareggio tra partner (Chi deve cosa)",
+  "pdfSectionNetWorth": "Fotografia del patrimonio netto",
+  "pdfSectionPortfolio": "Riepilogo Conto Titoli",
+  "pdfBudgetStatusOk": "In linea",
+  "pdfBudgetStatusWarn": "Attenzione",
+  "pdfBudgetStatusOver": "Superata",
+  "pdfLedgerPaidThisMonth": "Spese di coppia pagate nel periodo",
+  "pdfLedgerBalance": "Saldo dare/avere",
+  "pdfJointFundingLine": "Conto cointestato {account}: versati {paid} su {target} stimati",
+  "@pdfJointFundingLine": {
+    "placeholders": {
+      "account": {},
+      "paid": {},
+      "target": {}
+    }
+  },
+  "pdfNetWorthLiquidity": "Liquidità",
+  "pdfNetWorthGoals": "Salvadanai",
+  "pdfNetWorthInvestments": "Investimenti",
+  "pdfNetWorthDebts": "Debiti",
+  "pdfNetWorthTotal": "Patrimonio netto",
+  "pdfPortfolioSummary": "Controvalore {value} · Costo {cost} · P/L {gain}",
+  "@pdfPortfolioSummary": {
+    "placeholders": {
+      "value": {},
+      "cost": {},
+      "gain": {}
+    }
+  },
+  "pdfColCategory": "Macroarea",
+  "pdfColSpent": "Speso",
+  "pdfColLimit": "Soglia",
+  "pdfColStatus": "Stato",
+  "pdfColDelta": "Residuo",
+  "exportPeriodSelectedMonth": "Mese selezionato ({month})",
+  "@exportPeriodSelectedMonth": {
+    "placeholders": {
+      "month": {}
+    }
+  }
 }

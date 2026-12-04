@@ -62,7 +62,12 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
             IconButton(
               tooltip: l10n.exportTitle,
               icon: const Icon(AppIcons.share),
-              onPressed: () => showExportSheet(context, headerData, _scope),
+              onPressed: () => showExportSheet(
+                context,
+                headerData,
+                _scope,
+                focusMonth: month,
+              ),
             ),
         ],
       ),
@@ -562,7 +567,8 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
               ],
               const SizedBox(height: 18),
               FilledButton.tonalIcon(
-                onPressed: () => showExportSheet(context, data, _scope),
+                onPressed: () =>
+                    showExportSheet(context, data, _scope, focusMonth: month),
                 icon: const Icon(AppIcons.download),
                 label: Text(l10n.dataExportTitle),
               ),
@@ -1328,48 +1334,61 @@ class _DeltaRow extends StatelessWidget {
   }
 }
 
-/// Bottom sheet di esportazione.
+/// Bottom sheet di esportazione e Report PDF mensile di coppia (100% locale).
 Future<void> showExportSheet(
   BuildContext context,
   FinanceData data,
-  BudgetScope scope,
-) {
+  BudgetScope scope, {
+  DateTime? focusMonth,
+}) {
   return showAppSheet<void>(
     context,
-    builder: (_) => _ExportSheet(data: data, scope: scope),
+    builder: (_) =>
+        _ExportSheet(data: data, scope: scope, focusMonth: focusMonth),
   );
 }
 
 class _ExportSheet extends StatefulWidget {
-  const _ExportSheet({required this.data, required this.scope});
+  const _ExportSheet({
+    required this.data,
+    required this.scope,
+    this.focusMonth,
+  });
 
   final FinanceData data;
   final BudgetScope scope;
+  final DateTime? focusMonth;
 
   @override
   State<_ExportSheet> createState() => _ExportSheetState();
 }
 
 class _ExportSheetState extends State<_ExportSheet> {
-  ExportPeriod _period = ExportPeriod.lastThreeMonths;
+  late ExportPeriod _period = widget.focusMonth != null
+      ? ExportPeriod.selectedMonth
+      : ExportPeriod.lastThreeMonths;
   ExportFormat? _busy;
   bool _printing = false;
 
   bool get _isBusy => _busy != null || _printing;
+
+  DateTime get _reportMonth =>
+      Dates.startOfMonth(widget.focusMonth ?? widget.data.today);
 
   /// Dialoghi di stampa e condivisione possono mettere l'app in pausa: al
   /// ritorno il blocco biometrico non deve scattare.
   AppLock get _lock =>
       ProviderScope.containerOf(context).read(appLockProvider.notifier);
 
-  Future<void> _print() async {
+  Future<void> _print({ExportPeriod? periodOverride}) async {
     setState(() => _printing = true);
     try {
       await _lock.suspendWhile(
         () => ExportService(
           widget.data,
-          period: _period,
+          period: periodOverride ?? _period,
           scope: widget.scope,
+          focusMonth: _reportMonth,
         ).printPdf(),
       );
     } catch (e) {
@@ -1379,7 +1398,11 @@ class _ExportSheetState extends State<_ExportSheet> {
     }
   }
 
-  Future<void> _export(ExportFormat format, BuildContext tileContext) async {
+  Future<void> _export(
+    ExportFormat format,
+    BuildContext tileContext, {
+    ExportPeriod? periodOverride,
+  }) async {
     // Su iPad il foglio di condivisione va ancorato al pulsante premuto.
     final box = tileContext.findRenderObject() as RenderBox?;
     final origin = box == null || !box.hasSize
@@ -1390,8 +1413,9 @@ class _ExportSheetState extends State<_ExportSheet> {
       await _lock.suspendWhile(
         () => ExportService(
           widget.data,
-          period: _period,
+          period: periodOverride ?? _period,
           scope: widget.scope,
+          focusMonth: _reportMonth,
         ).share(format, origin: origin),
       );
       await Haptics.success();
@@ -1404,6 +1428,19 @@ class _ExportSheetState extends State<_ExportSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final periods = [
+      if (widget.focusMonth != null &&
+          !Dates.isSameMonth(widget.focusMonth!, widget.data.today))
+        ExportPeriod.selectedMonth,
+      ExportPeriod.currentMonth,
+      ExportPeriod.lastThreeMonths,
+      ExportPeriod.currentYear,
+      ExportPeriod.all,
+    ];
+    final activePeriod = periods.contains(_period)
+        ? _period
+        : ExportPeriod.currentMonth;
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
@@ -1412,19 +1449,87 @@ class _ExportSheetState extends State<_ExportSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SheetHeader(
-              title: context.l10n.exportTitle,
-              subtitle: context.l10n.exportScope(
+              title: l10n.exportTitle,
+              subtitle: l10n.exportScope(
                 widget.data.scopeLabel(widget.scope),
               ),
             ),
+            HeroCard(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const IconBadge(icon: AppIcons.exportPdf, size: 38),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.pdfMonthlyTitle,
+                              style: context.text.titleSmall,
+                            ),
+                            Text(
+                              l10n.pdfMonthlySubtitle(
+                                Dates.month(_reportMonth),
+                              ),
+                              style: context.text.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: _isBusy
+                              ? null
+                              : () => _print(
+                                  periodOverride: ExportPeriod.selectedMonth,
+                                ),
+                          child: FittedIconLabel(
+                            icon: AppIcons.print,
+                            label: l10n.pdfMonthlyPreview,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Builder(
+                          builder: (btnCtx) => FilledButton(
+                            onPressed: _isBusy
+                                ? null
+                                : () => _export(
+                                    ExportFormat.pdf,
+                                    btnCtx,
+                                    periodOverride: ExportPeriod.selectedMonth,
+                                  ),
+                            child: FittedIconLabel(
+                              icon: AppIcons.share,
+                              label: l10n.pdfMonthlyShare,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
-                for (final p in ExportPeriod.values)
+                for (final p in periods)
                   ChoiceChip(
-                    label: Text(p.label),
-                    selected: _period == p,
+                    label: Text(p.labelFor(_reportMonth)),
+                    selected: activePeriod == p,
                     onSelected: (_) {
                       Haptics.selection();
                       setState(() => _period = p);

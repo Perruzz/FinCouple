@@ -36,6 +36,7 @@ import '../../features/settings/presentation/security_settings_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/settings/presentation/split_settings_screen.dart';
 import '../../features/settings/presentation/theme_settings_screen.dart';
+import '../../features/statement_import/presentation/statement_import_screen.dart';
 import '../../features/transactions/presentation/transaction_detail_screen.dart';
 import '../../features/transactions/presentation/transactions_screen.dart';
 import '../domain/macroarea.dart';
@@ -261,6 +262,12 @@ GoRouter appRouter(Ref ref) {
 
       // ------------------------------------------------------- schermate piene
       _route('/analytics', (s) => const AnalyticsScreen()),
+      _route(
+        '/import',
+        (s) => StatementImportScreen(
+          initialAccountId: s.uri.queryParameters['account'],
+        ),
+      ),
       _route(
         '/accounts/:id',
         (s) => AccountDetailScreen(accountId: s.pathParameters['id']!),

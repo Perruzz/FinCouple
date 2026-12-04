@@ -1,7 +1,7 @@
 name: fincouple
 description: "FinCouple — finanze personali e di coppia"
 publish_to: 'none'
-version: 1.3.0+4
+version: 1.4.0+5
 
 environment:
   sdk: ^3.14.0
@@ -15,7 +15,6 @@ dependencies:
   excel: ^4.0.6
   firebase_auth: ^7.1.0
   firebase_core: ^5.2.0
-  firebase_storage: ^14.1.0
   fl_chart: ^1.3.2
   flutter:
     sdk: flutter

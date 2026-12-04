@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">FinCouple</string>
+    <string name="widget_description">Safe-to-Spend today, couple balance and quick expense entry.</string>
+    <string name="widget_placeholder_today">Safe today</string>
+    <string name="widget_placeholder_month">This month</string>
+    <string name="widget_placeholder_couple">Open FinCouple to sync</string>
+    <string name="widget_placeholder_quick_add">+ Expense</string>
+</resources>

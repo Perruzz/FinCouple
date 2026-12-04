@@ -3149,7 +3149,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudConnectProject.
   ///
   /// In it, this message translates to:
-  /// **'Progetto {project}: autenticazione, database Firestore e Storage sono configurati dai file google-services.json (Android) e GoogleService-Info.plist (iOS).'**
+  /// **'Progetto {project}: autenticazione e database Firestore (piano gratuito Spark) sono configurati dai file google-services.json (Android) e GoogleService-Info.plist (iOS).'**
   String cloudConnectProject(Object project);
 
   /// No description provided for @cloudConnectNotConfigured.
@@ -6041,7 +6041,7 @@ abstract class AppLocalizations {
   /// No description provided for @reviewCloudNote.
   ///
   /// In it, this message translates to:
-  /// **'La foto compressa verrà caricata su Firebase Storage, nella cartella privata della coppia.'**
+  /// **'La foto compressa resta in locale su questo telefono; importo, esercente, testo OCR e garanzia si sincronizzano con il partner su Firestore.'**
   String get reviewCloudNote;
 
   /// No description provided for @receiptTotal.
@@ -7019,7 +7019,7 @@ abstract class AppLocalizations {
   /// No description provided for @portfolioUpdatedAt.
   ///
   /// In it, this message translates to:
-  /// **'Prezzi delle {time}'**
+  /// **'Prezzi aggiornati · {time}'**
   String portfolioUpdatedAt(Object time);
 
   /// No description provided for @portfolioRefreshing.
@@ -8491,6 +8491,426 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Consenti le notifiche nelle impostazioni del dispositivo'**
   String get securityNotifDenied;
+
+  /// No description provided for @importTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Importa estratto conto'**
+  String get importTitle;
+
+  /// No description provided for @importSubtitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Carica un file CSV o Excel (.xlsx) dal tuo home banking'**
+  String get importSubtitle;
+
+  /// No description provided for @importStepAccount.
+  ///
+  /// In it, this message translates to:
+  /// **'Conto di destinazione'**
+  String get importStepAccount;
+
+  /// No description provided for @importSelectFile.
+  ///
+  /// In it, this message translates to:
+  /// **'Scegli file CSV o Excel'**
+  String get importSelectFile;
+
+  /// No description provided for @importSelectFileHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Separatori, date e importi italiani o internazionali riconosciuti in automatico'**
+  String get importSelectFileHint;
+
+  /// No description provided for @importPasteCsv.
+  ///
+  /// In it, this message translates to:
+  /// **'Incolla testo CSV'**
+  String get importPasteCsv;
+
+  /// No description provided for @importPasteCsvHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Utile se hai copiato i movimenti dalla banca'**
+  String get importPasteCsvHint;
+
+  /// No description provided for @importUseSample.
+  ///
+  /// In it, this message translates to:
+  /// **'Prova con estratto di esempio'**
+  String get importUseSample;
+
+  /// No description provided for @importAnalyze.
+  ///
+  /// In it, this message translates to:
+  /// **'Analizza movimenti'**
+  String get importAnalyze;
+
+  /// No description provided for @importParseError.
+  ///
+  /// In it, this message translates to:
+  /// **'Impossibile leggere il file: {error}'**
+  String importParseError(Object error);
+
+  /// No description provided for @importEmptyResult.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun movimento valido trovato nel file. Verifica le colonne o il formato.'**
+  String get importEmptyResult;
+
+  /// No description provided for @importSummary.
+  ///
+  /// In it, this message translates to:
+  /// **'{selected} selezionati · {duplicates} duplicati saltati'**
+  String importSummary(num selected, num duplicates);
+
+  /// No description provided for @importFilterAll.
+  ///
+  /// In it, this message translates to:
+  /// **'Tutti ({count})'**
+  String importFilterAll(num count);
+
+  /// No description provided for @importFilterSelected.
+  ///
+  /// In it, this message translates to:
+  /// **'Selezionati ({count})'**
+  String importFilterSelected(num count);
+
+  /// No description provided for @importFilterDuplicates.
+  ///
+  /// In it, this message translates to:
+  /// **'Duplicati ({count})'**
+  String importFilterDuplicates(num count);
+
+  /// No description provided for @importDuplicatesBadge.
+  ///
+  /// In it, this message translates to:
+  /// **'Già presente'**
+  String get importDuplicatesBadge;
+
+  /// No description provided for @importPossibleDuplicateBadge.
+  ///
+  /// In it, this message translates to:
+  /// **'Possibile duplicato'**
+  String get importPossibleDuplicateBadge;
+
+  /// No description provided for @importInFileDuplicateBadge.
+  ///
+  /// In it, this message translates to:
+  /// **'Duplicato nel file'**
+  String get importInFileDuplicateBadge;
+
+  /// No description provided for @importDuplicateMatchHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Simile a «{title}» del {date}'**
+  String importDuplicateMatchHint(Object title, Object date);
+
+  /// No description provided for @importShareExpensesToggle.
+  ///
+  /// In it, this message translates to:
+  /// **'Segna le uscite come spese di coppia'**
+  String get importShareExpensesToggle;
+
+  /// No description provided for @importShareExpensesHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Entrano nel conteggio «Chi deve cosa» con la regola di ripartizione attiva'**
+  String get importShareExpensesHint;
+
+  /// No description provided for @importColumnsToggle.
+  ///
+  /// In it, this message translates to:
+  /// **'Regola colonne ({format})'**
+  String importColumnsToggle(Object format);
+
+  /// No description provided for @importColDate.
+  ///
+  /// In it, this message translates to:
+  /// **'Colonna data'**
+  String get importColDate;
+
+  /// No description provided for @importColDescription.
+  ///
+  /// In it, this message translates to:
+  /// **'Colonna descrizione'**
+  String get importColDescription;
+
+  /// No description provided for @importColAmount.
+  ///
+  /// In it, this message translates to:
+  /// **'Colonna importo'**
+  String get importColAmount;
+
+  /// No description provided for @importCta.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{Importa 1 movimento} other{Importa {count} movimenti}}'**
+  String importCta(num count);
+
+  /// No description provided for @importSuccess.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 movimento importato} other{{count} movimenti importati}}'**
+  String importSuccess(num count);
+
+  /// No description provided for @importQuickAction.
+  ///
+  /// In it, this message translates to:
+  /// **'Importa estratto'**
+  String get importQuickAction;
+
+  /// No description provided for @importSelectAll.
+  ///
+  /// In it, this message translates to:
+  /// **'Seleziona nuovi'**
+  String get importSelectAll;
+
+  /// No description provided for @importDeselectAll.
+  ///
+  /// In it, this message translates to:
+  /// **'Deseleziona tutti'**
+  String get importDeselectAll;
+
+  /// No description provided for @importEditRowTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica riga importata'**
+  String get importEditRowTitle;
+
+  /// No description provided for @importKindExpense.
+  ///
+  /// In it, this message translates to:
+  /// **'Uscita'**
+  String get importKindExpense;
+
+  /// No description provided for @importKindIncome.
+  ///
+  /// In it, this message translates to:
+  /// **'Entrata'**
+  String get importKindIncome;
+
+  /// No description provided for @importAccountAction.
+  ///
+  /// In it, this message translates to:
+  /// **'Importa CSV/Excel'**
+  String get importAccountAction;
+
+  /// No description provided for @importDataCardTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Importa estratto conto'**
+  String get importDataCardTitle;
+
+  /// No description provided for @importDataCardHint.
+  ///
+  /// In it, this message translates to:
+  /// **'CSV o Excel (.xlsx) bancari con rilevamento duplicati e categorie'**
+  String get importDataCardHint;
+
+  /// No description provided for @importChangeFile.
+  ///
+  /// In it, this message translates to:
+  /// **'Cambia file'**
+  String get importChangeFile;
+
+  /// No description provided for @widgetSafeToday.
+  ///
+  /// In it, this message translates to:
+  /// **'Puoi spendere oggi'**
+  String get widgetSafeToday;
+
+  /// No description provided for @widgetLeftMonth.
+  ///
+  /// In it, this message translates to:
+  /// **'Nel mese'**
+  String get widgetLeftMonth;
+
+  /// No description provided for @widgetCoupleEven.
+  ///
+  /// In it, this message translates to:
+  /// **'Coppia in pari'**
+  String get widgetCoupleEven;
+
+  /// No description provided for @widgetCoupleOwes.
+  ///
+  /// In it, this message translates to:
+  /// **'{from} deve a {to}'**
+  String widgetCoupleOwes(Object from, Object to);
+
+  /// No description provided for @widgetQuickExpense.
+  ///
+  /// In it, this message translates to:
+  /// **'Spesa'**
+  String get widgetQuickExpense;
+
+  /// No description provided for @widgetHideAmountsTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Nascondi importi nei widget'**
+  String get widgetHideAmountsTitle;
+
+  /// No description provided for @widgetHideAmountsHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Mostra importi mascherati nei widget della schermata Home anche senza Privacy Occhio'**
+  String get widgetHideAmountsHint;
+
+  /// No description provided for @pdfMonthlyTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Report mensile di coppia'**
+  String get pdfMonthlyTitle;
+
+  /// No description provided for @pdfMonthlySubtitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Entrate, categorie, budget, pareggio e patrimonio di {month}'**
+  String pdfMonthlySubtitle(Object month);
+
+  /// No description provided for @pdfMonthlyShare.
+  ///
+  /// In it, this message translates to:
+  /// **'Condividi PDF'**
+  String get pdfMonthlyShare;
+
+  /// No description provided for @pdfMonthlyPreview.
+  ///
+  /// In it, this message translates to:
+  /// **'Anteprima'**
+  String get pdfMonthlyPreview;
+
+  /// No description provided for @pdfSectionBudgets.
+  ///
+  /// In it, this message translates to:
+  /// **'Stato delle soglie mensili'**
+  String get pdfSectionBudgets;
+
+  /// No description provided for @pdfSectionLedger.
+  ///
+  /// In it, this message translates to:
+  /// **'Pareggio tra partner (Chi deve cosa)'**
+  String get pdfSectionLedger;
+
+  /// No description provided for @pdfSectionNetWorth.
+  ///
+  /// In it, this message translates to:
+  /// **'Fotografia del patrimonio netto'**
+  String get pdfSectionNetWorth;
+
+  /// No description provided for @pdfSectionPortfolio.
+  ///
+  /// In it, this message translates to:
+  /// **'Riepilogo Conto Titoli'**
+  String get pdfSectionPortfolio;
+
+  /// No description provided for @pdfBudgetStatusOk.
+  ///
+  /// In it, this message translates to:
+  /// **'In linea'**
+  String get pdfBudgetStatusOk;
+
+  /// No description provided for @pdfBudgetStatusWarn.
+  ///
+  /// In it, this message translates to:
+  /// **'Attenzione'**
+  String get pdfBudgetStatusWarn;
+
+  /// No description provided for @pdfBudgetStatusOver.
+  ///
+  /// In it, this message translates to:
+  /// **'Superata'**
+  String get pdfBudgetStatusOver;
+
+  /// No description provided for @pdfLedgerPaidThisMonth.
+  ///
+  /// In it, this message translates to:
+  /// **'Spese di coppia pagate nel periodo'**
+  String get pdfLedgerPaidThisMonth;
+
+  /// No description provided for @pdfLedgerBalance.
+  ///
+  /// In it, this message translates to:
+  /// **'Saldo dare/avere'**
+  String get pdfLedgerBalance;
+
+  /// No description provided for @pdfJointFundingLine.
+  ///
+  /// In it, this message translates to:
+  /// **'Conto cointestato {account}: versati {paid} su {target} stimati'**
+  String pdfJointFundingLine(Object account, Object paid, Object target);
+
+  /// No description provided for @pdfNetWorthLiquidity.
+  ///
+  /// In it, this message translates to:
+  /// **'Liquidità'**
+  String get pdfNetWorthLiquidity;
+
+  /// No description provided for @pdfNetWorthGoals.
+  ///
+  /// In it, this message translates to:
+  /// **'Salvadanai'**
+  String get pdfNetWorthGoals;
+
+  /// No description provided for @pdfNetWorthInvestments.
+  ///
+  /// In it, this message translates to:
+  /// **'Investimenti'**
+  String get pdfNetWorthInvestments;
+
+  /// No description provided for @pdfNetWorthDebts.
+  ///
+  /// In it, this message translates to:
+  /// **'Debiti'**
+  String get pdfNetWorthDebts;
+
+  /// No description provided for @pdfNetWorthTotal.
+  ///
+  /// In it, this message translates to:
+  /// **'Patrimonio netto'**
+  String get pdfNetWorthTotal;
+
+  /// No description provided for @pdfPortfolioSummary.
+  ///
+  /// In it, this message translates to:
+  /// **'Controvalore {value} · Costo {cost} · P/L {gain}'**
+  String pdfPortfolioSummary(Object value, Object cost, Object gain);
+
+  /// No description provided for @pdfColCategory.
+  ///
+  /// In it, this message translates to:
+  /// **'Macroarea'**
+  String get pdfColCategory;
+
+  /// No description provided for @pdfColSpent.
+  ///
+  /// In it, this message translates to:
+  /// **'Speso'**
+  String get pdfColSpent;
+
+  /// No description provided for @pdfColLimit.
+  ///
+  /// In it, this message translates to:
+  /// **'Soglia'**
+  String get pdfColLimit;
+
+  /// No description provided for @pdfColStatus.
+  ///
+  /// In it, this message translates to:
+  /// **'Stato'**
+  String get pdfColStatus;
+
+  /// No description provided for @pdfColDelta.
+  ///
+  /// In it, this message translates to:
+  /// **'Residuo'**
+  String get pdfColDelta;
+
+  /// No description provided for @exportPeriodSelectedMonth.
+  ///
+  /// In it, this message translates to:
+  /// **'Mese selezionato ({month})'**
+  String exportPeriodSelectedMonth(Object month);
 }
 
 class _AppLocalizationsDelegate

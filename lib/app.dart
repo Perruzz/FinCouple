@@ -12,6 +12,7 @@ import 'core/providers/core_providers.dart';
 import 'core/providers/data_providers.dart';
 import 'core/router/app_router.dart';
 import 'core/services/app_lock.dart';
+import 'core/services/home_widget_service.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/privacy_shield_service.dart';
 import 'core/sync/sync_providers.dart';
@@ -23,6 +24,7 @@ import 'core/widgets/money_text.dart';
 import 'features/app_update/application/update_providers.dart';
 import 'features/dashboard/application/reminder_providers.dart';
 import 'features/portfolio/application/market_providers.dart';
+import 'features/transactions/presentation/quick_add_sheet.dart';
 
 /// Radice dell'app: tema pastello live, lingua, router, blocco biometrico e
 /// attività di manutenzione (registrazione automatica delle ricorrenze,
@@ -41,6 +43,7 @@ class _FinCoupleAppState extends ConsumerState<FinCoupleApp>
   bool _autoPosting = false;
   Timer? _notificationsDebounce;
   Timer? _midnightTimer;
+  String? _pendingWidgetAction;
 
   @override
   void initState() {
@@ -52,8 +55,9 @@ class _FinCoupleAppState extends ConsumerState<FinCoupleApp>
     unawaited(
       PrivacyShieldService.instance.setEnabled(initialSettings.biometricLock),
     );
-    // Controllo aggiornamenti su GitHub all'avvio (se non bloccata) e retry
-    // dello schermo privacy se il canale nativo non era pronto in initState.
+    HomeWidgetService.instance.setActionHandler(_handleWidgetAction);
+    // Controllo aggiornamenti su GitHub all'avvio (se non bloccata), retry
+    // dello schermo privacy e gestione eventuale apertura da widget Home.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       unawaited(
@@ -61,6 +65,8 @@ class _FinCoupleAppState extends ConsumerState<FinCoupleApp>
           ref.read(settingsControllerProvider).biometricLock,
         ),
       );
+      unawaited(_checkInitialWidgetAction());
+      _syncHomeWidgets();
       if (!ref.read(appLockProvider).locked) {
         unawaited(ref.read(updateControllerProvider.notifier).checkIfDue());
       }
@@ -70,9 +76,49 @@ class _FinCoupleAppState extends ConsumerState<FinCoupleApp>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    HomeWidgetService.instance.setActionHandler(null);
     _notificationsDebounce?.cancel();
     _midnightTimer?.cancel();
     super.dispose();
+  }
+
+  Future<void> _checkInitialWidgetAction() async {
+    final action = await HomeWidgetService.instance.consumeInitialAction();
+    if (action != null && mounted) {
+      _handleWidgetAction(action);
+    }
+  }
+
+  void _handleWidgetAction(String action) {
+    if (!mounted) return;
+    if (action != 'quick_add') return;
+    if (ref.read(appLockProvider).locked ||
+        !ref.read(sessionControllerProvider).isReady) {
+      _pendingWidgetAction = action;
+      return;
+    }
+    _pendingWidgetAction = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || ref.read(appLockProvider).locked) return;
+      final navContext =
+          ref.read(appRouterProvider).routerDelegate.navigatorKey.currentContext;
+      if (navContext != null && navContext.mounted) {
+        showQuickAdd(navContext);
+      }
+    });
+  }
+
+  void _syncHomeWidgets([FinanceData? explicitData]) {
+    final data = explicitData ?? ref.read(financeDataOrNullProvider);
+    if (data == null) return;
+    final settings = ref.read(settingsControllerProvider);
+    unawaited(
+      HomeWidgetService.instance.syncFromData(
+        data,
+        settings: settings,
+        l10n: L10n.current,
+      ),
+    );
   }
 
   void _runActiveHousekeeping() {
@@ -260,6 +306,8 @@ class _FinCoupleAppState extends ConsumerState<FinCoupleApp>
     ref.listen(appLockProvider.select((l) => l.locked), (previous, locked) {
       if (previous == true && !locked) {
         _runActiveHousekeeping();
+        final pending = _pendingWidgetAction;
+        if (pending != null) _handleWidgetAction(pending);
       }
     });
     ref.listen(financeDataOrNullProvider, (previous, next) {
@@ -269,20 +317,30 @@ class _FinCoupleAppState extends ConsumerState<FinCoupleApp>
         if (next.hasQuotedHoldings) _refreshQuotesIfStale();
       }
       _scheduleNotifications();
+      _syncHomeWidgets(next);
+      final pending = _pendingWidgetAction;
+      if (pending != null) _handleWidgetAction(pending);
     });
     ref.listen(
       settingsControllerProvider.select(
-        (s) => (s.notificationsEnabled, s.privacyMode),
+        (s) => (
+          s.notificationsEnabled,
+          s.privacyMode,
+          s.hideWidgetAmounts,
+          s.palette,
+        ),
       ),
       (previous, next) {
         final privacyEnabledNow = next.$2 && previous?.$2 != true;
         _scheduleNotifications(clearDelivered: privacyEnabledNow);
+        _syncHomeWidgets();
       },
     );
     ref.listen(appLocaleProvider, (previous, next) {
       if (previous == next) return;
-      // Testi delle notifiche programmate nella nuova lingua.
+      // Testi delle notifiche programmate e dei widget nella nuova lingua.
       _scheduleNotifications();
+      _syncHomeWidgets();
       WidgetsBinding.instance.addPostFrameCallback((_) => _rebuildAll());
     });
 

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">FinCouple</string>
+    <string name="widget_description">Budget libero di oggi, bilancio di coppia e spesa rapida.</string>
+    <string name="widget_placeholder_today">Puoi spendere oggi</string>
+    <string name="widget_placeholder_month">Nel mese</string>
+    <string name="widget_placeholder_couple">Apri FinCouple per aggiornare</string>
+    <string name="widget_placeholder_quick_add">+ Spesa</string>
+</resources>
