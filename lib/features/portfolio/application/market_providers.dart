@@ -80,11 +80,11 @@ class MarketQuotesController extends _$MarketQuotesController {
   @override
   MarketRefreshState build() => const MarketRefreshState();
 
-  /// Vero se ci sono strumenti quotati con prezzi assenti o vecchi.
+  /// Vero se ci sono strumenti quotati visibili con prezzi assenti o vecchi.
   bool needsRefresh({DateTime? now}) {
     final data = ref.read(financeDataOrNullProvider);
     if (data == null) return false;
-    final symbols = _symbols(data.allHoldings);
+    final symbols = _symbols(data.holdings);
     if (symbols.isEmpty) return false;
     final at = now ?? DateTime.now();
     return symbols.keys.any((s) {
@@ -93,13 +93,13 @@ class MarketQuotesController extends _$MarketQuotesController {
     });
   }
 
-  /// Aggiorna le quotazioni di tutti gli strumenti presenti sul telefono.
+  /// Aggiorna le quotazioni degli strumenti visibili presenti sul telefono.
   /// Restituisce false se non è stato possibile scaricare nulla.
   Future<bool> refresh({bool force = false}) async {
     final data = ref.read(financeDataOrNullProvider);
     if (data == null || state.refreshing) return false;
     final now = DateTime.now();
-    final symbols = _symbols(data.allHoldings);
+    final symbols = _symbols(data.holdings);
     if (symbols.isEmpty) return true;
     final cooldownUntil = state.cooldownUntil;
     if (cooldownUntil != null && now.isBefore(cooldownUntil)) return false;
@@ -131,12 +131,13 @@ class MarketQuotesController extends _$MarketQuotesController {
       await Future.wait([for (var i = 0; i < _parallelRequests; i++) worker()]);
       final currencies = <String>{
         for (final q in fetched) q.currency,
-        for (final h in data.allHoldings)
+        for (final h in data.holdings)
           if (h.deletedAt == null && h.hasTicker) h.currency.toUpperCase(),
       }..remove('EUR');
-      final fx = rateLimited || currencies.isEmpty
+      // Anche in caso di 429 su Yahoo, i cambi BCE restano interrogabili.
+      final fx = currencies.isEmpty
           ? const <String, MarketQuote>{}
-          : await service.fetchFxRates(currencies);
+          : await service.fetchFxRates(currencies, skipYahoo: rateLimited);
       await ref.read(financeRepositoryProvider).saveQuotes([
         ...fetched,
         ...fx.values,
@@ -163,7 +164,7 @@ class MarketQuotesController extends _$MarketQuotesController {
 
   static Map<String, InstrumentType> _symbols(Iterable<Holding> holdings) => {
     for (final h in holdings)
-      if (h.deletedAt == null && h.hasTicker && h.quantity > 0)
+      if (h.deletedAt == null && h.hasTicker && h.quantity > PortfolioMath.epsilon)
         PortfolioMath.quoteKey(h.symbol): h.type,
   };
 }

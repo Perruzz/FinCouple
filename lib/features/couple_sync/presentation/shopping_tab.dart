@@ -13,6 +13,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/sheets.dart';
 import '../../transactions/application/transaction_service.dart';
 import '../../transactions/presentation/quick_add_sheet.dart';
 
@@ -106,6 +107,7 @@ class _ShoppingTabState extends ConsumerState<ShoppingTab> {
                 ),
               ),
               IconButton.filled(
+                tooltip: context.l10n.commonAdd,
                 onPressed: _add,
                 icon: const Icon(AppIcons.add),
               ),
@@ -117,8 +119,7 @@ class _ShoppingTabState extends ConsumerState<ShoppingTab> {
           EmptyState(
             icon: AppIcons.duoBasket,
             title: context.l10n.shoppingEmpty,
-            message:
-                context.l10n.shoppingEmptyHint,
+            message: context.l10n.shoppingEmptyHint,
           )
         else ...[
           AppCard(
@@ -146,8 +147,19 @@ class _ShoppingTabState extends ConsumerState<ShoppingTab> {
                       style: context.text.labelSmall,
                     ),
                     secondary: IconButton(
+                      tooltip: context.l10n.commonDelete,
                       icon: const Icon(AppIcons.close, size: 18),
-                      onPressed: () => repo.deleteWishlistItem(item),
+                      onPressed: () async {
+                        await Haptics.medium();
+                        await repo.deleteWishlistItem(item);
+                        if (!context.mounted) return;
+                        showSnack(
+                          context,
+                          context.l10n.shoppingItemRemoved,
+                          actionLabel: context.l10n.commonUndo,
+                          onAction: () => repo.saveWishlistItem(item),
+                        );
+                      },
                     ),
                     onChanged: (v) {
                       Haptics.selection();
@@ -162,22 +174,39 @@ class _ShoppingTabState extends ConsumerState<ShoppingTab> {
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton.icon(
+                  child: OutlinedButton(
                     onPressed: () async {
-                      for (final item in done) {
+                      final cleared = List<WishlistItem>.of(done);
+                      await Haptics.medium();
+                      for (final item in cleared) {
                         await repo.deleteWishlistItem(item);
                       }
+                      if (!context.mounted) return;
+                      showSnack(
+                        context,
+                        context.l10n.shoppingCleared(cleared.length),
+                        actionLabel: context.l10n.commonUndo,
+                        onAction: () async {
+                          for (final item in cleared) {
+                            await repo.saveWishlistItem(item);
+                          }
+                        },
+                      );
                     },
-                    icon: const Icon(AppIcons.broom),
-                    label: Text(context.l10n.shoppingClearDone),
+                    child: FittedIconLabel(
+                      icon: AppIcons.broom,
+                      label: context.l10n.shoppingClearDone,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: FilledButton.icon(
+                  child: FilledButton(
                     onPressed: () => _registerPurchase(done),
-                    icon: const Icon(AppIcons.cartCheckout),
-                    label: Text(context.l10n.shoppingRecord),
+                    child: FittedIconLabel(
+                      icon: AppIcons.cartCheckout,
+                      label: context.l10n.shoppingRecord,
+                    ),
                   ),
                 ),
               ],

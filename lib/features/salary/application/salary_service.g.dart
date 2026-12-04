@@ -86,7 +86,7 @@ final class SalarySnoozeProvider
   }
 }
 
-String _$salarySnoozeHash() => r'88568c686eb6e07608ebe5dd4c9f7c9dab118ee2';
+String _$salarySnoozeHash() => r'1aaf6abea619fe38f2bdb5cac1b26ca77afb791d';
 
 /// Stipendi rimandati con "Più tardi": tornano il giorno dopo.
 
@@ -158,4 +158,4 @@ final class PendingSalariesProvider
   }
 }
 
-String _$pendingSalariesHash() => r'8c194b04f8bfd631bdcdaaeda1b56b4b169b50c5';
+String _$pendingSalariesHash() => r'fbd50588a16c0518c2f9ceec8305547c34bc9d36';

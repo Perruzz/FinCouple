@@ -9,6 +9,7 @@ import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/common.dart';
+import '../../../../core/widgets/icon_badge.dart';
 import '../../../../core/widgets/money_text.dart';
 import '../../../../core/widgets/progress.dart';
 import '../../../goals_pac/application/budget_providers.dart';
@@ -37,7 +38,7 @@ class SafeToSpendCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(
+              AppIcon(
                 AppIcons.duoWallet,
                 size: 18,
                 color: context.colors.onSurface.withValues(alpha: 0.8),
@@ -69,12 +70,16 @@ class SafeToSpendCard extends ConsumerWidget {
             const SizedBox(height: 120, child: LoadingView())
           else ...[
             Text(l10n.homeCanSpendToday, style: context.text.bodyMedium),
-            MoneyText(
-              budget.safeToSpendToday,
-              countUp: true,
-              style: context.text.displaySmall?.copyWith(
-                fontWeight: FontWeight.w800,
-                letterSpacing: -1,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: MoneyText(
+                budget.safeToSpendToday,
+                countUp: true,
+                style: context.text.displaySmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -1,
+                ),
               ),
             ),
             const SizedBox(height: 4),
@@ -121,6 +126,7 @@ class SafeToSpendCard extends ConsumerWidget {
                     ),
                   ),
                 ),
+                const SizedBox(width: 8),
                 Expanded(
                   child: _Metric(
                     icon: AppIcons.duoSavings,
@@ -133,6 +139,7 @@ class SafeToSpendCard extends ConsumerWidget {
                     ),
                   ),
                 ),
+                const SizedBox(width: 8),
                 Expanded(
                   child: _Metric(
                     icon: AppIcons.duoReceipt,
@@ -190,30 +197,22 @@ class _Metric extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Margine a destra: le tre metriche affiancate non devono toccarsi.
-    return Padding(
-      padding: const EdgeInsets.only(right: 10),
-      child: _content(context),
-    );
-  }
-
-  Widget _content(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Icon(
+            AppIcon(
               icon,
               size: 14,
-              color: context.colors.onSurface.withValues(alpha: 0.65),
+              color: context.colors.onSurface.withValues(alpha: 0.72),
             ),
             const SizedBox(width: 4),
             Flexible(
               child: Text(
                 label,
                 style: context.text.labelSmall?.copyWith(
-                  color: context.colors.onSurface.withValues(alpha: 0.65),
+                  color: context.colors.onSurface.withValues(alpha: 0.72),
                 ),
                 overflow: TextOverflow.ellipsis,
               ),

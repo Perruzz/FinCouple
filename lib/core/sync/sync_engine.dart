@@ -14,6 +14,7 @@ import '../domain/finance_data.dart';
 import '../domain/portfolio.dart';
 import '../l10n/l10n.dart';
 import '../services/cloud_service.dart';
+import '../utils/dates.dart';
 import 'firestore_codec.dart';
 import 'sync_visibility.dart';
 
@@ -35,21 +36,21 @@ class SyncStatus {
   final String? message;
   final bool realtimeConnected;
 
-  SyncStatus copyWith({
-    SyncPhase? phase,
-    int? pending,
-    DateTime? lastSyncAt,
-    String? message,
-    bool? realtimeConnected,
-  }) => SyncStatus(
-    phase: phase ?? this.phase,
-    pending: pending ?? this.pending,
-    lastSyncAt: lastSyncAt ?? this.lastSyncAt,
-    message: message,
-    realtimeConnected: realtimeConnected ?? this.realtimeConnected,
-  );
-
   static const initial = SyncStatus(phase: SyncPhase.idle);
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SyncStatus &&
+          phase == other.phase &&
+          pending == other.pending &&
+          lastSyncAt == other.lastSyncAt &&
+          message == other.message &&
+          realtimeConnected == other.realtimeConnected;
+
+  @override
+  int get hashCode =>
+      Object.hash(phase, pending, lastSyncAt, message, realtimeConnected);
 }
 
 typedef _Json = Map<String, dynamic>;
@@ -164,6 +165,7 @@ class SyncEngine {
     'incomes',
     'income_confirmations',
     'goals',
+    'category_budgets',
     'recurring_rules',
     'scheduled_expenses',
     'transactions',
@@ -176,6 +178,7 @@ class SyncEngine {
     'accounts',
     'holdings',
     'goals',
+    'category_budgets',
     'recurring_rules',
     'scheduled_expenses',
     'receipts',
@@ -247,10 +250,14 @@ class SyncEngine {
 
   String get _rejectedKey => 'sync.$coupleId.$partnerId.rejected';
 
-  /// Tabelle nate con la v1.2.0: se il server le rifiuta perché le regole
+  /// Tabelle introdotte da v1.2.0+: se il server le rifiuta perché le regole
   /// Firestore non sono ancora state aggiornate, le righe vengono ripubblicate
   /// al successivo avvio o "Sincronizza ora".
-  static const _retryWhenRulesChange = {'holdings', 'income_confirmations'};
+  static const _retryWhenRulesChange = {
+    'holdings',
+    'income_confirmations',
+    'category_budgets',
+  };
 
   /// Ultima pubblicazione del saldo dei conti con titoli (vedi
   /// [_refreshBalances]).
@@ -315,7 +322,7 @@ class SyncEngine {
     if (full ||
         _listenError != null ||
         _listeners.values.any((l) => l.failed)) {
-      await _restartListeners();
+      await _restartListeners(resetCursors: full);
     }
     await _run(_requeueRejected);
     await push();
@@ -380,13 +387,15 @@ class SyncEngine {
     } else {
       phase = SyncPhase.idle;
     }
-    _status = SyncStatus(
+    final next = SyncStatus(
       phase: phase,
       pending: _pending,
       lastSyncAt: _lastSyncAt,
       message: message,
       realtimeConnected: _connected,
     );
+    if (next == _status) return;
+    _status = next;
     _statusController.add(_status);
   }
 
@@ -494,6 +503,24 @@ class SyncEngine {
       () => goals.where('is_private', isEqualTo: false),
     );
 
+    // Soglie per macroarea: proprie, di coppia e quelle non private del partner.
+    final budgets = _col(FirestorePaths.categoryBudgets);
+    _fullListener(
+      'category_budgets:mine',
+      'category_budgets',
+      () => budgets.where('owner_id', isEqualTo: partnerId),
+    );
+    _fullListener(
+      'category_budgets:couple',
+      'category_budgets',
+      () => budgets.where('owner_id', isNull: true),
+    );
+    _fullListener(
+      'category_budgets:public',
+      'category_budgets',
+      () => budgets.where('is_private', isEqualTo: false),
+    );
+
     // Ricorrenze e spese programmate: proprie, di coppia, condivise e (vedi
     // _refreshAccountListeners) quelle dei conti visibili per intero.
     for (final table in const ['recurring_rules', 'scheduled_expenses']) {
@@ -565,9 +592,9 @@ class SyncEngine {
   /// condivisi.
   Future<void> _refreshAccountListeners() async {
     if (_disposed) return;
-    final accounts = await (db.select(
-      db.accounts,
-    )..where((a) => a.coupleId.equals(coupleId))).get();
+    final accounts = await (db.select(db.accounts)
+          ..where((a) => a.coupleId.equals(coupleId) & a.deletedAt.isNull()))
+        .get();
     final full = {
       for (final a in accounts)
         if (SyncVisibility.hasFullAccess(a, partnerId)) a.id,
@@ -634,7 +661,10 @@ class SyncEngine {
           );
           return cursor == null
               ? base
-              : base.where(FirestoreCodec.updatedAt, isGreaterThan: cursor);
+              : base.where(
+                  FirestoreCodec.updatedAt,
+                  isGreaterThanOrEqualTo: cursor,
+                );
         },
       ),
     );
@@ -700,28 +730,35 @@ class SyncEngine {
         ? FirestoreCodec.decodeCursor(prefs.getString(_cursorKey(l.key)))
         : null;
     var changed = false;
+    var skippedAny = false;
     for (final doc in docs) {
       if (doc.metadata.hasPendingWrites) continue;
       final data = doc.data();
       if (data == null) continue;
+      final bool applied;
       if (l.table == 'transactions') {
-        await _applyTransactionDoc(
+        applied = await _applyTransactionDoc(
           data,
           pathAccountId: l.pathAccountId,
           mirror: l.mirror,
         );
       } else {
-        await applyRemote(l.table, FirestoreCodec.decode(data));
+        applied = await applyRemote(l.table, FirestoreCodec.decode(data));
+      }
+      if (!applied) {
+        skippedAny = true;
+        continue;
       }
       changed = true;
       final stamp = data[FirestoreCodec.updatedAt];
       if (l.cursorBased &&
+          !skippedAny &&
           stamp is Timestamp &&
           (cursor == null || stamp.compareTo(cursor) > 0)) {
         cursor = stamp;
       }
     }
-    if (l.cursorBased && cursor != null) {
+    if (l.cursorBased && cursor != null && !skippedAny) {
       await prefs.setString(
         _cursorKey(l.key),
         FirestoreCodec.encodeCursor(cursor),
@@ -798,7 +835,7 @@ class SyncEngine {
     _emitStatus();
   }
 
-  Future<void> _restartListeners() => _run(() async {
+  Future<void> _restartListeners({bool resetCursors = false}) => _run(() async {
     await _coupleSub?.cancel();
     _coupleSub = null;
     _coupleReady = false;
@@ -811,6 +848,12 @@ class SyncEngine {
     _listenAttempt = 0;
     _listenRetryTimer?.cancel();
     _initialSyncDone = false;
+    if (resetCursors) {
+      final prefix = 'sync.$coupleId.$partnerId.cursor.';
+      for (final key in prefs.getKeys().toList()) {
+        if (key.startsWith(prefix)) await prefs.remove(key);
+      }
+    }
     _listenCouple();
     _startStaticListeners();
     await _refreshAccountListeners();
@@ -818,11 +861,24 @@ class SyncEngine {
 
   // ================================================================== pull
   /// Applica un documento remoto al database locale (se non ci sono modifiche
-  /// locali in attesa per la stessa riga).
-  Future<void> applyRemote(String table, Map<String, dynamic> json) async {
+  /// locali in attesa per la stessa riga e se il documento non è più vecchio).
+  /// Restituisce `false` se la riga è stata saltata per modifica locale pendente.
+  Future<bool> applyRemote(
+    String table,
+    Map<String, dynamic> json, {
+    bool force = false,
+  }) async {
     final id = json['id'];
-    if (id is! String) return;
-    if (await _hasPending(table, id)) return;
+    if (id is! String) return true;
+    if (!force && await _hasPending(table, id)) return false;
+
+    final remoteUpdated = Dates.parseTimestamp(json['updated_at']);
+    if (!force && remoteUpdated != null) {
+      final localUpdated = await _localUpdatedAt(table, id);
+      if (localUpdated != null && remoteUpdated.isBefore(localUpdated)) {
+        return true;
+      }
+    }
 
     switch (table) {
       case 'couples':
@@ -845,6 +901,12 @@ class SyncEngine {
         await db
             .into(db.goals)
             .insertOnConflictUpdate(Goal.fromJson(json).toInsertable());
+      case 'category_budgets':
+        await db
+            .into(db.categoryBudgets)
+            .insertOnConflictUpdate(
+              CategoryBudget.fromJson(json).toInsertable(),
+            );
       case 'recurring_rules':
         await db
             .into(db.recurringRules)
@@ -872,6 +934,13 @@ class SyncEngine {
             .insertOnConflictUpdate(
               remote.copyWith(localPath: local?.localPath).toInsertable(),
             );
+        // Salva lo stato pubblicato di `partner_visible` così anche dopo una
+        // reinstallazione un cambio di privacy del conto revoca lo scontrino.
+        await _writeRef(
+          'receipts',
+          id,
+          partnerVisible: Json.toBool(json[FirestoreCodec.partnerVisible]),
+        );
       case 'wishlist_items':
         await db
             .into(db.wishlistItems)
@@ -887,20 +956,21 @@ class SyncEngine {
               IncomeConfirmation.fromJson(json).toInsertable(),
             );
     }
+    return true;
   }
 
   /// Movimento ricevuto dal percorso di un conto ([pathAccountId]) o dalla
   /// copia condivisa ([mirror]), comprese lapidi e revoche.
-  Future<void> _applyTransactionDoc(
+  Future<bool> _applyTransactionDoc(
     Map<String, dynamic> data, {
     required String? pathAccountId,
     required bool mirror,
     bool force = false,
   }) async {
     final id = data['id'];
-    if (id is! String) return;
+    if (id is! String) return true;
     final local = await _getTx(id);
-    final pending = await _hasPending('transactions', id);
+    final pending = !force && await _hasPending('transactions', id);
 
     if (mirror) {
       if (data[FirestoreCodec.revoked] == true) {
@@ -911,7 +981,7 @@ class SyncEngine {
             !_fullAccess.contains(local.accountId)) {
           await _deleteLocal('transactions', [id]);
         }
-        return;
+        return !pending;
       }
       await _writeRef('transactions', id, partnerVisible: true);
     } else {
@@ -923,32 +993,37 @@ class SyncEngine {
         if (local != null && !pending && local.accountId == pathAccountId) {
           await _deleteLocal('transactions', [id]);
         }
-        return;
+        return !pending;
       }
       await _writeRef('transactions', id, accountId: pathAccountId);
     }
 
-    if (pending) return;
+    if (pending) return false;
     final remote = FinTransaction.fromJson(FirestoreCodec.decode(data));
+    if (!force && local != null && remote.updatedAt.isBefore(local.updatedAt)) {
+      return true;
+    }
     if (!force &&
         local != null &&
         local.accountId != remote.accountId &&
         !await _mayRewrite(data[FirestoreCodec.updatedBy], local)) {
       debugPrint('Sync: ignorata modifica non autorizzata del movimento $id');
-      return;
+      return true;
     }
     await db
         .into(db.transactions)
         .insertOnConflictUpdate(remote.toInsertable());
+    return true;
   }
 
   /// Integrità: un documento con lo stesso id ma in un altro percorso può
   /// sostituire la copia locale solo se chi l'ha scritto poteva modificarla
   /// (stessa regola di firestore.rules sul documento originale).
   Future<bool> _mayRewrite(Object? writer, FinTransaction local) async {
-    if (writer is! String || writer == local.partnerId) return true;
+    if (writer is! String) return false;
+    if (writer == local.partnerId) return true;
     final account = await _getAccount(local.accountId);
-    if (account == null) return true;
+    if (account == null) return false;
     return account.isJoint || account.ownerId == writer;
   }
 
@@ -1068,9 +1143,19 @@ class SyncEngine {
         return order != 0 ? order : a.id.compareTo(b.id);
       });
 
+    var accountsInFlight = _inFlight.keys.any((k) => k.startsWith('accounts/'));
     for (final e in rows) {
       final key = '${e.entityTable}/${e.rowId}';
-      if ((_inFlight[key] ?? -1) >= e.id) continue;
+      // Non avviare una seconda scrittura concorrente sulla stessa riga:
+      // quando quella in volo termina rilancerà il push per la versione nuova.
+      if (_inFlight.containsKey(key)) continue;
+      // Le regole di sicurezza leggono il documento del conto per autorizzare
+      // movimenti e posizioni: finché ci sono conti in volo si attende la
+      // loro conferma per evitare falsi `permission-denied`.
+      if (accountsInFlight &&
+          (e.entityTable == 'transactions' || e.entityTable == 'holdings')) {
+        continue;
+      }
       _Write? write;
       try {
         write = await _issueWrite(e.entityTable, e.rowId);
@@ -1085,10 +1170,13 @@ class SyncEngine {
         continue;
       }
       _inFlight[key] = e.id;
+      if (e.entityTable == 'accounts') accountsInFlight = true;
       _track(write, e.entityTable, e.rowId, e.id);
     }
     _emitStatus();
-    if (_needsPush) unawaited(push());
+    if (_needsPush && !_inFlight.keys.any((k) => k.startsWith('accounts/'))) {
+      unawaited(push());
+    }
   }
 
   int _orderOf(String table) {
@@ -1127,9 +1215,15 @@ class SyncEngine {
           },
         )
         .whenComplete(() {
-          if (_inFlight[key] == outboxId) _inFlight.remove(key);
+          final wasLatest = _inFlight[key] == outboxId;
+          if (wasLatest) _inFlight.remove(key);
           _commits.remove(tracked);
           _emitStatus();
+          // Se ci sono altre modifiche in coda (es. edit rapido sulla stessa
+          // riga o movimenti/posizioni in attesa del conto), riprende il push.
+          if (!_disposed && _pending > 0 && _inFlight.isEmpty) {
+            unawaited(push());
+          }
         });
     _commits.add(tracked);
   }
@@ -1177,13 +1271,15 @@ class SyncEngine {
     final entries = prefs.getStringList(_rejectedKey);
     if (entries == null || entries.isEmpty) return;
     await prefs.remove(_rejectedKey);
+    final idsByTable = <String, Set<String>>{};
     for (final entry in entries) {
       final slash = entry.indexOf('/');
       if (slash <= 0) continue;
       final table = entry.substring(0, slash);
       final id = entry.substring(slash + 1);
       if (!_retryWhenRulesChange.contains(table)) continue;
-      if ((await _localIds(table)).contains(id)) await _enqueue(table, id);
+      final localIds = idsByTable[table] ??= (await _localIds(table)).toSet();
+      if (localIds.contains(id)) await _enqueue(table, id);
     }
   }
 
@@ -1256,6 +1352,12 @@ class SyncEngine {
         return _Write(
           _col('goals').doc(id).set(FirestoreCodec.encode(g), merge),
         );
+      case 'category_budgets':
+        final b = await (db.select(
+          db.categoryBudgets,
+        )..where((t) => t.id.equals(id))).getSingleOrNull();
+        if (b == null) return null;
+        return _Write(_col(table).doc(id).set(FirestoreCodec.encode(b), merge));
       case 'recurring_rules':
         final r = await (db.select(
           db.recurringRules,
@@ -1327,6 +1429,7 @@ class SyncEngine {
           txId: id,
           coupleId: coupleId,
           updatedByPartner: partnerId,
+          accountId: t.accountId,
         ),
       );
     }
@@ -1480,7 +1583,7 @@ class SyncEngine {
           force: true,
         );
       } else {
-        await applyRemote(table, FirestoreCodec.decode(data));
+        await applyRemote(table, FirestoreCodec.decode(data), force: true);
       }
     } catch (e) {
       debugPrint('Sync: versione remota di $table/$id non disponibile: $e');
@@ -1586,7 +1689,8 @@ class SyncEngine {
               (a) =>
                   a.coupleId.equals(coupleId) &
                   a.ownerId.equals(partnerId) &
-                  a.isJoint.equals(false),
+                  a.isJoint.equals(false) &
+                  a.deletedAt.isNull(),
             ))
             .get();
     if (mine.isEmpty) return;
@@ -1642,6 +1746,22 @@ class SyncEngine {
   }
 
   // ================================================================ utilità
+  Future<DateTime?> _localUpdatedAt(String table, String id) async {
+    final info = db.allTables.firstWhereOrNull(
+      (t) => t.actualTableName == table,
+    );
+    if (info == null) return null;
+    final row = await db
+        .customSelect(
+          'SELECT updated_at FROM ${info.actualTableName} WHERE id = ? LIMIT 1',
+          variables: [Variable.withString(id)],
+          readsFrom: {info},
+        )
+        .getSingleOrNull();
+    if (row == null) return null;
+    return row.readNullable<DateTime>('updated_at');
+  }
+
   Future<FinTransaction?> _getTx(String id) => (db.select(
     db.transactions,
   )..where((t) => t.id.equals(id))).getSingleOrNull();

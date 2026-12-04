@@ -59,6 +59,10 @@ Stream<List<Holding>> holdings(Ref ref) =>
 Stream<List<IncomeConfirmation>> incomeConfirmations(Ref ref) =>
     ref.watch(financeRepositoryProvider).watchConfirmations(_coupleId(ref));
 
+@Riverpod(keepAlive: true)
+Stream<List<CategoryBudget>> categoryBudgets(Ref ref) =>
+    ref.watch(financeRepositoryProvider).watchCategoryBudgets(_coupleId(ref));
+
 /// Cache delle quotazioni indicizzata per ticker (e `FX:<valuta>`).
 @Riverpod(keepAlive: true)
 Stream<Map<String, MarketQuote>> marketQuotes(Ref ref) => ref
@@ -78,20 +82,35 @@ AsyncValue<FinanceData> financeData(Ref ref) {
   // Al cambio di lingua nasce una nuova fotografia: motori di calcolo e
   // testi derivati (budget, previsioni, promemoria, report) si rigenerano.
   ref.watch(appLocaleProvider);
+  final coupleAv = ref.watch(coupleProvider);
+  final partnersAv = ref.watch(partnersProvider);
+  final accountsAv = ref.watch(accountsProvider);
+  final transactionsAv = ref.watch(transactionsProvider);
+  final incomesAv = ref.watch(incomesProvider);
+  final recurringAv = ref.watch(recurringRulesProvider);
+  final scheduledAv = ref.watch(scheduledExpensesProvider);
+  final goalsAv = ref.watch(goalsProvider);
+  final receiptsAv = ref.watch(receiptsProvider);
+  final wishlistAv = ref.watch(wishlistItemsProvider);
+  final holdingsAv = ref.watch(holdingsProvider);
+  final confirmationsAv = ref.watch(incomeConfirmationsProvider);
+  final budgetsAv = ref.watch(categoryBudgetsProvider);
+  final quotesAv = ref.watch(marketQuotesProvider);
   final sources = <AsyncValue<Object?>>[
-    ref.watch(coupleProvider),
-    ref.watch(partnersProvider),
-    ref.watch(accountsProvider),
-    ref.watch(transactionsProvider),
-    ref.watch(incomesProvider),
-    ref.watch(recurringRulesProvider),
-    ref.watch(scheduledExpensesProvider),
-    ref.watch(goalsProvider),
-    ref.watch(receiptsProvider),
-    ref.watch(wishlistItemsProvider),
-    ref.watch(holdingsProvider),
-    ref.watch(incomeConfirmationsProvider),
-    ref.watch(marketQuotesProvider),
+    coupleAv,
+    partnersAv,
+    accountsAv,
+    transactionsAv,
+    incomesAv,
+    recurringAv,
+    scheduledAv,
+    goalsAv,
+    receiptsAv,
+    wishlistAv,
+    holdingsAv,
+    confirmationsAv,
+    budgetsAv,
+    quotesAv,
   ];
   for (final source in sources) {
     if (source.hasError && !source.hasValue) {
@@ -103,8 +122,8 @@ AsyncValue<FinanceData> financeData(Ref ref) {
   }
   if (sources.any((s) => !s.hasValue)) return const AsyncLoading<FinanceData>();
 
-  final couple = ref.watch(coupleProvider).value;
-  final partners = ref.watch(partnersProvider).value ?? const <Partner>[];
+  final couple = coupleAv.value;
+  final partners = partnersAv.value ?? const <Partner>[];
   if (couple == null || partners.isEmpty) {
     return const AsyncLoading<FinanceData>();
   }
@@ -118,17 +137,18 @@ AsyncValue<FinanceData> financeData(Ref ref) {
       viewerId: viewer,
       couple: couple,
       partners: partners,
-      allAccounts: ref.watch(accountsProvider).requireValue,
-      allTransactions: ref.watch(transactionsProvider).requireValue,
-      incomes: ref.watch(incomesProvider).requireValue,
-      allRecurring: ref.watch(recurringRulesProvider).requireValue,
-      allScheduled: ref.watch(scheduledExpensesProvider).requireValue,
-      allGoals: ref.watch(goalsProvider).requireValue,
-      allReceipts: ref.watch(receiptsProvider).requireValue,
-      allWishlist: ref.watch(wishlistItemsProvider).requireValue,
-      allHoldings: ref.watch(holdingsProvider).requireValue,
-      confirmations: ref.watch(incomeConfirmationsProvider).requireValue,
-      quotes: ref.watch(marketQuotesProvider).requireValue,
+      allAccounts: accountsAv.requireValue,
+      allTransactions: transactionsAv.requireValue,
+      incomes: incomesAv.requireValue,
+      allRecurring: recurringAv.requireValue,
+      allScheduled: scheduledAv.requireValue,
+      allGoals: goalsAv.requireValue,
+      allReceipts: receiptsAv.requireValue,
+      allWishlist: wishlistAv.requireValue,
+      allHoldings: holdingsAv.requireValue,
+      confirmations: confirmationsAv.requireValue,
+      allCategoryBudgets: budgetsAv.requireValue,
+      quotes: quotesAv.requireValue,
     ),
   );
 }

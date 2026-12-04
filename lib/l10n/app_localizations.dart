@@ -4625,7 +4625,7 @@ abstract class AppLocalizations {
   /// No description provided for @goalPlannedMonthly.
   ///
   /// In it, this message translates to:
-  /// **'Quota pianificata'**
+  /// **'Quota mensile'**
   String get goalPlannedMonthly;
 
   /// No description provided for @goalRequiredMonthly.
@@ -7951,6 +7951,546 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Entrate previste ancora in arrivo: {amount}'**
   String monthCloseAwaiting(Object amount);
+
+  /// No description provided for @errorAccountNotFound.
+  ///
+  /// In it, this message translates to:
+  /// **'Conto non trovato'**
+  String get errorAccountNotFound;
+
+  /// No description provided for @marketErrorNoPrice.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun prezzo per {symbol}'**
+  String marketErrorNoPrice(Object symbol);
+
+  /// No description provided for @marketErrorInvalidResponse.
+  ///
+  /// In it, this message translates to:
+  /// **'Risposta di mercato non valida'**
+  String get marketErrorInvalidResponse;
+
+  /// No description provided for @marketErrorUnreachable.
+  ///
+  /// In it, this message translates to:
+  /// **'Fonte dati non raggiungibile'**
+  String get marketErrorUnreachable;
+
+  /// No description provided for @marketErrorRateLimit.
+  ///
+  /// In it, this message translates to:
+  /// **'Troppe richieste, riprova tra qualche minuto'**
+  String get marketErrorRateLimit;
+
+  /// No description provided for @marketErrorTimeout.
+  ///
+  /// In it, this message translates to:
+  /// **'Richiesta scaduta'**
+  String get marketErrorTimeout;
+
+  /// No description provided for @marketErrorOffline.
+  ///
+  /// In it, this message translates to:
+  /// **'Rete non disponibile'**
+  String get marketErrorOffline;
+
+  /// No description provided for @reminderBudgetExceededTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Soglia {category} superata'**
+  String reminderBudgetExceededTitle(Object category);
+
+  /// No description provided for @reminderBudgetNearTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Soglia {category} vicina'**
+  String reminderBudgetNearTitle(Object category);
+
+  /// No description provided for @reminderBudgetMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'Spesi {spent} su {limit} questo mese'**
+  String reminderBudgetMessage(Object spent, Object limit);
+
+  /// No description provided for @budgetsSectionTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Soglie mensili'**
+  String get budgetsSectionTitle;
+
+  /// No description provided for @budgetsAdd.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi soglia'**
+  String get budgetsAdd;
+
+  /// No description provided for @budgetsEdit.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica soglia'**
+  String get budgetsEdit;
+
+  /// No description provided for @budgetsEmptyTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuna soglia impostata'**
+  String get budgetsEmptyTitle;
+
+  /// No description provided for @budgetsEmptyMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'Imposta un tetto mensile per le spese che vuoi tenere d\'occhio, come Alimentari o Ristoranti.'**
+  String get budgetsEmptyMessage;
+
+  /// No description provided for @budgetsMonthlyLimit.
+  ///
+  /// In it, this message translates to:
+  /// **'Soglia mensile'**
+  String get budgetsMonthlyLimit;
+
+  /// No description provided for @budgetsScopeCouple.
+  ///
+  /// In it, this message translates to:
+  /// **'Soglia di coppia'**
+  String get budgetsScopeCouple;
+
+  /// No description provided for @budgetsScopePersonal.
+  ///
+  /// In it, this message translates to:
+  /// **'Soglia personale'**
+  String get budgetsScopePersonal;
+
+  /// No description provided for @budgetsPrivateTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Visibile solo a te'**
+  String get budgetsPrivateTitle;
+
+  /// No description provided for @budgetsPrivateSubtitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Il partner non vedrà questa soglia personale'**
+  String get budgetsPrivateSubtitle;
+
+  /// No description provided for @budgetsRemaining.
+  ///
+  /// In it, this message translates to:
+  /// **'Restano {amount}'**
+  String budgetsRemaining(Object amount);
+
+  /// No description provided for @budgetsOver.
+  ///
+  /// In it, this message translates to:
+  /// **'Oltre di {amount}'**
+  String budgetsOver(Object amount);
+
+  /// No description provided for @budgetsOfLimit.
+  ///
+  /// In it, this message translates to:
+  /// **'{spent} su {limit}'**
+  String budgetsOfLimit(Object spent, Object limit);
+
+  /// No description provided for @budgetsSaved.
+  ///
+  /// In it, this message translates to:
+  /// **'Soglia salvata'**
+  String get budgetsSaved;
+
+  /// No description provided for @budgetsDeleted.
+  ///
+  /// In it, this message translates to:
+  /// **'Soglia rimossa'**
+  String get budgetsDeleted;
+
+  /// No description provided for @budgetsAllUsed.
+  ///
+  /// In it, this message translates to:
+  /// **'Hai già impostato una soglia per tutte le categorie.'**
+  String get budgetsAllUsed;
+
+  /// No description provided for @budgetsSummaryOver.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 soglia superata} other{{count} soglie superate}}'**
+  String budgetsSummaryOver(num count);
+
+  /// No description provided for @budgetsSummaryOnTrack.
+  ///
+  /// In it, this message translates to:
+  /// **'Tutte le soglie in linea'**
+  String get budgetsSummaryOnTrack;
+
+  /// No description provided for @insightsSectionTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'In evidenza'**
+  String get insightsSectionTitle;
+
+  /// No description provided for @insightVsPrevMonth.
+  ///
+  /// In it, this message translates to:
+  /// **'{delta} vs mese prec.'**
+  String insightVsPrevMonth(Object delta);
+
+  /// No description provided for @insightCategorySpikeTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'{category} sopra la media'**
+  String insightCategorySpikeTitle(Object category);
+
+  /// No description provided for @insightCategorySpikeBody.
+  ///
+  /// In it, this message translates to:
+  /// **'+{delta} rispetto alla media 3 mesi ({avg})'**
+  String insightCategorySpikeBody(Object delta, Object avg);
+
+  /// No description provided for @insightCategorySavedTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Risparmio su {category}'**
+  String insightCategorySavedTitle(Object category);
+
+  /// No description provided for @insightCategorySavedBody.
+  ///
+  /// In it, this message translates to:
+  /// **'−{delta} rispetto alla media 3 mesi ({avg})'**
+  String insightCategorySavedBody(Object delta, Object avg);
+
+  /// No description provided for @insightSavingsUpTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Tasso di risparmio in crescita'**
+  String get insightSavingsUpTitle;
+
+  /// No description provided for @insightSavingsUpBody.
+  ///
+  /// In it, this message translates to:
+  /// **'+{points} punti percentuali rispetto al mese scorso'**
+  String insightSavingsUpBody(Object points);
+
+  /// No description provided for @insightSavingsDownTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Risparmio in calo'**
+  String get insightSavingsDownTitle;
+
+  /// No description provided for @insightSavingsDownBody.
+  ///
+  /// In it, this message translates to:
+  /// **'−{points} punti percentuali rispetto al mese scorso'**
+  String insightSavingsDownBody(Object points);
+
+  /// No description provided for @analyticsTapCategoryHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Tocca una categoria per vedere i movimenti'**
+  String get analyticsTapCategoryHint;
+
+  /// No description provided for @analyticsTotalSpent.
+  ///
+  /// In it, this message translates to:
+  /// **'Totale spese'**
+  String get analyticsTotalSpent;
+
+  /// No description provided for @jointFundingTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Ricarica conto cointestato'**
+  String get jointFundingTitle;
+
+  /// No description provided for @jointFundingSubtitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Spese fisse mensili su {account}'**
+  String jointFundingSubtitle(Object account);
+
+  /// No description provided for @jointFundingMonthlyNeed.
+  ///
+  /// In it, this message translates to:
+  /// **'Fabbisogno mensile'**
+  String get jointFundingMonthlyNeed;
+
+  /// No description provided for @jointFundingOfTarget.
+  ///
+  /// In it, this message translates to:
+  /// **'{paid} / {target}'**
+  String jointFundingOfTarget(Object paid, Object target);
+
+  /// No description provided for @jointFundingDone.
+  ///
+  /// In it, this message translates to:
+  /// **'Quota coperta'**
+  String get jointFundingDone;
+
+  /// No description provided for @jointFundingRemaining.
+  ///
+  /// In it, this message translates to:
+  /// **'Mancano {amount}'**
+  String jointFundingRemaining(Object amount);
+
+  /// No description provided for @jointFundingTransferCta.
+  ///
+  /// In it, this message translates to:
+  /// **'Versa {amount}'**
+  String jointFundingTransferCta(Object amount);
+
+  /// No description provided for @jointFundingAllCovered.
+  ///
+  /// In it, this message translates to:
+  /// **'Conto cointestato coperto per questo mese'**
+  String get jointFundingAllCovered;
+
+  /// No description provided for @portfolioAllocationTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Allocazione portafoglio'**
+  String get portfolioAllocationTitle;
+
+  /// No description provided for @portfolioCashSlice.
+  ///
+  /// In it, this message translates to:
+  /// **'Liquidità'**
+  String get portfolioCashSlice;
+
+  /// No description provided for @portfolioCurrencyExposure.
+  ///
+  /// In it, this message translates to:
+  /// **'Esposizione valutaria'**
+  String get portfolioCurrencyExposure;
+
+  /// No description provided for @portfolioMetricToday.
+  ///
+  /// In it, this message translates to:
+  /// **'Oggi'**
+  String get portfolioMetricToday;
+
+  /// No description provided for @portfolioMetricTotal.
+  ///
+  /// In it, this message translates to:
+  /// **'Totale'**
+  String get portfolioMetricTotal;
+
+  /// No description provided for @portfolioWeight.
+  ///
+  /// In it, this message translates to:
+  /// **'{percent} del portafoglio'**
+  String portfolioWeight(Object percent);
+
+  /// No description provided for @monthCloseRecapTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Riepilogo di {month}'**
+  String monthCloseRecapTitle(Object month);
+
+  /// No description provided for @monthCloseChecklistTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Controlli di fine mese'**
+  String get monthCloseChecklistTitle;
+
+  /// No description provided for @monthCloseCheckSalariesOk.
+  ///
+  /// In it, this message translates to:
+  /// **'Stipendi del mese confermati'**
+  String get monthCloseCheckSalariesOk;
+
+  /// No description provided for @monthCloseCheckSalariesPending.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 stipendio da confermare} other{{count} stipendi da confermare}}'**
+  String monthCloseCheckSalariesPending(num count);
+
+  /// No description provided for @monthCloseCheckLedgerEven.
+  ///
+  /// In it, this message translates to:
+  /// **'Conti tra partner in pari'**
+  String get monthCloseCheckLedgerEven;
+
+  /// No description provided for @monthCloseCheckLedgerOpen.
+  ///
+  /// In it, this message translates to:
+  /// **'Pareggio aperto di {amount}'**
+  String monthCloseCheckLedgerOpen(Object amount);
+
+  /// No description provided for @monthCloseOpenAnalytics.
+  ///
+  /// In it, this message translates to:
+  /// **'Apri analisi completa'**
+  String get monthCloseOpenAnalytics;
+
+  /// No description provided for @monthCloseExportPdf.
+  ///
+  /// In it, this message translates to:
+  /// **'Condividi report PDF'**
+  String get monthCloseExportPdf;
+
+  /// No description provided for @recurringSummaryTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Impegni mensili attivi'**
+  String get recurringSummaryTitle;
+
+  /// No description provided for @recurringAnnualTotal.
+  ///
+  /// In it, this message translates to:
+  /// **'{amount} / anno'**
+  String recurringAnnualTotal(Object amount);
+
+  /// No description provided for @recurringFixedBills.
+  ///
+  /// In it, this message translates to:
+  /// **'Spese fisse'**
+  String get recurringFixedBills;
+
+  /// No description provided for @recurringSubscriptions.
+  ///
+  /// In it, this message translates to:
+  /// **'Abbonamenti'**
+  String get recurringSubscriptions;
+
+  /// No description provided for @recurringAutoPac.
+  ///
+  /// In it, this message translates to:
+  /// **'Risparmio e PAC'**
+  String get recurringAutoPac;
+
+  /// No description provided for @recurringIncomeShare.
+  ///
+  /// In it, this message translates to:
+  /// **'{percent} delle entrate mensili'**
+  String recurringIncomeShare(Object percent);
+
+  /// No description provided for @txYourShare.
+  ///
+  /// In it, this message translates to:
+  /// **'Tua quota {amount}'**
+  String txYourShare(Object amount);
+
+  /// No description provided for @txPartnerShare.
+  ///
+  /// In it, this message translates to:
+  /// **'Quota {name} {amount}'**
+  String txPartnerShare(Object name, Object amount);
+
+  /// No description provided for @txDuplicate.
+  ///
+  /// In it, this message translates to:
+  /// **'Duplica'**
+  String get txDuplicate;
+
+  /// No description provided for @txSwapAccounts.
+  ///
+  /// In it, this message translates to:
+  /// **'Inverti conti'**
+  String get txSwapAccounts;
+
+  /// No description provided for @txResetFilters.
+  ///
+  /// In it, this message translates to:
+  /// **'Azzera filtri'**
+  String get txResetFilters;
+
+  /// No description provided for @txPickAnyMonth.
+  ///
+  /// In it, this message translates to:
+  /// **'Scegli un mese…'**
+  String get txPickAnyMonth;
+
+  /// No description provided for @whatIfApplyToGoal.
+  ///
+  /// In it, this message translates to:
+  /// **'Applica all\'obiettivo'**
+  String get whatIfApplyToGoal;
+
+  /// No description provided for @whatIfApplied.
+  ///
+  /// In it, this message translates to:
+  /// **'Quota mensile aggiornata a {amount}'**
+  String whatIfApplied(Object amount);
+
+  /// No description provided for @goalWithdrawAll.
+  ///
+  /// In it, this message translates to:
+  /// **'Preleva tutto'**
+  String get goalWithdrawAll;
+
+  /// No description provided for @goalRemaining.
+  ///
+  /// In it, this message translates to:
+  /// **'Restante'**
+  String get goalRemaining;
+
+  /// No description provided for @shoppingItemRemoved.
+  ///
+  /// In it, this message translates to:
+  /// **'Voce rimossa'**
+  String get shoppingItemRemoved;
+
+  /// No description provided for @shoppingCleared.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 voce completata rimossa} other{{count} voci completate rimosse}}'**
+  String shoppingCleared(num count);
+
+  /// No description provided for @themePreviewMerchant.
+  ///
+  /// In it, this message translates to:
+  /// **'Supermercato'**
+  String get themePreviewMerchant;
+
+  /// No description provided for @settingsTooltip.
+  ///
+  /// In it, this message translates to:
+  /// **'Impostazioni'**
+  String get settingsTooltip;
+
+  /// No description provided for @calendarPrevMonth.
+  ///
+  /// In it, this message translates to:
+  /// **'Mese precedente'**
+  String get calendarPrevMonth;
+
+  /// No description provided for @calendarNextMonth.
+  ///
+  /// In it, this message translates to:
+  /// **'Mese successivo'**
+  String get calendarNextMonth;
+
+  /// No description provided for @calendarPrudentialSeries.
+  ///
+  /// In it, this message translates to:
+  /// **'Prudenziale'**
+  String get calendarPrudentialSeries;
+
+  /// No description provided for @calendarOptimisticSeries.
+  ///
+  /// In it, this message translates to:
+  /// **'Ottimistico'**
+  String get calendarOptimisticSeries;
+
+  /// No description provided for @holdingMoreActions.
+  ///
+  /// In it, this message translates to:
+  /// **'Azioni strumento'**
+  String get holdingMoreActions;
+
+  /// No description provided for @cloudShowPassword.
+  ///
+  /// In it, this message translates to:
+  /// **'Mostra password'**
+  String get cloudShowPassword;
+
+  /// No description provided for @cloudHidePassword.
+  ///
+  /// In it, this message translates to:
+  /// **'Nascondi password'**
+  String get cloudHidePassword;
+
+  /// No description provided for @securityNotifDenied.
+  ///
+  /// In it, this message translates to:
+  /// **'Consenti le notifiche nelle impostazioni del dispositivo'**
+  String get securityNotifDenied;
 }
 
 class _AppLocalizationsDelegate

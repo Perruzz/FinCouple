@@ -481,6 +481,47 @@ final class IncomeConfirmationsProvider
 String _$incomeConfirmationsHash() =>
     r'bada4f08552d54f6214730f0c7cf1534db152ad5';
 
+@ProviderFor(categoryBudgets)
+final categoryBudgetsProvider = CategoryBudgetsProvider._();
+
+final class CategoryBudgetsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<CategoryBudget>>,
+          List<CategoryBudget>,
+          Stream<List<CategoryBudget>>
+        >
+    with
+        $FutureModifier<List<CategoryBudget>>,
+        $StreamProvider<List<CategoryBudget>> {
+  CategoryBudgetsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'categoryBudgetsProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$categoryBudgetsHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<List<CategoryBudget>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<CategoryBudget>> create(Ref ref) {
+    return categoryBudgets(ref);
+  }
+}
+
+String _$categoryBudgetsHash() => r'e26afdc580029620a8d243f23ebfd33cd2ef315f';
+
 /// Cache delle quotazioni indicizzata per ticker (e `FX:<valuta>`).
 
 @ProviderFor(marketQuotes)
@@ -592,7 +633,7 @@ final class FinanceDataProvider
   }
 }
 
-String _$financeDataHash() => r'864e1fbbc55f1a590dcb607e5a2a01d678e49850';
+String _$financeDataHash() => r'8a2ec075ad080b48da3d31bd470e82d9f5bd1d5e';
 
 /// Accesso diretto ai dati quando la UI è già dentro il ramo "data".
 

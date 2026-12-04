@@ -104,11 +104,24 @@ class CloudSettingsScreen extends ConsumerWidget {
                     children: [
                       Expanded(
                         child: FilledButton.tonalIcon(
-                          onPressed: () => ref
-                              .read(syncControllerProvider.notifier)
-                              .syncNow(full: true),
-                          icon: const Icon(AppIcons.sync),
-                          label: Text(l10n.cloudSyncNow),
+                          onPressed: status.phase == SyncPhase.syncing
+                              ? null
+                              : () => ref
+                                    .read(syncControllerProvider.notifier)
+                                    .syncNow(full: true),
+                          icon: status.phase == SyncPhase.syncing
+                              ? const SizedBox.square(
+                                  dimension: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(AppIcons.sync),
+                          label: Text(
+                            status.phase == SyncPhase.syncing
+                                ? l10n.cloudSyncing
+                                : l10n.cloudSyncNow,
+                          ),
                         ),
                       ),
                     ],

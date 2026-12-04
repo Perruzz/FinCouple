@@ -6,6 +6,7 @@ import '../l10n/l10n.dart';
 import '../utils/dates.dart';
 import 'entities/entities.dart';
 import 'enums.dart';
+import 'macroarea.dart';
 import 'portfolio.dart';
 import 'split_calculator.dart';
 
@@ -34,6 +35,7 @@ class FinanceData {
     required this.allWishlist,
     this.allHoldings = const [],
     this.confirmations = const [],
+    this.allCategoryBudgets = const [],
     this.quotes = const {},
     DateTime? now,
   }) : partners = [...partners]
@@ -58,6 +60,9 @@ class FinanceData {
 
   /// Stipendi confermati (importo netto reale del mese).
   final List<IncomeConfirmation> confirmations;
+
+  /// Soglie mensili per macroarea (di coppia o personali).
+  final List<CategoryBudget> allCategoryBudgets;
 
   /// Quotazioni e tassi di cambio in cache (chiave: ticker o `FX:<valuta>`).
   final Map<String, MarketQuote> quotes;
@@ -103,6 +108,12 @@ class FinanceData {
   // --------------------------------------------------------------- privacy
   late final Map<String, Account> accountById = {
     for (final a in allAccounts) a.id: a,
+  };
+
+  /// Conti visibili indicizzati per id (esclusi i conti privati del partner):
+  /// i motori usano questa mappa così Locale/Demo e Cloud coincidono sempre.
+  late final Map<String, Account> visibleAccountById = {
+    for (final a in accounts) a.id: a,
   };
 
   AccountAccess accessFor(Account account) {
@@ -166,6 +177,12 @@ class FinanceData {
 
   bool canSeeTransaction(FinTransaction t) {
     if (t.partnerId == viewerId) return true;
+    // Un versamento/prelievo su un obiettivo privato del partner non deve
+    // svelarne il nome nemmeno se transita da un conto trasparente.
+    if (t.goalId != null) {
+      final goal = _goalById[t.goalId];
+      if (goal != null && !_canSeeGoal(goal)) return false;
+    }
     if (t.isShared || t.kind == TxKind.settlement) return true;
     if (_hasFullAccess(t.accountId) || _hasFullAccess(t.toAccountId)) {
       return true;
@@ -180,12 +197,43 @@ class FinanceData {
   bool _canSeeGoal(Goal g) =>
       g.ownerId == null || g.ownerId == viewerId || !g.isPrivate;
 
+  bool _canSeeCategoryBudget(CategoryBudget b) =>
+      b.deletedAt == null &&
+      (b.ownerId == null || b.ownerId == viewerId || !b.isPrivate);
+
   /// Movimenti visibili, dal più recente.
   late final List<FinTransaction> transactions = allTransactions
       .where(canSeeTransaction)
       .toList();
 
+  late final Map<String, FinTransaction> _txById = {
+    for (final t in allTransactions) t.id: t,
+  };
+
   late final List<Goal> goals = allGoals.where(_canSeeGoal).toList();
+
+  /// Soglie mensili per macroarea visibili al visualizzatore.
+  late final List<CategoryBudget> categoryBudgets = allCategoryBudgets
+      .where(_canSeeCategoryBudget)
+      .toList();
+
+  /// Soglie applicabili all'ambito [scope] (coppia o singolo partner).
+  List<CategoryBudget> categoryBudgetsForScope(BudgetScope scope) {
+    final partner = partnerForScope(scope);
+    if (partner == null) {
+      return categoryBudgets.where((b) => b.isCouple).toList();
+    }
+    return categoryBudgets.where((b) => b.ownerId == partner.id).toList();
+  }
+
+  CategoryBudget? categoryBudgetFor(Macroarea m, BudgetScope scope) {
+    final partner = partnerForScope(scope);
+    return categoryBudgets.firstWhereOrNull(
+      (b) =>
+          b.category == m.name &&
+          (partner == null ? b.isCouple : b.ownerId == partner.id),
+    );
+  }
 
   late final Map<String, Goal> _goalById = {for (final g in allGoals) g.id: g};
 
@@ -231,8 +279,7 @@ class FinanceData {
       )
       .toList();
 
-  FinTransaction? transactionById(String? id) =>
-      id == null ? null : allTransactions.firstWhereOrNull((t) => t.id == id);
+  FinTransaction? transactionById(String? id) => id == null ? null : _txById[id];
 
   /// Vero se il partner indicato ha conti non completamente visibili.
   bool isPartialFor(String? partnerId) {
@@ -306,7 +353,7 @@ class FinanceData {
     if (!day.isBefore(today)) return balanceOf(account.id);
     var balance = account.openingBalanceCents;
     for (final t in allTransactions) {
-      if (t.occurredOn.isAfter(day)) continue;
+      if (Dates.dateOnly(t.occurredOn).isAfter(day)) continue;
       if (t.accountId == account.id || t.toAccountId == account.id) {
         balance += t.effectOn(account.id);
       }
@@ -336,8 +383,11 @@ class FinanceData {
       ? (_holdingsByAccount[accountId] ?? const [])
       : const [];
 
-  Holding? holdingById(String? id) =>
-      id == null ? null : allHoldings.firstWhereOrNull((h) => h.id == id);
+  late final Map<String, Holding> _holdingById = {
+    for (final h in allHoldings) h.id: h,
+  };
+
+  Holding? holdingById(String? id) => id == null ? null : _holdingById[id];
 
   HoldingValuation valuationOf(Holding h) => PortfolioMath.value(h, quotes);
 
@@ -382,9 +432,15 @@ class FinanceData {
     return total;
   }
 
-  /// Vero se ci sono strumenti con ticker da aggiornare.
-  bool get hasQuotedHoldings =>
-      allHoldings.any((h) => h.deletedAt == null && h.hasTicker);
+  /// Vero se ci sono strumenti con ticker da aggiornare (solo conti visibili:
+  /// i titoli su conti privati del partner non partono in rete in locale/demo).
+  bool get hasQuotedHoldings => allHoldings.any(
+    (h) =>
+        h.deletedAt == null &&
+        h.hasTicker &&
+        accountById[h.accountId] != null &&
+        accessFor(accountById[h.accountId]!) != AccountAccess.hidden,
+  );
 
   int totalBalance(Iterable<Account> list) =>
       list.fold(0, (sum, a) => sum + balanceOf(a.id));
@@ -408,7 +464,9 @@ class FinanceData {
     if (Dates.dateOnly(goal.createdAt).isAfter(day)) return 0;
     var saved = goal.initialSavedCents;
     for (final t in allTransactions) {
-      if (t.goalId != goal.id || t.occurredOn.isAfter(day)) continue;
+      if (t.goalId != goal.id || Dates.dateOnly(t.occurredOn).isAfter(day)) {
+        continue;
+      }
       if (t.kind == TxKind.goalDeposit) saved += t.amountCents;
       if (t.kind == TxKind.goalWithdrawal) saved -= t.amountCents;
     }
@@ -439,6 +497,18 @@ class FinanceData {
         // Entrata futura (es. aumento dal mese prossimo): non conta oggi.
         continue;
       }
+    }
+    return result;
+  }
+
+  /// Versioni delle entrate di un partner valide nel mese [month] (una per
+  /// serie, con la stessa risoluzione usata da [monthlyIncomeOf]).
+  List<Income> incomesForMonth(String partnerId, DateTime month) {
+    final bySeries = groupBy(incomesOf(partnerId), (Income i) => i.seriesId);
+    final result = <Income>[];
+    for (final versions in bySeries.values) {
+      final v = _versionForMonth(versions, month);
+      if (v != null) result.add(v);
     }
     return result;
   }

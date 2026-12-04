@@ -80,6 +80,8 @@ class PrivacyBadge extends StatelessWidget {
       data,
       compact: compact,
     );
+    final fg = BadgeTint.foreground(context, color);
+    final bg = BadgeTint.background(context, color);
     return Semantics(
       label: label,
       child: Container(
@@ -88,13 +90,13 @@ class PrivacyBadge extends StatelessWidget {
           vertical: compact ? 3 : 4,
         ),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.14),
+          color: bg,
           borderRadius: BorderRadius.circular(20),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            AppIcon(icon, size: compact ? 12 : 13, color: color),
+            AppIcon(icon, size: compact ? 12 : 13, color: fg),
             const SizedBox(width: 4),
             Flexible(
               child: Text(
@@ -102,7 +104,7 @@ class PrivacyBadge extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: context.text.labelSmall?.copyWith(
-                  color: color,
+                  color: fg,
                   fontWeight: FontWeight.w700,
                 ),
               ),

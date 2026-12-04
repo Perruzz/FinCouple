@@ -186,13 +186,21 @@ Future<Directory> receiptsDirectory() async {
   return dir;
 }
 
-/// File locale della foto di uno scontrino (scaricata da Storage se serve).
+/// File locale della foto di uno scontrino visibile (scaricata da Storage se serve).
 @riverpod
 Future<File?> receiptImage(Ref ref, String receiptId) async {
   final data = ref.watch(financeDataOrNullProvider);
-  final receipt = data?.allReceipts.where((r) => r.id == receiptId).firstOrNull;
+  final receipt = data?.receipts.where((r) => r.id == receiptId).firstOrNull;
   if (receipt == null) return null;
   return resolveReceiptImage(receipt);
+}
+
+/// Rimuove un'immagine temporanea se la scansione viene annullata prima del salvataggio.
+Future<void> deleteReceiptFile(String path) async {
+  try {
+    final file = File(path);
+    if (file.existsSync()) await file.delete();
+  } catch (_) {}
 }
 
 Future<File?> resolveReceiptImage(Receipt receipt) async {

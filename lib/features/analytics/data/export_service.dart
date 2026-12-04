@@ -76,18 +76,53 @@ class ExportService {
       preferredDay: 1,
     ),
     ExportPeriod.currentYear => DateTime(data.today.year),
-    ExportPeriod.all => DateTime(2000),
+    ExportPeriod.all => () {
+      if (data.transactions.isEmpty) return Dates.startOfMonth(data.today);
+      var earliest = data.transactions.first.occurredOn;
+      for (final t in data.transactions) {
+        if (t.occurredOn.isBefore(earliest)) earliest = t.occurredOn;
+      }
+      return Dates.dateOnly(earliest);
+    }(),
   };
+
+  bool _matchesScope(FinTransaction t) {
+    final partner = data.partnerForScope(scope);
+    if (partner == null) return true;
+    if (t.kind == TxKind.expense) return data.shareForScope(t, scope) != 0;
+    final src = data.visibleAccountById[t.accountId];
+    final dst = data.visibleAccountById[t.toAccountId];
+    if (src != null && (src.isJoint || src.ownerId == partner.id)) return true;
+    if (dst != null && (dst.isJoint || dst.ownerId == partner.id)) return true;
+    return t.partnerId == partner.id;
+  }
 
   late final List<FinTransaction> transactions =
       data.transactions
-          .where((t) => !t.occurredOn.isBefore(_from))
           .where(
             (t) =>
-                data.shareForScope(t, scope) != 0 || t.kind != TxKind.expense,
+                !Dates.dateOnly(t.occurredOn).isBefore(_from) &&
+                !Dates.dateOnly(t.occurredOn).isAfter(data.today),
           )
+          .where(_matchesScope)
           .toList()
         ..sort((a, b) => a.occurredOn.compareTo(b.occurredOn));
+
+  List<Goal> get _scopedGoals {
+    final partner = data.partnerForScope(scope);
+    if (partner == null) return data.goals;
+    return data.goals
+        .where((g) => g.isCouple || g.ownerId == partner.id)
+        .toList();
+  }
+
+  List<Account> get _scopedAccounts {
+    final partner = data.partnerForScope(scope);
+    if (partner == null) return data.accounts;
+    return data.accounts
+        .where((a) => a.isJoint || a.ownerId == partner.id)
+        .toList();
+  }
 
   late final List<DateTime> _months = () {
     final first = transactions.isEmpty
@@ -132,10 +167,26 @@ class ExportService {
   String _csvMoney(int cents) =>
       L10n.isEnglish ? (cents / 100).toStringAsFixed(2) : Money.plain(cents);
 
+  /// Protegge fogli CSV/Excel da formula injection (=, +, -, @, tab, cr).
+  static String _spreadsheetSafe(String s) {
+    if (s.isEmpty) return s;
+    const triggers = {'=', '+', '-', '@', '\t', '\r'};
+    return triggers.contains(s[0]) ? "'$s" : s;
+  }
+
+  String _accountCell(FinTransaction t) {
+    final from = data.accountLabel(t.accountId);
+    if (t.kind.hasTarget && t.toAccountId != null) {
+      return '$from -> ${data.accountLabel(t.toAccountId)}';
+    }
+    return from;
+  }
+
   int _signed(FinTransaction t) => switch (t.kind) {
     TxKind.income ||
     TxKind.goalWithdrawal ||
     TxKind.adjustment => t.amountCents,
+    TxKind.transfer => t.amountCents,
     _ => -t.amountCents,
   };
 
@@ -144,18 +195,18 @@ class ExportService {
     return [
       numeric ? t.occurredOn : Dates.numeric(t.occurredOn),
       t.kind.label,
-      t.title,
+      _spreadsheetSafe(t.title),
       t.macroarea?.label ?? '',
       t.subcategory == null ? '' : Macroarea.subcategoryLabel(t.subcategory!),
-      data.accountLabel(t.accountId),
-      data.nameOf(t.partnerId),
+      _spreadsheetSafe(_accountCell(t)),
+      _spreadsheetSafe(data.nameOf(t.partnerId)),
       _yesNo(t.isShared),
       t.splitMode == null ? '' : t.splitMode!.label,
       t.isShared ? money(t.shareACents) : '',
       t.isShared ? money(t.shareBCents) : '',
       money(_signed(t)),
       _yesNo(t.isFixed),
-      t.note ?? '',
+      _spreadsheetSafe(t.note ?? ''),
     ];
   }
 
@@ -310,9 +361,9 @@ class ExportService {
         l10n.goalFormMonthly,
       ],
       [
-        for (final g in data.goals)
+        for (final g in _scopedGoals)
           [
-            xl.TextCellValue(g.name),
+            xl.TextCellValue(_spreadsheetSafe(g.name)),
             xl.TextCellValue(
               g.isCouple
                   ? l10n.goalsCouple
@@ -346,9 +397,9 @@ class ExportService {
         l10n.exportColBalance,
       ],
       [
-        for (final a in data.accounts)
+        for (final a in _scopedAccounts)
           [
-            xl.TextCellValue(a.name),
+            xl.TextCellValue(_spreadsheetSafe(a.name)),
             xl.TextCellValue(a.type.label),
             xl.TextCellValue(
               a.isJoint ? l10n.accountsJointLabel : data.nameOf(a.ownerId),
@@ -363,7 +414,7 @@ class ExportService {
     if (defaultSheet != txSheet) book.delete(defaultSheet);
     book.setDefaultSheet(txSheet);
     final bytes = book.encode();
-    if (bytes == null) throw StateError('Impossibile generare il file Excel');
+    if (bytes == null) throw StateError(_l10n.exportFailed('XLSX'));
     return Uint8List.fromList(bytes);
   }
 
@@ -409,7 +460,7 @@ class ExportService {
           crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
             pw.Text(
-              label,
+              _pdfSafe(label),
               style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
             ),
             pw.SizedBox(height: 4),
@@ -489,7 +540,10 @@ class ExportService {
                 l10n.exportColSavingsRate,
                 income == 0
                     ? '-'
-                    : Money.percent((income - expenses) / income, decimals: 1),
+                    : Money.percent(
+                        ((income - expenses) / income).clamp(-1.0, 1.0),
+                        decimals: 1,
+                      ),
               ),
             ],
           ),
@@ -534,7 +588,7 @@ class ExportService {
                         ),
                         pw.Container(
                           height: 10,
-                          width: 260 * e.value / maxMacro,
+                          width: 240 * e.value / maxMacro,
                           decoration: pw.BoxDecoration(
                             color: accent,
                             borderRadius: pw.BorderRadius.circular(5),
@@ -603,7 +657,7 @@ class ExportService {
                 ],
             ],
           ),
-          if (data.goals.isNotEmpty) ...[
+          if (_scopedGoals.isNotEmpty) ...[
             pw.SizedBox(height: 18),
             pw.Text(
               _pdfSafe(l10n.navGoals),
@@ -626,7 +680,7 @@ class ExportService {
                 l10n.goalDeadline,
               ].map(_pdfSafe).toList(),
               data: [
-                for (final g in data.goals)
+                for (final g in _scopedGoals)
                   [
                     _pdfSafe(g.name),
                     _pdfSafe(Money.formatRounded(g.targetCents)),
@@ -670,7 +724,7 @@ class ExportService {
                   Dates.numeric(t.occurredOn),
                   _pdfSafe(t.title),
                   _pdfSafe(t.macroarea?.shortLabel ?? t.kind.label),
-                  _pdfSafe(data.accountLabel(t.accountId)),
+                  _pdfSafe(_accountCell(t)),
                   _pdfSafe(Money.format(_signed(t))),
                 ],
             ],

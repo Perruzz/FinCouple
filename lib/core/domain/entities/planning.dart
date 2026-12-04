@@ -131,7 +131,10 @@ class RecurringRule implements SyncEntity {
 
   /// Prossima scadenza a partire da [from] (inclusa).
   DateTime? nextOccurrence(DateTime from) {
-    final list = occurrencesBetween(from, Dates.addMonths(from, 13));
+    final anchor = Dates.dateOnly(startDate).isAfter(Dates.dateOnly(from))
+        ? Dates.dateOnly(startDate)
+        : Dates.dateOnly(from);
+    final list = occurrencesBetween(anchor, Dates.addMonths(anchor, 13));
     return list.isEmpty ? null : list.first;
   }
 

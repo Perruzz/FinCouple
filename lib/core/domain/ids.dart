@@ -34,6 +34,17 @@ abstract final class Ids {
     'income-confirmation:$seriesId:${Dates.iso(Dates.startOfMonth(month))}',
   );
 
+  /// Soglia mensile per macroarea: deterministica per coppia + ambito +
+  /// categoria, così non nascono duplicati se entrambi i telefoni la modificano.
+  static String categoryBudget(
+    String coupleId,
+    String category, {
+    String? ownerId,
+  }) => _uuid.v5(
+    _namespace,
+    'category-budget:$coupleId:${ownerId ?? 'couple'}:$category',
+  );
+
   /// Codice invito locale (in cloud lo genera il server).
   static String inviteCode() {
     const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

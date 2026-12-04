@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,6 +20,8 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/celebration.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
+import '../../../core/widgets/icon_badge.dart';
+import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/sheets.dart';
 import '../../transactions/application/transaction_service.dart';
 import '../data/ocr_service.dart';
@@ -72,6 +75,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
   late bool _warranty = widget.scan.parsed.suggestWarranty;
   int _warrantyMonths = 24;
   bool _saving = false;
+  bool _saved = false;
 
   @override
   void initState() {
@@ -91,6 +95,9 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
   @override
   void dispose() {
     _merchant.dispose();
+    if (!_saved) {
+      unawaited(deleteReceiptFile(widget.scan.imagePath));
+    }
     super.dispose();
   }
 
@@ -144,6 +151,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
               updatedAt: now,
             ),
           );
+      _saved = true;
       if (!mounted) return;
       await showCelebration(
         context,
@@ -153,7 +161,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
                 Dates.dayYear(Dates.addMonths(_date, _warrantyMonths)),
               )
             : context.l10n.reviewSavedAmount(
-                Money.format(_total),
+                context.money(_total),
                 data.accountLabel(_accountId),
               ),
         icon: AppIcons.duoReceipt,
@@ -184,9 +192,32 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
                 child: GestureDetector(
                   onTap: () => showDialog<void>(
                     context: context,
-                    builder: (_) => Dialog(
-                      child: InteractiveViewer(
-                        child: Image.file(File(widget.scan.imagePath)),
+                    builder: (dialogContext) => Dialog.fullscreen(
+                      backgroundColor: Colors.black,
+                      child: SafeArea(
+                        child: Stack(
+                          children: [
+                            Positioned.fill(
+                              child: InteractiveViewer(
+                                maxScale: 5,
+                                child: Image.file(
+                                  File(widget.scan.imagePath),
+                                  fit: BoxFit.contain,
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              top: 12,
+                              right: 12,
+                              child: IconButton.filledTonal(
+                                tooltip: context.l10n.commonClose,
+                                onPressed: () =>
+                                    Navigator.of(dialogContext).pop(),
+                                icon: const Icon(AppIcons.close),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -250,7 +281,11 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(AppIcons.duoCalendar),
+                leading: AppIcon(
+                  AppIcons.duoCalendar,
+                  size: 22,
+                  color: context.colors.primary,
+                ),
                 title: Text(Dates.full(_date)),
                 subtitle: Text(
                   parsed.date == null
@@ -286,14 +321,17 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
           children: [
             for (final m in Macroarea.values)
               ChoiceChip(
-                avatar: Icon(
+                avatar: AppIcon(
                   m.icon,
                   size: 16,
                   color: m.colorFor(Theme.of(context).brightness),
                 ),
                 label: Text(m.shortLabel),
                 selected: _category == m,
-                onSelected: (_) => setState(() => _category = m),
+                onSelected: (_) {
+                  Haptics.selection();
+                  setState(() => _category = m);
+                },
               ),
           ],
         ),
@@ -306,7 +344,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
           children: [
             for (final a in data.writableAccounts.where((a) => a.type.isLiquid))
               ChoiceChip(
-                avatar: Icon(
+                avatar: AppIcon(
                   a.type.icon,
                   size: 16,
                   color: accountColor(context, a, data),
@@ -317,10 +355,18 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
                       : '${a.name} · ${data.nameOf(a.ownerId)}',
                 ),
                 selected: _accountId == a.id,
-                onSelected: (_) => setState(() {
-                  _accountId = a.id;
-                  _shared = a.isJoint || _shared;
-                }),
+                onSelected: (_) {
+                  Haptics.selection();
+                  setState(() {
+                    final prevJoint = data.accountById[_accountId]?.isJoint ?? false;
+                    _accountId = a.id;
+                    if (a.isJoint) {
+                      _shared = true;
+                    } else if (prevJoint) {
+                      _shared = false;
+                    }
+                  });
+                },
               ),
           ],
         ),
@@ -329,8 +375,10 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
             contentPadding: EdgeInsets.zero,
             title: Text(context.l10n.recurringCoupleExpense),
             subtitle: Text(data.splitModeLabel(data.couple.splitMode)),
-            value: _shared,
-            onChanged: (v) => setState(() => _shared = v),
+            value: _shared || data.accountById[_accountId]?.isJoint == true,
+            onChanged: data.accountById[_accountId]?.isJoint == true
+                ? null
+                : (v) => setState(() => _shared = v),
           ),
         const SizedBox(height: 4),
         AppCard(
@@ -339,7 +387,11 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
             children: [
               AppSwitchTile(
                 contentPadding: EdgeInsets.zero,
-                secondary: const Icon(AppIcons.duoWarranty),
+                secondary: AppIcon(
+                  AppIcons.duoWarranty,
+                  size: 22,
+                  color: context.colors.primary,
+                ),
                 title: Text(context.l10n.reviewWarranty),
                 subtitle: Text(
                   parsed.suggestWarranty

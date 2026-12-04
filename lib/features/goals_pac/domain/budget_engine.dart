@@ -92,21 +92,23 @@ class BudgetBreakdown {
       (math.max(0, safeToSpendMonth - expectedVariable) * (1 - bufferRatio))
           .round();
 
-  /// Cuscinetto trattenuto sulla capacità PAC.
+  /// Cuscinetto trattenuto sulla capacità PAC (complemento esatto del surplus).
   int get bufferAmount =>
-      (math.max(0, safeToSpendMonth - expectedVariable) * bufferRatio).round();
+      math.max(0, safeToSpendMonth - expectedVariable) - pacCapacity;
 
   double get spentRatio => safeToSpendMonth <= 0
       ? 1
       : (spentVariable / safeToSpendMonth).clamp(0.0, 1.5);
 
-  /// Tasso di risparmio previsto del mese (obiettivi + investimenti + PAC).
+  /// Tasso di risparmio previsto del mese (al netto di eventuale deficit).
   double get plannedSavingsRate => income <= 0
       ? 0
-      : ((goalsProvision + autoInvestments + pacCapacity) / income).clamp(
-          0.0,
-          1.0,
-        );
+      : ((goalsProvision +
+                    autoInvestments +
+                    pacCapacity +
+                    math.min(0, safeToSpendMonth)) /
+                income)
+            .clamp(0.0, 1.0);
 
   bool get isOverBudget => remainingMonth < 0;
 }
@@ -128,7 +130,7 @@ class BudgetEngine {
         ? data.partners
         : [data.partnerForScope(scope)!];
     for (final p in partnersInScope) {
-      for (final income in data.currentIncomesOf(p.id)) {
+      for (final income in data.incomesForMonth(p.id, month)) {
         // Stipendio confermato: entra l'importo reale del mese.
         final confirmation = data.confirmationFor(income.seriesId, month);
         final amount = data.incomeAmountForMonth(income, month);
@@ -162,6 +164,8 @@ class BudgetEngine {
     final investmentLines = <BudgetLine>[];
     for (final rule in data.recurring) {
       if (!rule.isActiveOn(_now) && !_startsThisMonth(rule, month)) continue;
+      final source = data.visibleAccountById[rule.accountId];
+      if (source != null && source.isArchived) continue;
       final share = data.plannedShareForScope(
         amount: rule.monthlyEquivalentCents,
         ownerId: rule.ownerId,
@@ -181,7 +185,7 @@ class BudgetEngine {
         if (rule.isFixed) fixedLines.add(line);
         continue;
       }
-      final target = data.accountById[rule.toAccountId];
+      final target = data.visibleAccountById[rule.toAccountId];
       if (target == null) continue;
       if (target.type.isLiability) {
         fixedLines.add(line);
@@ -189,6 +193,28 @@ class BudgetEngine {
           target.type == AccountType.savings) {
         investmentLines.add(line);
       }
+    }
+    // Eventuali spese fisse manuali registrate una tantum nel mese (non legate
+    // a una ricorrenza né a una spesa programmata) entrano nelle spese fisse,
+    // così non spariscono dal Safe-to-Spend.
+    for (final t in data.transactions) {
+      if (t.kind != TxKind.expense ||
+          !t.isFixed ||
+          t.recurringId != null ||
+          t.scheduledId != null) {
+        continue;
+      }
+      if (!Dates.isSameMonth(t.occurredOn, month)) continue;
+      final share = data.shareForScope(t, scope);
+      if (share == 0) continue;
+      fixedLines.add(
+        BudgetLine(
+          t.title,
+          share,
+          detail: L10n.current.budgetRecordedThisMonth,
+          refId: t.id,
+        ),
+      );
     }
 
     // ---------------------------------------------------------- obiettivi
@@ -307,7 +333,10 @@ class BudgetEngine {
     for (var i = 1; i <= 3; i++) {
       final m = Dates.addMonths(month, -i);
       final hasData = data.transactions.any(
-        (t) => Dates.isSameMonth(t.occurredOn, m),
+        (t) =>
+            Dates.isSameMonth(t.occurredOn, m) &&
+            (t.kind == TxKind.expense || t.kind == TxKind.income) &&
+            data.shareForScope(t, scope) > 0,
       );
       if (hasData) history.add(variableSpending(scope, m));
     }

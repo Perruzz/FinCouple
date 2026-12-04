@@ -37,11 +37,55 @@ List<NetWorthPoint> netWorthHistory(Ref ref, BudgetScope scope) {
   return data == null ? const [] : NetWorthEngine(data).history(scope);
 }
 
+@riverpod
+List<CategoryBudgetStatus> categoryBudgetStatuses(
+  Ref ref,
+  DateTime month,
+  BudgetScope scope,
+) {
+  final data = ref.watch(financeDataOrNullProvider);
+  return data == null
+      ? const []
+      : AnalyticsEngine(data).categoryBudgets(month, scope);
+}
+
+@riverpod
+MonthlyComparison? monthlyComparison(
+  Ref ref,
+  DateTime month,
+  BudgetScope scope,
+) {
+  final data = ref.watch(financeDataOrNullProvider);
+  return data == null ? null : AnalyticsEngine(data).comparison(month, scope);
+}
+
+@riverpod
+List<SmartInsight> monthlyInsights(
+  Ref ref,
+  DateTime month,
+  BudgetScope scope,
+) {
+  final data = ref.watch(financeDataOrNullProvider);
+  return data == null ? const [] : AnalyticsEngine(data).insights(month, scope);
+}
+
+@riverpod
+RecurringSummary? recurringSummary(Ref ref, BudgetScope scope) {
+  final data = ref.watch(financeDataOrNullProvider);
+  return data == null ? null : AnalyticsEngine(data).recurringSummary(scope);
+}
+
 /// Mese selezionato nella schermata Analisi.
 @Riverpod(keepAlive: true)
 class AnalyticsMonth extends _$AnalyticsMonth {
   @override
   DateTime build() => Dates.startOfMonth(DateTime.now());
+
+  void setMonth(DateTime month) {
+    final target = Dates.startOfMonth(month);
+    final current = Dates.startOfMonth(DateTime.now());
+    state = target.isAfter(current) ? current : target;
+  }
 
   void previous() => state = Dates.addMonths(state, -1, preferredDay: 1);
 

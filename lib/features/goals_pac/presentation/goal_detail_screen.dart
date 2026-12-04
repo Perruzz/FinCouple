@@ -10,6 +10,7 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
+import '../../../core/utils/haptics.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/celebration.dart';
@@ -86,6 +87,7 @@ class _GoalDetail extends ConsumerWidget {
       appBar: AppBar(
         title: Text(goal.name),
         actions: [
+          const PrivacyEyeButton(),
           if (_canEdit)
             IconButton(
               tooltip: context.l10n.commonEdit,
@@ -147,10 +149,13 @@ class _GoalDetail extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                MoneyText(
-                  saved,
-                  countUp: true,
-                  style: context.text.headlineMedium,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: MoneyText(
+                    saved,
+                    countUp: true,
+                    style: context.text.headlineMedium,
+                  ),
                 ),
                 Text(
                   context.l10n.goalOfMissing(
@@ -167,22 +172,26 @@ class _GoalDetail extends ConsumerWidget {
                     children: [
                       if (!goal.isCompleted) ...[
                         Expanded(
-                          child: FilledButton.icon(
+                          child: FilledButton(
                             onPressed: () => _showMoveMoney(context, ref),
-                            icon: const Icon(AppIcons.add),
-                            label: Text(context.l10n.goalDeposit),
+                            child: FittedIconLabel(
+                              icon: AppIcons.add,
+                              label: context.l10n.goalDeposit,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 10),
                       ],
                       Expanded(
-                        child: OutlinedButton.icon(
+                        child: OutlinedButton(
                           onPressed: saved > 0
                               ? () =>
                                     _showMoveMoney(context, ref, withdraw: true)
                               : null,
-                          icon: const Icon(AppIcons.minus),
-                          label: Text(context.l10n.goalWithdraw),
+                          child: FittedIconLabel(
+                            icon: AppIcons.minus,
+                            label: context.l10n.goalWithdraw,
+                          ),
                         ),
                       ),
                     ],
@@ -286,60 +295,131 @@ class _GoalDetail extends ConsumerWidget {
         .toList();
     final l10n = context.l10n;
     final saved = data.savedFor(goal);
+    final remaining = GoalMath.remaining(goal, saved);
+    final planned = GoalMath.plannedMonthly(goal, saved, now: data.today);
     var amount = 0;
+    var presetEpoch = 0;
     String? accountId = accounts.firstOrNull?.id;
     final confirmed = await showAppSheet<bool>(
       context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  withdraw
+                SheetHeader(
+                  title: withdraw
                       ? l10n.goalWithdrawFrom(goal.name)
                       : l10n.goalDepositTo(goal.name),
-                  style: context.text.titleLarge,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  withdraw
+                  subtitle: withdraw
                       ? l10n.goalWithdrawHint(context.money(saved))
                       : l10n.goalDepositHint,
-                  style: context.text.bodySmall,
                 ),
-                const SizedBox(height: 14),
-                EuroField(
-                  label: l10n.commonAmount,
-                  autofocus: true,
-                  onChanged: (c) => amount = c ?? 0,
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final a in accounts)
-                      ChoiceChip(
-                        label: Text(
-                          a.isJoint ? '${a.name} · ${l10n.commonOurs}' : a.name,
-                        ),
-                        selected: a.id == accountId,
-                        onSelected: (_) => setState(() => accountId = a.id),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      EuroField(
+                        key: ValueKey('goal-move-$presetEpoch'),
+                        label: l10n.commonAmount,
+                        initialCents: amount > 0 ? amount : null,
+                        autofocus: presetEpoch == 0,
+                        onChanged: (c) => amount = c ?? 0,
                       ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: () => Navigator.pop(context, true),
-                    child: Text(
-                      withdraw ? l10n.goalWithdraw : l10n.goalDeposit,
-                    ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          if (!withdraw && planned > 0)
+                            ActionChip(
+                              label: Text(
+                                '${l10n.goalPlannedMonthly}: ${context.moneyRounded(planned)}',
+                              ),
+                              onPressed: () {
+                                Haptics.selection();
+                                setState(() {
+                                  amount = planned;
+                                  presetEpoch++;
+                                });
+                              },
+                            ),
+                          if (!withdraw &&
+                              remaining > 0 &&
+                              remaining != planned)
+                            ActionChip(
+                              label: Text(
+                                '${l10n.goalRemaining}: ${context.moneyRounded(remaining)}',
+                              ),
+                              onPressed: () {
+                                Haptics.selection();
+                                setState(() {
+                                  amount = remaining;
+                                  presetEpoch++;
+                                });
+                              },
+                            ),
+                          if (withdraw && saved > 0)
+                            ActionChip(
+                              label: Text(
+                                '${l10n.goalWithdrawAll} (${context.money(saved)})',
+                              ),
+                              onPressed: () {
+                                Haptics.selection();
+                                setState(() {
+                                  amount = saved;
+                                  presetEpoch++;
+                                });
+                              },
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final a in accounts)
+                            ChoiceChip(
+                              label: Text(
+                                a.isJoint
+                                    ? '${a.name} · ${l10n.commonOurs}'
+                                    : a.name,
+                              ),
+                              selected: a.id == accountId,
+                              onSelected: (_) {
+                                Haptics.selection();
+                                setState(() => accountId = a.id);
+                              },
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton(
+                          onPressed: () {
+                            if (amount <= 0) {
+                              Haptics.error();
+                              showSnack(
+                                context,
+                                l10n.txErrorAmount,
+                                icon: AppIcons.info,
+                              );
+                              return;
+                            }
+                            Navigator.pop(context, true);
+                          },
+                          child: Text(
+                            withdraw ? l10n.goalWithdraw : l10n.goalDeposit,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],

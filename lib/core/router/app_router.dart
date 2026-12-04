@@ -38,6 +38,7 @@ import '../../features/settings/presentation/split_settings_screen.dart';
 import '../../features/settings/presentation/theme_settings_screen.dart';
 import '../../features/transactions/presentation/transaction_detail_screen.dart';
 import '../../features/transactions/presentation/transactions_screen.dart';
+import '../domain/macroarea.dart';
 import '../providers/core_providers.dart';
 
 part 'app_router.g.dart';
@@ -111,7 +112,7 @@ GoRoute _route(
 GoRouter appRouter(Ref ref) {
   final refresh = ValueNotifier<int>(0);
   ref.listen(
-    sessionControllerProvider.select((s) => s.onboarded),
+    sessionControllerProvider.select((s) => s.isReady),
     (_, _) => refresh.value++,
   );
   ref.onDispose(refresh.dispose);
@@ -180,9 +181,27 @@ GoRouter appRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: '/transactions',
-                builder: (context, state) => TransactionsScreen(
-                  initialAccountId: state.uri.queryParameters['account'],
-                ),
+                builder: (context, state) {
+                  final rawMonth = state.uri.queryParameters['month'];
+                  DateTime? parsedMonth;
+                  if (rawMonth != null) {
+                    final parts = rawMonth.split('-');
+                    if (parts.length == 2) {
+                      final y = int.tryParse(parts[0]);
+                      final m = int.tryParse(parts[1]);
+                      if (y != null && m != null && m >= 1 && m <= 12) {
+                        parsedMonth = DateTime(y, m);
+                      }
+                    }
+                  }
+                  return TransactionsScreen(
+                    initialAccountId: state.uri.queryParameters['account'],
+                    initialMacroarea: Macroarea.tryParse(
+                      state.uri.queryParameters['macroarea'],
+                    ),
+                    initialMonth: parsedMonth,
+                  );
+                },
                 routes: [
                   _route(
                     ':id',

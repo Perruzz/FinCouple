@@ -52,22 +52,37 @@ class AppIcon extends StatelessWidget {
 /// Colori di un badge pastello calibrati sul tema (chiaro o Soft Dark).
 abstract final class BadgeTint {
   /// Sfondo pastello: la tinta diluita sulla superficie della card.
-  static Color background(BuildContext context, Color tint) => Color.alphaBlend(
-    tint.withValues(alpha: context.isDark ? 0.26 : 0.2),
-    context.colors.surface,
+  static Color background(BuildContext context, Color tint) => backgroundFor(
+    tint,
+    surface: context.colors.surface,
+    dark: context.isDark,
+  );
+
+  /// Variante pura di [background], usabile anche nei test senza [BuildContext].
+  static Color backgroundFor(
+    Color tint, {
+    required Color surface,
+    required bool dark,
+  }) => Color.alphaBlend(
+    tint.withValues(alpha: dark ? 0.26 : 0.2),
+    surface,
   );
 
   /// Colore dell'icona ad alto contrasto rispetto allo sfondo pastello.
-  static Color foreground(BuildContext context, Color tint) {
+  static Color foreground(BuildContext context, Color tint) =>
+      foregroundFor(tint, dark: context.isDark);
+
+  /// Variante pura di [foreground], usabile anche nei test senza [BuildContext].
+  static Color foregroundFor(Color tint, {required bool dark}) {
     final hsl = HSLColor.fromColor(tint);
-    if (context.isDark) {
+    if (dark) {
       return hsl
           .withLightness(0.84)
           .withSaturation(math.min(1, hsl.saturation * 0.9 + 0.08))
           .toColor();
     }
     return hsl
-        .withLightness(0.3)
+        .withLightness(0.26)
         .withSaturation(math.min(1, hsl.saturation * 1.15 + 0.05))
         .toColor();
   }

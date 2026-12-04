@@ -99,11 +99,16 @@ class SalaryEngine {
   List<Partner> get _partners =>
       data.mode == DataMode.cloud ? [data.me] : data.partners;
 
-  /// Serie di stipendi (con conto di accredito) di un partner.
+  /// Serie di stipendi (con conto di accredito attivo) di un partner.
   Iterable<List<Income>> _salarySeries(Partner p) => groupBy(
     data
         .incomesOf(p.id)
-        .where((i) => i.kind == IncomeKind.salary && i.accountId != null),
+        .where(
+          (i) =>
+              i.kind == IncomeKind.salary &&
+              i.accountId != null &&
+              data.accountById[i.accountId!]?.isArchived != true,
+        ),
     (Income i) => i.seriesId,
   ).values;
 
@@ -157,20 +162,24 @@ class SalaryEngine {
   List<SalaryOccurrence> pending({bool includeSnoozed = false}) {
     final result = <SalaryOccurrence>[];
     final thisMonth = Dates.startOfMonth(_today);
+    final months = [
+      Dates.addMonths(thisMonth, -1, preferredDay: 1),
+      thisMonth,
+      // Paga al giorno 1 anticipata agli ultimi giorni del mese precedente.
+      Dates.addMonths(thisMonth, 1, preferredDay: 1),
+    ];
     for (final partner in _partners) {
       for (final versions in _salarySeries(partner)) {
-        for (final month in [
-          Dates.addMonths(thisMonth, -1, preferredDay: 1),
-          thisMonth,
-        ]) {
+        final seriesCreated = versions
+            .map((v) => Dates.dateOnly(v.createdAt))
+            .reduce((a, b) => a.isBefore(b) ? a : b);
+        for (final month in months) {
           final occ = occurrence(partner, versions, month);
           if (occ == null || occ.isConfirmed) continue;
           if (_today.isBefore(occ.creditDate)) continue;
           if (_today.isAfter(Dates.addDays(occ.payDate, windowDays))) continue;
-          // Stipendio inserito dopo il giorno di paga: niente da confermare.
-          if (Dates.dateOnly(occ.income.createdAt).isAfter(occ.payDate)) {
-            continue;
-          }
+          // Serie creata dopo il giorno di paga: niente da confermare.
+          if (seriesCreated.isAfter(occ.payDate)) continue;
           if (!includeSnoozed && snoozed.contains(occ.key)) continue;
           result.add(occ);
         }

@@ -40,7 +40,7 @@ Map<DateTime, List<CalendarEvent>> calendarEvents(Ref ref, DateTime month) {
 List<CalendarEvent> upcomingEvents(Ref ref, {int days = 90}) {
   final engine = ref.watch(forecastEngineProvider);
   if (engine == null) return const [];
-  final today = Dates.today();
+  final today = engine.data.today;
   return engine.eventsBetween(today, Dates.addDays(today, days));
 }
 

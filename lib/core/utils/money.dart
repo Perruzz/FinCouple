@@ -36,20 +36,22 @@ abstract final class Money {
     bool showSign = false,
     bool decimals = true,
   }) {
-    final negative = cents < 0;
+    final roundedUnits = decimals ? cents.abs() : (cents.abs() / 100).round();
+    final negative = cents < 0 && roundedUnits > 0;
     final body = decimals
         ? _amount.format(cents.abs() / 100)
         // Senza decimali l'importo viene arrotondato all'euro (KPI compatti).
-        : _amountNoDecimals.format((cents.abs() / 100).round());
+        : _amountNoDecimals.format(roundedUnits);
     final plus = L10n.isEnglish ? '+' : '+ ';
-    final sign = negative ? _minus : (showSign && cents > 0 ? plus : '');
+    final sign = negative ? _minus : (showSign && cents > 0 && roundedUnits > 0 ? plus : '');
     return '$sign$_euro$body';
   }
 
   /// Formato senza decimali per importi tondi e grafici (`€ 1.250`).
   static String formatRounded(int cents) {
-    final negative = cents < 0;
-    final body = _amountNoDecimals.format((cents.abs() / 100).round());
+    final rounded = (cents.abs() / 100).round();
+    final negative = cents < 0 && rounded > 0;
+    final body = _amountNoDecimals.format(rounded);
     return '${negative ? _minus : ''}$_euro$body';
   }
 
@@ -58,13 +60,19 @@ abstract final class Money {
   static String compact(int cents) {
     final euros = cents / 100;
     final abs = euros.abs();
-    final sign = euros < 0 ? '−' : '';
     final millions = L10n.isEnglish ? 'M' : ' Mln';
-    if (abs >= 1000000) {
+    // Evita "€ 1.000k" a 999.950–999.999 € e "−€ 0" tra -49 e -1 centesimi.
+    if (abs >= 999950) {
+      final sign = euros < 0 ? _minus : '';
       return '$sign$_euro${_compact.format(abs / 1000000)}$millions';
     }
-    if (abs >= 1000) return '$sign$_euro${_compact.format(abs / 1000)}k';
-    return '$sign$_euro${_amountNoDecimals.format(abs)}';
+    if (abs >= 1000) {
+      final sign = euros < 0 ? _minus : '';
+      return '$sign$_euro${_compact.format(abs / 1000)}k';
+    }
+    final rounded = abs.round();
+    final sign = euros < 0 && rounded > 0 ? _minus : '';
+    return '$sign$_euro${_amountNoDecimals.format(rounded)}';
   }
 
   /// Segnaposto mostrato al posto degli importi con la "Privacy Occhio".
@@ -104,13 +112,15 @@ abstract final class Money {
     }
     var s = input
         .replaceAll('€', '')
-        .replaceAll('EUR', '')
+        .replaceAll(RegExp('eur', caseSensitive: false), '')
         .replaceAll(RegExp(r'\s'), '')
         .replaceAll('−', '-');
     if (s.isEmpty) return null;
     var negative = false;
     if (s.startsWith('-')) {
       negative = true;
+      s = s.substring(1);
+    } else if (s.startsWith('+')) {
       s = s.substring(1);
     }
     if (s.isEmpty || RegExp(r'[^0-9.,]').hasMatch(s)) return null;
@@ -128,15 +138,23 @@ abstract final class Money {
           .replaceAll(RegExp(r'[.,]'), '');
       decimalPart = s.substring(decimalIndex + 1);
     } else if (lastComma >= 0) {
-      integerPart = s.substring(0, lastComma).replaceAll(',', '');
+      if (','.allMatches(s).length > 1) return null;
+      integerPart = s.substring(0, lastComma);
       decimalPart = s.substring(lastComma + 1);
     } else if (lastDot >= 0) {
-      final after = s.substring(lastDot + 1);
-      final dotCount = '.'.allMatches(s).length;
-      // `1.250` o `1.250.000` → separatore delle migliaia (stile italiano).
-      if (after.length == 3 && (dotCount > 1 || s.length > 4)) {
+      final parts = s.split('.');
+      final dotCount = parts.length - 1;
+      final after = parts.last;
+      final validThousands =
+          parts.first.isNotEmpty &&
+          parts.first != '0' &&
+          parts.skip(1).every((g) => g.length == 3);
+      // `1.250` o `1.250.000` → separatore delle migliaia (stile italiano);
+      // `0.250` resta decimale e `1.234.56` viene rifiutato.
+      if (dotCount > 1) {
+        if (!validThousands) return null;
         integerPart = s.replaceAll('.', '');
-      } else if (dotCount > 1) {
+      } else if (after.length == 3 && validThousands && s.length > 4) {
         integerPart = s.replaceAll('.', '');
       } else {
         integerPart = s.substring(0, lastDot);
@@ -147,12 +165,27 @@ abstract final class Money {
     }
 
     if (integerPart.isEmpty) integerPart = '0';
-    if (decimalPart.length > 2) decimalPart = decimalPart.substring(0, 2);
-    decimalPart = decimalPart.padRight(2, '0');
+    var whole = int.tryParse(integerPart);
+    if (whole == null) return null;
 
-    final whole = int.tryParse(integerPart);
-    final fraction = int.tryParse(decimalPart);
-    if (whole == null || fraction == null) return null;
+    int fraction;
+    if (decimalPart.isEmpty) {
+      fraction = 0;
+    } else if (decimalPart.length <= 2) {
+      final parsed = int.tryParse(decimalPart.padRight(2, '0'));
+      if (parsed == null) return null;
+      fraction = parsed;
+    } else {
+      // Arrotondamento commerciale alla seconda cifra decimale (es. 12,999 → 13,00).
+      final head = int.tryParse(decimalPart.substring(0, 2));
+      final third = int.tryParse(decimalPart[2]);
+      if (head == null || third == null) return null;
+      fraction = head + (third >= 5 ? 1 : 0);
+      if (fraction >= 100) {
+        whole += 1;
+        fraction -= 100;
+      }
+    }
     final cents = whole * 100 + fraction;
     return negative ? -cents : cents;
   }

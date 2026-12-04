@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/portfolio.dart';
+import '../../../core/l10n/l10n.dart';
 
 /// Strumento trovato con la ricerca (autocomplete del ticker).
 class InstrumentSuggestion {
@@ -58,7 +59,7 @@ class MarketPriceService {
   final Duration timeout;
   final DateTime Function() _clock;
 
-  static const userAgent = 'FinCouple/1.2';
+  static const userAgent = 'FinCouple/1.3';
   static const _yahooHosts = [
     'query1.finance.yahoo.com',
     'query2.finance.yahoo.com',
@@ -79,6 +80,16 @@ class MarketPriceService {
     'LINK': 'chainlink',
     'USDT': 'tether',
     'USDC': 'usd-coin',
+    'POL': 'polygon-ecosystem-token',
+    'MATIC': 'polygon-ecosystem-token',
+    'ATOM': 'cosmos',
+    'UNI': 'uniswap',
+    'XLM': 'stellar',
+    'NEAR': 'near',
+    'SUI': 'sui',
+    'TON': 'the-open-network',
+    'ARB': 'arbitrum',
+    'OP': 'optimism',
   };
 
   // ============================================================== richieste
@@ -96,8 +107,8 @@ class MarketPriceService {
     return parseSearch(json);
   }
 
-  /// Ultima quotazione di [symbol]. Per le crypto, se Yahoo non risponde,
-  /// prova CoinGecko.
+  /// Ultima quotazione di [symbol]. Per le crypto, se Yahoo non risponde
+  /// (incluso HTTP 429), prova il provider indipendente CoinGecko.
   Future<MarketQuote> fetchQuote(String symbol, {InstrumentType? type}) async {
     final key = PortfolioMath.quoteKey(symbol);
     try {
@@ -107,13 +118,17 @@ class MarketPriceService {
       );
       final quote = parseChart(json, fetchedAt: _clock(), requested: key);
       if (quote == null) {
-        throw MarketDataException('Nessun prezzo per $key');
+        throw MarketDataException(L10n.current.marketErrorNoPrice(key));
       }
       return quote;
-    } on MarketDataException catch (e) {
-      final crypto = type == InstrumentType.crypto || _cryptoParts(key) != null;
-      if (e.rateLimited || !crypto) rethrow;
-      final fallback = await _coinGecko(key);
+    } on MarketDataException {
+      final isCrypto =
+          type == InstrumentType.crypto || _cryptoParts(key) != null;
+      if (!isCrypto) rethrow;
+      final fallback = await _coinGecko(
+        key,
+        allowBare: type == InstrumentType.crypto,
+      );
       if (fallback == null) rethrow;
       return fallback;
     }
@@ -121,9 +136,11 @@ class MarketPriceService {
 
   /// Euro per un'unità di ciascuna valuta (es. `USD` → 0,92). Prima Yahoo
   /// (`USDEUR=X`), poi i tassi di riferimento BCE per quelle mancanti.
+  /// Con [skipYahoo] interroga direttamente la BCE (es. durante un 429 di Yahoo).
   Future<Map<String, MarketQuote>> fetchFxRates(
-    Iterable<String> currencies,
-  ) async {
+    Iterable<String> currencies, {
+    bool skipYahoo = false,
+  }) async {
     final wanted = {
       for (final c in currencies)
         if (c.trim().isNotEmpty && c.trim().toUpperCase() != 'EUR')
@@ -131,7 +148,7 @@ class MarketPriceService {
     };
     final result = <String, MarketQuote>{};
     if (wanted.isEmpty) return result;
-    var rateLimited = false;
+    var rateLimited = skipYahoo;
     for (final currency in wanted) {
       if (rateLimited) break;
       try {
@@ -186,8 +203,11 @@ class MarketPriceService {
     source: source,
   );
 
-  Future<MarketQuote?> _coinGecko(String symbol) async {
-    final parts = _cryptoParts(symbol);
+  Future<MarketQuote?> _coinGecko(
+    String symbol, {
+    bool allowBare = false,
+  }) async {
+    final parts = _cryptoParts(symbol, allowBare: allowBare);
     if (parts == null) return null;
     final (base, vs) = parts;
     final id = _coinGeckoIds[base];
@@ -213,11 +233,19 @@ class MarketPriceService {
     }
   }
 
-  /// `BTC-EUR` → (`BTC`, `EUR`).
-  static (String, String)? _cryptoParts(String symbol) {
+  /// `BTC-EUR` → (`BTC`, `EUR`); con [allowBare] accetta anche `BTC` → (`BTC`, `EUR`).
+  static (String, String)? _cryptoParts(
+    String symbol, {
+    bool allowBare = false,
+  }) {
     final m = RegExp(r'^([A-Z0-9]{2,10})-(EUR|USD)$').firstMatch(symbol);
-    if (m == null || !_coinGeckoIds.containsKey(m.group(1))) return null;
-    return (m.group(1)!, m.group(2)!);
+    if (m != null && _coinGeckoIds.containsKey(m.group(1))) {
+      return (m.group(1)!, m.group(2)!);
+    }
+    if (allowBare && _coinGeckoIds.containsKey(symbol)) {
+      return (symbol, 'EUR');
+    }
+    return null;
   }
 
   Future<Map<String, dynamic>> _yahooJson(
@@ -230,16 +258,16 @@ class MarketPriceService {
         final response = await _get(Uri.https(host, path, query));
         final decoded = jsonDecode(response.body);
         if (decoded is Map<String, dynamic>) return decoded;
-        throw const MarketDataException('Risposta non valida');
+        throw MarketDataException(L10n.current.marketErrorInvalidResponse);
       } on MarketDataException catch (e) {
         // Troppe richieste: non si insiste sull'altro host.
         if (e.rateLimited) rethrow;
         lastError = e;
       } on FormatException {
-        lastError = const MarketDataException('Risposta non valida');
+        lastError = MarketDataException(L10n.current.marketErrorInvalidResponse);
       }
     }
-    throw lastError ?? const MarketDataException('Fonte non raggiungibile');
+    throw lastError ?? MarketDataException(L10n.current.marketErrorUnreachable);
   }
 
   Future<http.Response> _get(Uri uri) async {
@@ -254,7 +282,10 @@ class MarketPriceService {
           )
           .timeout(timeout);
       if (response.statusCode == 429) {
-        throw const MarketDataException('Troppe richieste', rateLimited: true);
+        throw MarketDataException(
+          L10n.current.marketErrorRateLimit,
+          rateLimited: true,
+        );
       }
       if (response.statusCode != 200) {
         throw MarketDataException('HTTP ${response.statusCode}');
@@ -263,9 +294,9 @@ class MarketPriceService {
     } on MarketDataException {
       rethrow;
     } on TimeoutException {
-      throw const MarketDataException('Timeout');
-    } on Object catch (e) {
-      throw MarketDataException('Rete non disponibile: $e');
+      throw MarketDataException(L10n.current.marketErrorTimeout);
+    } on Object {
+      throw MarketDataException(L10n.current.marketErrorOffline);
     }
   }
 
@@ -275,7 +306,8 @@ class MarketPriceService {
   /// Valuta di quotazione normalizzata: i prezzi in centesimi (pence `GBp`,
   /// `GBX`, `ZAc`, `ILA`) vanno divisi per 100.
   static (String, double) normalizeCurrency(String? raw) {
-    final c = (raw ?? 'EUR').trim();
+    final c = (raw ?? '').trim();
+    if (c.isEmpty) return ('EUR', 1);
     return switch (c) {
       'GBp' || 'GBX' => ('GBP', 100),
       'ZAc' => ('ZAR', 100),

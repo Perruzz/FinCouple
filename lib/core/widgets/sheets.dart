@@ -181,7 +181,11 @@ class _MonthPickerState extends State<_MonthPicker> {
             Row(
               children: [
                 IconButton(
-                  onPressed: () => setState(() => _year--),
+                  tooltip: context.l10n.calendarPrevMonth,
+                  onPressed: () {
+                    Haptics.selection();
+                    setState(() => _year--);
+                  },
                   icon: const Icon(AppIcons.chevronLeft),
                 ),
                 Expanded(
@@ -192,33 +196,46 @@ class _MonthPickerState extends State<_MonthPicker> {
                   ),
                 ),
                 IconButton(
-                  onPressed: () => setState(() => _year++),
+                  tooltip: context.l10n.calendarNextMonth,
+                  onPressed: () {
+                    Haptics.selection();
+                    setState(() => _year++);
+                  },
                   icon: const Icon(AppIcons.chevronRight),
                 ),
               ],
             ),
             const SizedBox(height: 8),
-            GridView.count(
+            GridView.builder(
               padding: EdgeInsets.zero,
-              crossAxisCount: 4,
               shrinkWrap: true,
-              mainAxisSpacing: 8,
-              crossAxisSpacing: 8,
-              childAspectRatio: 1.8,
               physics: const NeverScrollableScrollPhysics(),
-              children: [
-                for (var m = 1; m <= 12; m++)
-                  ChoiceChip(
-                    label: Center(
-                      child: Text(Dates.monthOnly(DateTime(_year, m))),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 4,
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
+                mainAxisExtent: 46,
+              ),
+              itemCount: 12,
+              itemBuilder: (context, index) {
+                final m = index + 1;
+                return ChoiceChip(
+                  label: Center(
+                    child: Text(
+                      Dates.monthOnly(DateTime(_year, m)),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    selected:
-                        widget.initial.year == _year &&
-                        widget.initial.month == m,
-                    onSelected: (_) =>
-                        Navigator.pop(context, DateTime(_year, m)),
                   ),
-              ],
+                  selected:
+                      widget.initial.year == _year &&
+                      widget.initial.month == m,
+                  onSelected: (_) {
+                    Haptics.selection();
+                    Navigator.pop(context, DateTime(_year, m));
+                  },
+                );
+              },
             ),
           ],
         ),

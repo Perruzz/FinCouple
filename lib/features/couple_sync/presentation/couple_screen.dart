@@ -9,6 +9,7 @@ import '../../../core/sync/sync_providers.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/money_text.dart';
 import 'ledger_tab.dart';
 import 'shopping_tab.dart';
 import 'wishlist_tab.dart';
@@ -29,6 +30,7 @@ class CoupleScreen extends ConsumerWidget {
                 pinned: true,
                 title: Text(data.couple.name),
                 actions: [
+                  const PrivacyEyeButton(),
                   _Members(data: data),
                   IconButton(
                     tooltip: context.l10n.coupleInviteTooltip,

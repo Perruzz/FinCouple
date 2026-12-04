@@ -7,7 +7,10 @@ import '../../../../core/l10n/l10n.dart';
 import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/dates.dart';
+import '../../../../core/utils/haptics.dart';
+import '../../../../core/utils/money.dart';
 import '../../../../core/widgets/common.dart';
+import '../../../../core/widgets/icon_badge.dart';
 import '../../../../core/widgets/money_text.dart';
 import '../../domain/forecast_engine.dart';
 
@@ -79,33 +82,35 @@ class EventTile extends StatelessWidget {
         owner.displayName,
     ];
     final amountText = event.isUncertain
-        ? '${context.moneyRounded(event.optimisticCents)} – ${context.moneyRounded(event.amountCents)}'
+        ? (context.amountsHidden
+              ? Money.maskedShort
+              : '${context.moneyRounded(event.optimisticCents)} – ${context.moneyRounded(event.amountCents)}')
         : (event.type == CalendarEventType.warranty
               ? ''
               : context.money(event.amountCents, showSign: event.type.isIncome));
 
     return InkWell(
-      onTap: () => _open(context),
+      onTap: () {
+        Haptics.light();
+        _open(context);
+      },
       borderRadius: BorderRadius.circular(14),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
         child: Row(
           children: [
             Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(13),
-                border: event.isUncertain
-                    ? Border.all(
+              decoration: event.isUncertain
+                  ? BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
                         color: color,
                         width: 1.4,
-                        strokeAlign: BorderSide.strokeAlignInside,
-                      )
-                    : null,
-              ),
-              child: Icon(icon, color: color, size: 22),
+                        strokeAlign: BorderSide.strokeAlignOutside,
+                      ),
+                    )
+                  : null,
+              child: IconBadge(icon: icon, tint: color, size: 42),
             ),
             const SizedBox(width: 12),
             Expanded(

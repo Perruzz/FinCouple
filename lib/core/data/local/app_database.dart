@@ -154,6 +154,7 @@ class ScheduledExpenses extends Table with SyncColumns {
   columns: {#coupleId, #occurredOn},
 )
 @TableIndex(name: 'transactions_account_idx', columns: {#accountId})
+@TableIndex(name: 'transactions_to_account_idx', columns: {#toAccountId})
 class Transactions extends Table with SyncColumns {
   TextColumn get coupleId => text()();
   TextColumn get kind => textEnum<TxKind>()();
@@ -183,6 +184,7 @@ class Transactions extends Table with SyncColumns {
 /// Posizioni dei Conti Titoli (v3).
 @UseRowClass(Holding, generateInsertable: true)
 @TableIndex(name: 'holdings_account_idx', columns: {#accountId})
+@TableIndex(name: 'holdings_couple_idx', columns: {#coupleId})
 class Holdings extends Table with SyncColumns {
   TextColumn get coupleId => text()();
   TextColumn get accountId => text()();
@@ -268,8 +270,20 @@ class WishlistItems extends Table with SyncColumns {
   TextColumn get convertedTransactionId => text().nullable()();
 }
 
+/// Soglie di spesa mensili per macroarea (v4).
+@UseRowClass(CategoryBudget, generateInsertable: true)
+@TableIndex(name: 'category_budgets_couple_idx', columns: {#coupleId})
+class CategoryBudgets extends Table with SyncColumns {
+  TextColumn get coupleId => text()();
+  TextColumn get ownerId => text().nullable()();
+  TextColumn get category => text()();
+  IntColumn get monthlyLimitCents => integer()();
+  BoolColumn get isPrivate => boolean()();
+}
+
 /// Coda delle modifiche locali da inviare a Firestore (pattern "outbox").
 @DataClassName('OutboxEntry')
+@TableIndex(name: 'outbox_table_row_idx', columns: {#entityTable, #rowId})
 class OutboxEntries extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get entityTable => text()();
@@ -316,6 +330,7 @@ class RemoteRefs extends Table {
     Holdings,
     IncomeConfirmations,
     MarketQuotes,
+    CategoryBudgets,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -324,8 +339,9 @@ class AppDatabase extends _$AppDatabase {
   /// v2: tabella `remote_refs` per il sync con Firestore.
   /// v3: Conto Titoli (posizioni, quotazioni in cache, compravendite sui
   /// movimenti) e conferme dello stipendio reale.
+  /// v4: soglie mensili per macroarea (`category_budgets`) e indici di query.
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -342,6 +358,25 @@ class AppDatabase extends _$AppDatabase {
         await m.createIndex(confirmationsCoupleIdx);
         await m.createTable(marketQuotes);
       }
+      if (from < 4) {
+        await m.createTable(categoryBudgets);
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS category_budgets_couple_idx '
+          'ON category_budgets (couple_id)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS holdings_couple_idx '
+          'ON holdings (couple_id)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS outbox_table_row_idx '
+          'ON outbox_entries (entity_table, row_id)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS transactions_to_account_idx '
+          'ON transactions (to_account_id)',
+        );
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA journal_mode = WAL');
@@ -351,9 +386,17 @@ class AppDatabase extends _$AppDatabase {
   static QueryExecutor _openConnection() => driftDatabase(name: 'fincouple');
 
   /// Cancella tutti i dati locali (reset demo / logout dal cloud).
-  Future<void> wipe() => transaction(() async {
-    for (final table in allTables) {
-      await delete(table).go();
+  Future<void> wipe() async {
+    await transaction(() async {
+      for (final table in allTables) {
+        await delete(table).go();
+      }
+    });
+    // Svuota il log WAL così i dati eliminati non restano su disco.
+    try {
+      await customStatement('PRAGMA wal_checkpoint(TRUNCATE)');
+    } catch (_) {
+      // Database in memoria nei test: ignora.
     }
-  });
+  }
 }

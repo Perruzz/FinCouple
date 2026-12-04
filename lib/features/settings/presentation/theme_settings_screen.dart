@@ -9,6 +9,7 @@ import '../../../core/theme/pastel_palette.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/icon_badge.dart';
 import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/progress.dart';
 import '../../onboarding/presentation/setup_wizard_screen.dart';
@@ -36,17 +37,29 @@ class ThemeSettingsScreen extends ConsumerWidget {
               segments: [
                 ButtonSegment(
                   value: ThemeMode.system,
-                  label: Text(l10n.themeModeSystem),
+                  label: Text(
+                    l10n.themeModeSystem,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   icon: const Icon(AppIcons.autoMode),
                 ),
                 ButtonSegment(
                   value: ThemeMode.light,
-                  label: Text(l10n.themeModeLight),
+                  label: Text(
+                    l10n.themeModeLight,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   icon: const Icon(AppIcons.lightMode),
                 ),
                 ButtonSegment(
                   value: ThemeMode.dark,
-                  label: Text(l10n.themeModeDark),
+                  label: Text(
+                    l10n.themeModeDark,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   icon: const Icon(AppIcons.darkMode),
                 ),
               ],
@@ -121,9 +134,13 @@ class _Preview extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             child: Row(
               children: [
-                const Icon(AppIcons.duoCart),
+                AppIcon(
+                  AppIcons.duoCart,
+                  size: 22,
+                  color: context.colors.primary,
+                ),
                 const SizedBox(width: 10),
-                const Expanded(child: Text('Esselunga')),
+                Expanded(child: Text(l10n.themePreviewMerchant)),
                 MoneyText(
                   -4520,
                   showSign: true,

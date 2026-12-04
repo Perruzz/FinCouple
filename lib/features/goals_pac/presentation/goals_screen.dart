@@ -6,6 +6,7 @@ import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/sync/sync_providers.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
@@ -61,131 +62,135 @@ class _GoalsBody extends ConsumerWidget {
         .toList();
     final totalSaved = data.goals.fold<int>(0, (s, g) => s + data.savedFor(g));
 
-    return CustomScrollView(
-      slivers: [
-        SliverAppBar(
-          pinned: true,
-          title: Text(context.l10n.goalsTitle),
-          actions: [
-            IconButton(
-              tooltip: context.l10n.netWorthTitle,
-              icon: const Icon(AppIcons.duoBank),
-              onPressed: () => context.push('/net-worth'),
-            ),
-            IconButton(
-              tooltip: context.l10n.whatIfTitle,
-              icon: const Icon(AppIcons.filters),
-              onPressed: () => context.push('/goals/simulator'),
-            ),
-          ],
-        ),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
-          sliver: SliverList.list(
-            children: [
-              ScopeSwitcher(
-                data: data,
-                value: effective,
-                onChanged: (s) =>
-                    ref.read(selectedBudgetScopeProvider.notifier).select(s),
+    return RefreshIndicator(
+      onRefresh: () => ref.read(syncControllerProvider.notifier).syncNow(),
+      edgeOffset: 72,
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          SliverAppBar(
+            pinned: true,
+            title: Text(context.l10n.goalsTitle),
+            actions: [
+              const PrivacyEyeButton(),
+              IconButton(
+                tooltip: context.l10n.netWorthTitle,
+                icon: const AppIcon(AppIcons.duoBank),
+                onPressed: () => context.push('/net-worth'),
               ),
-              const SizedBox(height: 14),
-              if (budget != null)
-                BudgetBreakdownCard(budget: budget).entrance(0),
-              const SizedBox(height: 14),
-              AppCard(
-                onTap: () => context.push('/goals/simulator'),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: context.colors.tertiaryContainer,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Icon(
-                        AppIcons.chartUp,
-                        color: context.colors.tertiary,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            context.l10n.whatIfTitle,
-                            style: context.text.titleSmall,
-                          ),
-                          Text(
-                            context.l10n.whatIfTeaser(Money.formatRounded(15000)),
-                            style: context.text.bodySmall,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Icon(AppIcons.chevronRight),
-                  ],
-                ),
-              ).entrance(1),
-              const SizedBox(height: 18),
-              MutedBox(
-                child: Row(
-                  children: [
-                    const Icon(AppIcons.duoSavings),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        context.l10n.goalsInPots,
-                        style: context.text.titleSmall,
-                      ),
-                    ),
-                    MoneyText(totalSaved, style: context.text.titleMedium),
-                  ],
-                ),
+              IconButton(
+                tooltip: context.l10n.whatIfTitle,
+                icon: const Icon(AppIcons.filters),
+                onPressed: () => context.push('/goals/simulator'),
               ),
-              if (data.goals.isEmpty)
-                EmptyState(
-                  icon: AppIcons.duoTarget,
-                  title: context.l10n.goalsEmptyTitle,
-                  message: context.l10n.goalsEmptyLong,
-                  actionLabel: context.l10n.goalsCreate,
-                  onAction: () => showGoalForm(context),
-                ),
-              if (couple.isNotEmpty) ...[
-                SectionHeader(context.l10n.goalsCouple),
-                for (final (i, g) in couple.indexed)
-                  GoalCard(goal: g, data: data).entrance(i),
-              ],
-              if (mine.isNotEmpty) ...[
-                SectionHeader(context.l10n.goalsPersonalOf(data.me.displayName)),
-                for (final (i, g) in mine.indexed)
-                  GoalCard(goal: g, data: data).entrance(i),
-              ],
-              if (partner.isNotEmpty) ...[
-                SectionHeader(
-                  context.l10n.accountsOf(
-                    data.other?.displayName ?? context.l10n.commonPartner,
-                  ),
-                ),
-                for (final (i, g) in partner.indexed)
-                  GoalCard(goal: g, data: data).entrance(i),
-              ],
-              if (completed.isNotEmpty) ...[
-                SectionHeader(
-                  context.l10n.goalsAchieved,
-                  leading: IconBadge(
-                    icon: AppIcons.duoTrophy,
-                    tint: context.fin.warning,
-                    size: 30,
-                  ),
-                ),
-                for (final g in completed) GoalCard(goal: g, data: data),
-              ],
             ],
           ),
-        ),
-      ],
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
+            sliver: SliverList.list(
+              children: [
+                ScopeSwitcher(
+                  data: data,
+                  value: effective,
+                  onChanged: (s) =>
+                      ref.read(selectedBudgetScopeProvider.notifier).select(s),
+                ),
+                const SizedBox(height: 14),
+                if (budget != null)
+                  BudgetBreakdownCard(budget: budget).entrance(0),
+                const SizedBox(height: 14),
+                AppCard(
+                  onTap: () => context.push('/goals/simulator'),
+                  child: Row(
+                    children: [
+                      IconBadge(
+                        icon: AppIcons.duoWhatIf,
+                        tint: context.colors.tertiary,
+                        size: 42,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              context.l10n.whatIfTitle,
+                              style: context.text.titleSmall,
+                            ),
+                            Text(
+                              context.l10n.whatIfTeaser(
+                                context.moneyRounded(15000),
+                              ),
+                              style: context.text.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(AppIcons.chevronRight),
+                    ],
+                  ),
+                ).entrance(1),
+                const SizedBox(height: 18),
+                MutedBox(
+                  child: Row(
+                    children: [
+                      const AppIcon(AppIcons.duoSavings),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          context.l10n.goalsInPots,
+                          style: context.text.titleSmall,
+                        ),
+                      ),
+                      MoneyText(totalSaved, style: context.text.titleMedium),
+                    ],
+                  ),
+                ),
+                if (data.goals.isEmpty)
+                  EmptyState(
+                    icon: AppIcons.duoTarget,
+                    title: context.l10n.goalsEmptyTitle,
+                    message: context.l10n.goalsEmptyLong,
+                    actionLabel: context.l10n.goalsCreate,
+                    onAction: () => showGoalForm(context),
+                  ),
+                if (couple.isNotEmpty) ...[
+                  SectionHeader(context.l10n.goalsCouple),
+                  for (final (i, g) in couple.indexed)
+                    GoalCard(goal: g, data: data).entrance(i),
+                ],
+                if (mine.isNotEmpty) ...[
+                  SectionHeader(
+                    context.l10n.goalsPersonalOf(data.me.displayName),
+                  ),
+                  for (final (i, g) in mine.indexed)
+                    GoalCard(goal: g, data: data).entrance(i),
+                ],
+                if (partner.isNotEmpty) ...[
+                  SectionHeader(
+                    context.l10n.accountsOf(
+                      data.other?.displayName ?? context.l10n.commonPartner,
+                    ),
+                  ),
+                  for (final (i, g) in partner.indexed)
+                    GoalCard(goal: g, data: data).entrance(i),
+                ],
+                if (completed.isNotEmpty) ...[
+                  SectionHeader(
+                    context.l10n.goalsAchieved,
+                    leading: IconBadge(
+                      icon: AppIcons.duoTrophy,
+                      tint: context.fin.warning,
+                      size: 30,
+                    ),
+                  ),
+                  for (final g in completed) GoalCard(goal: g, data: data),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -273,15 +278,30 @@ class GoalCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                MoneyText(saved, style: context.text.titleMedium),
-                Text(
-                  '  ${context.l10n.goalOf(context.moneyRounded(goal.targetCents))}',
-                  style: context.text.bodySmall,
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        MoneyText(saved, style: context.text.titleMedium),
+                        Text(
+                          '  ${context.l10n.goalOf(context.moneyRounded(goal.targetCents))}',
+                          style: context.text.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 8),
                 Text(
                   Money.percent(progress),
-                  style: context.text.labelLarge?.copyWith(color: color),
+                  style: context.text.labelLarge?.copyWith(
+                    color: BadgeTint.foreground(context, color),
+                  ),
                 ),
               ],
             ),

@@ -14,12 +14,12 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/pastel_palette.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/haptics.dart';
-import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/bouncy_tap.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
 import '../../../core/widgets/icon_badge.dart';
+import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/sheets.dart';
 import '../domain/goal_math.dart';
 
@@ -179,7 +179,7 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
                           Padding(
                             padding: const EdgeInsets.only(right: 8),
                             child: ChoiceChip(
-                              avatar: Icon(AppIcons.goal(k.iconKey), size: 18),
+                              avatar: AppIcon(AppIcons.goal(k.iconKey), size: 18),
                               label: Text(k.label),
                               selected: _kind == k,
                               onSelected: (_) {
@@ -237,7 +237,7 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
                   const SizedBox(height: 12),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(AppIcons.duoCalendar),
+                    leading: const AppIcon(AppIcons.duoCalendar),
                     title: Text(context.l10n.goalFormDate),
                     subtitle: Text(
                       '${Dates.month(_date)} · ${Dates.countdown(_date)}',
@@ -266,8 +266,10 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
                       ],
                       selected: {_isCouple},
                       showSelectedIcon: false,
-                      onSelectionChanged: (s) =>
-                          setState(() => _isCouple = s.first),
+                      onSelectionChanged: (s) {
+                        Haptics.selection();
+                        setState(() => _isCouple = s.first);
+                      },
                     ),
                   if (!_isCouple)
                     AppSwitchTile(
@@ -284,7 +286,7 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
                       children: [
                         Text(
                           context.l10n.goalFormRequiredMonthly(
-                            Money.formatRounded(requiredMonthly),
+                            context.moneyRounded(requiredMonthly),
                           ),
                           style: context.text.titleSmall,
                         ),
@@ -325,25 +327,33 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
                   Text(context.l10n.goalFormColor, style: context.text.labelLarge),
                   const SizedBox(height: 8),
                   Wrap(
-                    spacing: 10,
+                    spacing: 4,
+                    runSpacing: 4,
                     children: [
                       for (var i = 0; i < kAccentSwatches.length; i++)
-                        BouncyTap(
-                          pressedScale: 0.88,
-                          haptic: TapHaptic.selection,
-                          onTap: () => setState(() => _colorIndex = i),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            width: 32,
-                            height: 32,
-                            decoration: BoxDecoration(
-                              color: kAccentSwatches[i],
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: _colorIndex == i
-                                    ? context.colors.onSurface
-                                    : Colors.transparent,
-                                width: 3,
+                        Semantics(
+                          button: true,
+                          selected: _colorIndex == i,
+                          child: BouncyTap(
+                            pressedScale: 0.88,
+                            haptic: TapHaptic.selection,
+                            onTap: () => setState(() => _colorIndex = i),
+                            child: Padding(
+                              padding: const EdgeInsets.all(6),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                width: 32,
+                                height: 32,
+                                decoration: BoxDecoration(
+                                  color: kAccentSwatches[i],
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: _colorIndex == i
+                                        ? context.colors.onSurface
+                                        : Colors.transparent,
+                                    width: 3,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
@@ -373,8 +383,10 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
                     ],
                     selected: {_priority},
                     showSelectedIcon: false,
-                    onSelectionChanged: (s) =>
-                        setState(() => _priority = s.first),
+                    onSelectionChanged: (s) {
+                      Haptics.selection();
+                      setState(() => _priority = s.first);
+                    },
                   ),
                 ],
               ),

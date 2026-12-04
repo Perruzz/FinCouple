@@ -35,4 +35,24 @@ abstract final class LocalDataCleaner {
       debugPrint('Foto degli scontrini non eliminate: $e');
     }
   }
+
+  /// Elimina eventuali PDF/CSV/Excel esportati rimasti nella cartella temp.
+  static Future<void> deleteTempExports() async {
+    try {
+      final tmp = await getTemporaryDirectory();
+      if (!tmp.existsSync()) return;
+      for (final entity in tmp.listSync()) {
+        if (entity is! File) continue;
+        final name = p.basename(entity.path);
+        if (name.startsWith('FinCouple_') &&
+            (name.endsWith('.pdf') ||
+                name.endsWith('.csv') ||
+                name.endsWith('.xlsx'))) {
+          await entity.delete();
+        }
+      }
+    } catch (e) {
+      debugPrint('Export temporanei non eliminati: $e');
+    }
+  }
 }

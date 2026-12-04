@@ -12,6 +12,7 @@ import '../../../core/utils/haptics.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/icon_badge.dart';
 import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/sheets.dart';
 
@@ -99,7 +100,10 @@ class _BodyState extends ConsumerState<_Body> {
                     : Colors.transparent,
                 width: 2,
               ),
-              onTap: () => setState(() => _mode = mode),
+              onTap: () {
+                Haptics.selection();
+                setState(() => _mode = mode);
+              },
               child: Row(
                 children: [
                   Expanded(
@@ -149,13 +153,23 @@ class _BodyState extends ConsumerState<_Body> {
             max: 100,
             divisions: 20,
             label: SplitCalculator.ratioLabel(_ratio),
-            onChanged: (v) => setState(() => _ratio = (v * 100).round()),
+            onChanged: (v) {
+              final next = (v * 100).round();
+              if (next != _ratio) {
+                Haptics.selection();
+                setState(() => _ratio = next);
+              }
+            },
           ),
         ],
         AppCard(
           child: Row(
             children: [
-              const Icon(AppIcons.duoCalculator),
+              AppIcon(
+                AppIcons.duoCalculator,
+                size: 22,
+                color: context.colors.primary,
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -189,7 +203,13 @@ class _BodyState extends ConsumerState<_Body> {
                 max: 50,
                 divisions: 10,
                 label: '${(_buffer / 100).round()}%',
-                onChanged: (v) => setState(() => _buffer = (v * 100).round()),
+                onChanged: (v) {
+                  final next = (v * 100).round();
+                  if (next != _buffer) {
+                    Haptics.selection();
+                    setState(() => _buffer = next);
+                  }
+                },
               ),
             ],
           ),

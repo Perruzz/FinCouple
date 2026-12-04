@@ -224,8 +224,10 @@ class Income implements SyncEntity {
   bool overlapsMonth(DateTime month) {
     final start = Dates.startOfMonth(month);
     final end = Dates.endOfMonth(month);
-    if (validFrom.isAfter(end)) return false;
-    if (validTo != null && validTo!.isBefore(start)) return false;
+    if (Dates.dateOnly(validFrom).isAfter(end)) return false;
+    if (validTo != null && Dates.dateOnly(validTo!).isBefore(start)) {
+      return false;
+    }
     return true;
   }
 

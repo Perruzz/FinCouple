@@ -145,7 +145,7 @@ final class MarketQuotesControllerProvider
 }
 
 String _$marketQuotesControllerHash() =>
-    r'6a243e948eb8592f54ab72c9a846b07c4a53670f';
+    r'ab47d56a87f62c4d8567e401485bafe529f7b120';
 
 /// Aggiorna la cache delle quotazioni: all'apertura dell'app e del Conto
 /// Titoli, con il pull-to-refresh e con un polling leggero mentre il

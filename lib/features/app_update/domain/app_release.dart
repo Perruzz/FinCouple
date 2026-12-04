@@ -57,6 +57,7 @@ class AppRelease {
         final url = asset['browser_download_url'];
         if (name is String &&
             url is String &&
+            url.startsWith('https://') &&
             name.toLowerCase().endsWith('.apk')) {
           apkUrl = url;
           break;

@@ -206,16 +206,16 @@ class OnboardingService {
     final incomes = <Income>[];
 
     void addPartner(PartnerDraft p, PartnerRole role, {Partner? existing}) {
+      final fallbackName = role == PartnerRole.a
+          ? L10n.current.profilePartnerA
+          : L10n.current.profilePartnerB;
+      final resolvedName = p.name.trim().isEmpty ? fallbackName : p.name.trim();
       partners.add(
-        existing?.copyWith(displayName: p.name.trim(), iconKey: p.iconKey) ??
+        existing?.copyWith(displayName: resolvedName, iconKey: p.iconKey) ??
             Partner(
               id: p.id,
               coupleId: coupleId,
-              displayName: p.name.trim().isEmpty
-                  ? (role == PartnerRole.a
-                        ? L10n.current.profilePartnerA
-                        : L10n.current.profilePartnerB)
-                  : p.name.trim(),
+              displayName: resolvedName,
               iconKey: p.iconKey,
               colorIndex: role.index,
               role: role,
@@ -223,9 +223,11 @@ class OnboardingService {
               updatedAt: now,
             ),
       );
+      final validAccounts = p.accounts
+          .where((a) => a.name.trim().isNotEmpty)
+          .toList();
       var order = 0;
-      for (final a in p.accounts) {
-        if (a.name.trim().isEmpty) continue;
+      for (final a in validAccounts) {
         accounts.add(
           Account(
             id: a.id,
@@ -245,8 +247,11 @@ class OnboardingService {
         );
       }
       final mainAccount =
-          p.accounts.where((a) => a.type == AccountType.checking).firstOrNull ??
-          p.accounts.firstOrNull;
+          validAccounts
+              .where((a) => a.type == AccountType.checking)
+              .firstOrNull ??
+          validAccounts.firstOrNull;
+      final clampedPayDay = p.payDay.clamp(1, 31);
       if (p.salaryCents > 0) {
         incomes.add(
           Income(
@@ -257,7 +262,7 @@ class OnboardingService {
             label: IncomeKind.salary.label,
             kind: IncomeKind.salary,
             amountCents: p.salaryCents,
-            payDay: p.payDay,
+            payDay: clampedPayDay,
             accountId: mainAccount?.id,
             hasThirteenth: p.thirteenth,
             thirteenthMonth: 12,
@@ -324,12 +329,18 @@ class OnboardingService {
       }
     }
 
+    final meName = draft.me.name.trim().isEmpty
+        ? L10n.current.profilePartnerA
+        : draft.me.name.trim();
+    final partnerName = draft.partner.name.trim().isEmpty
+        ? L10n.current.profilePartnerB
+        : draft.partner.name.trim();
     final couples = createCouple
         ? [
             Couple(
               id: coupleId,
               name: draft.coupleName.trim().isEmpty
-                  ? '${draft.me.name.trim()} & ${draft.partner.name.trim()}'
+                  ? '$meName & $partnerName'
                   : draft.coupleName.trim(),
               inviteCode: Ids.inviteCode(),
               splitMode: draft.splitMode,

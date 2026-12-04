@@ -171,6 +171,27 @@ const recurring = (id, owner, accountId, isShared) => ({
   reminder_days_before: 2,
 });
 
+const scheduled = (id, owner, accountId, isShared) => ({
+  ...base(id),
+  owner_id: owner,
+  account_id: accountId,
+  title: 'Assicurazione',
+  category: 'auto',
+  note: null,
+  due_date: '2027-03-15',
+  period_end: null,
+  is_uncertain: false,
+  amount_cents: 45000,
+  min_amount_cents: null,
+  max_amount_cents: null,
+  status: 'planned',
+  converted_transaction_id: null,
+  reminder_days_before: 14,
+  is_shared: isShared,
+  split_mode: isShared ? 'equal' : null,
+  split_ratio_a_bp: null,
+});
+
 const receipt = (id, owner, visible) => ({
   ...base(id),
   owner_id: owner,
@@ -251,6 +272,14 @@ const confirmation = (id, partnerId, extra = {}) => ({
   ...extra,
 });
 
+const categoryBudget = (id, ownerId, { category = 'alimentari', limit = 50000, isPrivate = false } = {}) => ({
+  ...base(id),
+  owner_id: ownerId,
+  category,
+  monthly_limit_cents: limit,
+  is_private: ownerId === null ? false : isPrivate,
+});
+
 const db = (uid) => env.authenticatedContext(uid).firestore();
 const p = (...segments) => segments.join('/');
 const cpath = (...segments) => p('couples', C, ...segments);
@@ -288,6 +317,9 @@ async function seedPairedCouple() {
     await set(cpath('recurring_rules', 'r-bal'), recurring('r-bal', PA, 'a-bal', false));
     await set(cpath('recurring_rules', 'r-tra'), recurring('r-tra', PA, 'a-tra', false));
     await set(cpath('recurring_rules', 'r-shared'), recurring('r-shared', PA, 'a-priv', true));
+    await set(cpath('recurring_rules', 'r-joint'), recurring('r-joint', null, 'joint', true));
+    await set(cpath('scheduled_expenses', 's-a'), scheduled('s-a', PA, 'a-tra', false));
+    await set(cpath('scheduled_expenses', 's-couple'), scheduled('s-couple', null, 'joint', true));
     await set(cpath('receipts', 'rc-priv'), receipt('rc-priv', PA, false));
     await set(cpath('receipts', 'rc-vis'), receipt('rc-vis', PA, true));
     await set(cpath('wishlist_items', 'w-gift'), wish('w-gift', PA, PB));
@@ -298,6 +330,9 @@ async function seedPairedCouple() {
     await set(cpath('accounts', 'a-tra', 'holdings', 'h-tra'), holding('h-tra', 'a-tra'));
     await set(cpath('accounts', 'joint', 'holdings', 'h-joint'), holding('h-joint', 'joint'));
     await set(cpath('income_confirmations', 'c-a'), confirmation('c-a', PA));
+    await set(cpath('category_budgets', 'cb-couple'), categoryBudget('cb-couple', null));
+    await set(cpath('category_budgets', 'cb-a-pub'), categoryBudget('cb-a-pub', PA, { category: 'ristoranti', limit: 20000, isPrivate: false }));
+    await set(cpath('category_budgets', 'cb-a-priv'), categoryBudget('cb-a-priv', PA, { category: 'shopping', limit: 15000, isPrivate: true }));
   });
 }
 
@@ -578,6 +613,55 @@ describe('obiettivi, ricorrenze, scontrini, wishlist, entrate', () => {
     await assertFails(getDoc(doc(db(B), cpath('recurring_rules', 'r-bal'))));
   });
 
+  test('ricorrenze e programmate: passaggio owner_id tra personale e coppia consentito solo al titolare/membro', async () => {
+    // Anna sposta la propria ricorrenza su conto cointestato (PA → null) e la riporta personale (null → PA).
+    await assertSucceeds(
+      setDoc(doc(db(A), cpath('recurring_rules', 'r-tra')), recurring('r-tra', null, 'joint', true), { merge: true }),
+    );
+    await assertSucceeds(
+      setDoc(doc(db(A), cpath('recurring_rules', 'r-joint')), recurring('r-joint', PA, 'a-tra', false), { merge: true }),
+    );
+    // Anna non può intestare una ricorrenza a Luca (PA → PB o null → PB).
+    await assertFails(
+      setDoc(doc(db(A), cpath('recurring_rules', 'r-bal')), recurring('r-bal', PB, 'b-own', false), { merge: true }),
+    );
+    // Luca non può toccare una ricorrenza personale di Anna né spostarla a coppia o a sé.
+    await assertFails(
+      setDoc(doc(db(B), cpath('recurring_rules', 'r-bal')), recurring('r-bal', null, 'joint', true), { merge: true }),
+    );
+    await assertFails(
+      setDoc(doc(db(B), cpath('recurring_rules', 'r-bal')), recurring('r-bal', PB, 'b-own', false), { merge: true }),
+    );
+
+    // Spese programmate: Anna sposta la propria tra personale (PA) e condivisa (null) e viceversa.
+    await assertSucceeds(
+      setDoc(doc(db(A), cpath('scheduled_expenses', 's-a')), scheduled('s-a', null, 'joint', true), { merge: true }),
+    );
+    await assertSucceeds(
+      setDoc(doc(db(A), cpath('scheduled_expenses', 's-couple')), scheduled('s-couple', PA, 'a-tra', false), { merge: true }),
+    );
+    // Luca può rendere personale una programmata condivisa (null → PB), ma non toccare quella di Anna o intestare ad Anna.
+    await assertSucceeds(
+      setDoc(doc(db(B), cpath('scheduled_expenses', 's-a')), scheduled('s-a', PB, 'b-own', false), { merge: true }),
+    );
+    await assertFails(
+      setDoc(doc(db(A), cpath('scheduled_expenses', 's-a')), scheduled('s-a', PA, 'a-tra', false), { merge: true }),
+    );
+    await assertFails(
+      setDoc(doc(db(B), cpath('scheduled_expenses', 's-couple')), scheduled('s-couple', null, 'joint', true), { merge: true }),
+    );
+    await assertFails(
+      setDoc(doc(db(A), cpath('scheduled_expenses', 's-couple')), scheduled('s-couple', PB, 'b-own', false), { merge: true }),
+    );
+    // Estraneo sempre negato.
+    await assertFails(
+      setDoc(doc(db(X), cpath('recurring_rules', 'r-tra')), recurring('r-tra', null, 'joint', true), { merge: true }),
+    );
+    await assertFails(
+      setDoc(doc(db(X), cpath('scheduled_expenses', 's-couple')), scheduled('s-couple', null, 'joint', true), { merge: true }),
+    );
+  });
+
   test('scontrini: del proprietario o resi visibili al partner', async () => {
     const receipts = collection(db(B), cpath('receipts'));
     await assertSucceeds(getDocs(query(receipts, where('owner_id', '==', PB))));
@@ -693,6 +777,44 @@ describe('stipendi confermati', () => {
     await assertFails(setDoc(path('v3'), confirmation('v3', PA, { account_id: null })));
     await assertFails(setDoc(path('v4'), confirmation('v4', PA, { month: '2026-11' })));
     await assertSucceeds(setDoc(path('v5'), confirmation('v5', PA, { amount_cents: 0, account_id: null, transaction_id: null })));
+  });
+});
+
+describe('soglie mensili di categoria (category_budgets)', () => {
+  beforeEach(seedPairedCouple);
+
+  test('privacy: coppia e pubbliche leggibili, private invisibili al partner', async () => {
+    const budgets = collection(db(B), cpath('category_budgets'));
+    await assertSucceeds(getDocs(query(budgets, where('owner_id', '==', null))));
+    await assertSucceeds(getDocs(query(budgets, where('owner_id', '==', PB))));
+    await assertSucceeds(getDocs(query(budgets, where('is_private', '==', false))));
+    await assertFails(getDocs(budgets));
+    await assertFails(getDoc(doc(db(B), cpath('category_budgets', 'cb-a-priv'))));
+    await assertSucceeds(getDoc(doc(db(A), cpath('category_budgets', 'cb-a-priv'))));
+    await assertFails(getDoc(doc(db(X), cpath('category_budgets', 'cb-couple'))));
+  });
+
+  test('scritture: coppia da entrambi, personali solo dal titolare, vincoli rispettati', async () => {
+    await assertSucceeds(
+      setDoc(doc(db(B), cpath('category_budgets', 'cb-couple')), categoryBudget('cb-couple', null, { limit: 60000 }), { merge: true }),
+    );
+    await assertFails(
+      setDoc(doc(db(B), cpath('category_budgets', 'cb-a-pub')), categoryBudget('cb-a-pub', PA, { limit: 10000 }), { merge: true }),
+    );
+    await assertSucceeds(
+      setDoc(doc(db(B), cpath('category_budgets', 'cb-b-priv')), categoryBudget('cb-b-priv', PB, { category: 'svago', limit: 12000, isPrivate: true })),
+    );
+    // Limite <= 0 o soglia di coppia marcata privata: negato.
+    await assertFails(
+      setDoc(doc(db(A), cpath('category_budgets', 'cb-zero')), categoryBudget('cb-zero', null, { limit: 0 })),
+    );
+    await assertFails(
+      setDoc(doc(db(A), cpath('category_budgets', 'cb-bad-priv')), { ...categoryBudget('cb-bad-priv', null), is_private: true }),
+    );
+    // Non si può trasferire la proprietà di una soglia esistente.
+    await assertFails(
+      setDoc(doc(db(A), cpath('category_budgets', 'cb-a-pub')), categoryBudget('cb-a-pub', PB), { merge: true }),
+    );
   });
 });
 

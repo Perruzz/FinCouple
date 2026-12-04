@@ -28,6 +28,7 @@ class AnimatedProgressBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final target = value.isNaN ? 0.0 : value.clamp(0.0, 1.0);
     final fill = color ?? context.colors.primary;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return ClipRRect(
       borderRadius: BorderRadius.circular(height),
       child: Container(
@@ -35,8 +36,8 @@ class AnimatedProgressBar extends StatelessWidget {
         color: backgroundColor ?? context.fin.surfaceMuted,
         alignment: Alignment.centerLeft,
         child: TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0, end: target),
-          duration: duration,
+          tween: Tween(begin: reduceMotion ? target : 0, end: target),
+          duration: reduceMotion ? Duration.zero : duration,
           curve: Curves.easeOutCubic,
           builder: (context, v, _) => FractionallySizedBox(
             widthFactor: v,
@@ -77,11 +78,14 @@ class ProgressRing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final target = value.isNaN ? 0.0 : value.clamp(0.0, 1.0);
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return SizedBox.square(
       dimension: size,
       child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: target),
-        duration: const Duration(milliseconds: 1100),
+        tween: Tween(begin: reduceMotion ? target : 0, end: target),
+        duration: reduceMotion
+            ? Duration.zero
+            : const Duration(milliseconds: 1100),
         curve: Curves.easeOutCubic,
         builder: (context, v, child) => CustomPaint(
           painter: _RingPainter(
@@ -219,6 +223,9 @@ class _SegmentedBarState extends State<SegmentedBar>
 
   @override
   Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context) && !_controller.isCompleted) {
+      _controller.value = 1;
+    }
     return SizedBox(
       height: widget.height,
       width: double.infinity,

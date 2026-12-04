@@ -8,6 +8,7 @@ import '../../../core/services/biometric_service.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
@@ -49,7 +50,15 @@ class _SecuritySettingsScreenState
     final method = _method ?? l10n.biometricGeneric;
     final controller = ref.read(settingsControllerProvider.notifier);
     if (!enable) {
-      await controller.setBiometricLock(false);
+      // Anche disattivare il blocco richiede la conferma biometrica.
+      final result = await ref
+          .read(appLockProvider.notifier)
+          .authenticate(reason: l10n.securityUnlockWith(method));
+      if (result == AuthResult.success) {
+        await controller.setBiometricLock(false);
+      } else if (mounted) {
+        showSnack(context, l10n.lockFailed);
+      }
       return;
     }
     // Verifica che l'utente riesca davvero a sbloccare prima di attivare.
@@ -128,8 +137,10 @@ class _SecuritySettingsScreenState
                               ChoiceChip(
                                 label: Text(_delayLabel(l10n, seconds)),
                                 selected: settings.lockDelaySeconds == seconds,
-                                onSelected: (_) =>
-                                    controller.setLockDelay(seconds),
+                                onSelected: (_) {
+                                  Haptics.selection();
+                                  controller.setLockDelay(seconds);
+                                },
                               ),
                           ],
                         ),
@@ -160,7 +171,14 @@ class _SecuritySettingsScreenState
                   value: settings.notificationsEnabled,
                   onChanged: (v) async {
                     if (v) {
-                      await NotificationService.instance.requestPermission();
+                      final granted = await NotificationService.instance
+                          .requestPermission();
+                      if (!granted) {
+                        if (context.mounted) {
+                          showSnack(context, l10n.securityNotifDenied);
+                        }
+                        return;
+                      }
                     }
                     await controller.setNotifications(v);
                     if (!v) await NotificationService.instance.cancelAll();

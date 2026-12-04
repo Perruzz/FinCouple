@@ -33,8 +33,12 @@ class TransactionDraft {
     this.exactShareA,
     this.isFixed = false,
     this.receiptId,
+    this.recurringId,
     this.scheduledId,
     this.goalId,
+    this.holdingId,
+    this.quantity,
+    this.isNegativeAdjustment = false,
     this.partnerId,
     this.createdAt,
     this.originalAmountCents,
@@ -65,13 +69,39 @@ class TransactionDraft {
     exactShareA: t.splitMode == SplitMode.exact ? t.shareACents : null,
     isFixed: t.isFixed,
     receiptId: t.receiptId,
+    recurringId: t.recurringId,
     scheduledId: t.scheduledId,
     goalId: t.goalId,
+    holdingId: t.holdingId,
+    quantity: t.quantity,
+    isNegativeAdjustment: t.kind == TxKind.adjustment && t.amountCents < 0,
     partnerId: t.partnerId,
     createdAt: t.createdAt,
     originalAmountCents: t.isShared ? t.amountCents : null,
     originalShareACents: t.isShared ? t.shareACents : null,
     originalSplitMode: t.isShared ? t.splitMode : null,
+  );
+
+  /// Precompila una nuova registrazione duplicando un movimento esistente.
+  factory TransactionDraft.duplicateOf(FinTransaction t) => TransactionDraft(
+    kind: t.kind == TxKind.adjustment || t.kind == TxKind.settlement
+        ? TxKind.expense
+        : t.kind,
+    amountCents: t.amountCents.abs(),
+    accountId: t.accountId,
+    toAccountId: t.kind.hasTarget ? t.toAccountId : null,
+    date: Dates.today(),
+    category: t.macroarea,
+    subcategory: t.subcategory,
+    merchant: t.merchant,
+    note: t.note,
+    isShared: t.isShared,
+    splitMode: t.splitMode ?? SplitMode.proportional,
+    customRatioBp: t.isShared && t.splitMode == SplitMode.custom
+        ? _frozenRatioBp(t.amountCents, t.shareACents)
+        : null,
+    exactShareA: t.splitMode == SplitMode.exact ? t.shareACents : null,
+    isFixed: t.isFixed,
   );
 
   String? id;
@@ -90,8 +120,12 @@ class TransactionDraft {
   int? exactShareA;
   bool isFixed;
   String? receiptId;
+  String? recurringId;
   String? scheduledId;
   String? goalId;
+  String? holdingId;
+  double? quantity;
+  bool isNegativeAdjustment;
   String? partnerId;
   DateTime? createdAt;
 
@@ -179,14 +213,18 @@ class TransactionService {
       }
     }
     final now = DateTime.now();
+    final signedAmount =
+        d.kind == TxKind.adjustment && d.isNegativeAdjustment
+        ? -d.amountCents.abs()
+        : d.amountCents.abs();
     final tx = FinTransaction(
       id: d.id ?? Ids.newId(),
       coupleId: data.couple.id,
       kind: d.kind,
-      amountCents: d.amountCents,
+      amountCents: signedAmount,
       accountId: d.accountId!,
       toAccountId: d.kind.hasTarget ? d.toAccountId : null,
-      partnerId: d.partnerId ?? account?.ownerId ?? data.me.id,
+      partnerId: account?.ownerId ?? d.partnerId ?? data.me.id,
       occurredOn: Dates.dateOnly(d.date),
       category: d.kind == TxKind.transfer ? null : d.category?.name,
       subcategory: d.kind == TxKind.transfer ? null : _clean(d.subcategory),
@@ -198,8 +236,11 @@ class TransactionService {
       shareBCents: shareB,
       isFixed: d.isFixed,
       receiptId: d.receiptId,
+      recurringId: d.recurringId,
       scheduledId: d.scheduledId,
       goalId: d.goalId,
+      holdingId: d.holdingId,
+      quantity: d.quantity,
       createdAt: d.createdAt ?? now,
       updatedAt: now,
     );
@@ -224,14 +265,28 @@ class TransactionService {
   /// "pianificata" (torna nelle previsioni e nella liquidità reale) e un
   /// versamento su obiettivo aggiorna lo stato "completato".
   Future<void> delete(FinTransaction t, {FinanceData? data}) async {
-    await _repo.deleteTransaction(t);
-    await _afterRemovalChange(t, data, removed: true);
+    final actor = data?.mode == DataMode.cloud ? data!.me.id : null;
+    await _repo.inTransaction(() async {
+      await _repo.deleteTransaction(t, actorPartnerId: actor);
+      await _afterRemovalChange(t, data, removed: true);
+    });
   }
 
   /// Annulla una cancellazione (snackbar "Annulla").
   Future<void> restore(FinTransaction t, {FinanceData? data}) async {
-    await _repo.saveTransaction(t.copyWith(deletedAt: null));
-    await _afterRemovalChange(t, data, removed: false);
+    final actor = data?.mode == DataMode.cloud ? data!.me.id : null;
+    await _repo.inTransaction(() async {
+      await _repo.saveTransaction(t.copyWith(deletedAt: null));
+      if (t.receiptId != null) {
+        final receipt = await _repo.getReceipt(t.receiptId!);
+        if (receipt != null &&
+            receipt.deletedAt == null &&
+            (actor == null || receipt.ownerId == actor)) {
+          await _repo.saveReceipt(receipt.copyWith(transactionId: t.id));
+        }
+      }
+      await _afterRemovalChange(t, data, removed: false);
+    });
   }
 
   Future<void> _afterRemovalChange(
@@ -305,6 +360,10 @@ class TransactionService {
     String? toAccountId,
     DateTime? date,
   }) async {
+    if (amountCents <= 0) throw ArgumentError(L10n.current.txErrorAmount);
+    if (toAccountId != null && toAccountId == fromAccountId) {
+      throw ArgumentError(L10n.current.recurringDifferentTarget);
+    }
     final now = DateTime.now();
     final tx = FinTransaction(
       id: Ids.newId(),
@@ -335,6 +394,11 @@ class TransactionService {
     required String accountId,
     bool withdraw = false,
   }) async {
+    if (amountCents <= 0) throw ArgumentError(L10n.current.txErrorAmount);
+    final currentSaved = data.savedFor(goal);
+    if (withdraw && amountCents > currentSaved) {
+      throw ArgumentError(L10n.current.txErrorAmount);
+    }
     final now = DateTime.now();
     final account = data.accountById[accountId];
     final tx = FinTransaction(
@@ -356,11 +420,12 @@ class TransactionService {
       createdAt: now,
       updatedAt: now,
     );
-    await _repo.saveTransaction(tx);
-
-    // Completa (o riapre) l'obiettivo in base al nuovo saldo.
-    final saved = data.savedFor(goal) + (withdraw ? -amountCents : amountCents);
-    await _syncGoalCompletion(goal, saved);
+    await _repo.inTransaction(() async {
+      await _repo.saveTransaction(tx);
+      // Completa (o riapre) l'obiettivo in base al nuovo saldo.
+      final saved = currentSaved + (withdraw ? -amountCents : amountCents);
+      await _syncGoalCompletion(goal, saved);
+    });
     return tx;
   }
 
@@ -370,14 +435,20 @@ class TransactionService {
     TransactionDraft d,
     FinanceData data,
   ) async {
+    if (s.status == ScheduledStatus.converted) {
+      throw StateError('Scheduled expense already converted');
+    }
     d.scheduledId = s.id;
-    final tx = await save(d, data);
-    await _repo.saveScheduled(
-      s.copyWith(
-        status: ScheduledStatus.converted,
-        convertedTransactionId: tx.id,
-      ),
-    );
+    late FinTransaction tx;
+    await _repo.inTransaction(() async {
+      tx = await save(d, data);
+      await _repo.saveScheduled(
+        s.copyWith(
+          status: ScheduledStatus.converted,
+          convertedTransactionId: tx.id,
+        ),
+      );
+    });
     return tx;
   }
 

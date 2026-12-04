@@ -101,7 +101,7 @@ class WhatIfResult {
   bool get meetsDeadline =>
       newDate != null && !newDate!.isAfter(Dates.endOfMonth(targetDate));
 
-  bool get pacExhausted => newPac <= 0 && deltaMonthly > 0;
+  bool get pacExhausted => newPac <= 0 && deltaMonthly > basePac;
 }
 
 /// Simulatore: "se aumento il risparmio di X €/mese, di quanti mesi anticipo
@@ -119,6 +119,7 @@ abstract final class WhatIfSimulator {
         ? base
         : GoalMath.requiredMonthly(goal, saved, now: now);
     final newMonthly = math.max(0, effectiveBase + deltaMonthly);
+    final effectiveDelta = newMonthly - effectiveBase;
     final rest = GoalMath.remaining(goal, saved);
     return WhatIfResult(
       baseMonthly: effectiveBase,
@@ -128,7 +129,7 @@ abstract final class WhatIfSimulator {
       baseDate: GoalMath.projectedDate(goal, saved, effectiveBase, now: now),
       newDate: GoalMath.projectedDate(goal, saved, newMonthly, now: now),
       basePac: pacCapacity,
-      newPac: math.max(0, pacCapacity - deltaMonthly),
+      newPac: math.max(0, pacCapacity - effectiveDelta),
       targetDate: goal.targetDate,
     );
   }

@@ -32,6 +32,15 @@ abstract final class SyncVisibility {
     Account? target,
     Goal? goal,
   }) {
+    // Versamento/prelievo su un obiettivo privato personale del proprietario:
+    // non entra mai nella copia condivisa.
+    if (t.goalId != null &&
+        goal != null &&
+        goal.isPrivate &&
+        goal.ownerId != null &&
+        (source == null || goal.ownerId == source.ownerId)) {
+      return false;
+    }
     if (t.isShared || t.kind == TxKind.settlement) return true;
     // I conti cointestati sono sempre trasparenti: basta il loro percorso.
     if (source == null || source.isJoint) return false;
@@ -68,7 +77,13 @@ abstract final class SyncVisibility {
     Account? target,
     Goal? goal,
   }) {
-    if (tx == null) return false;
+    if (tx == null || tx.deletedAt != null) return false;
+    if (tx.goalId != null &&
+        goal != null &&
+        goal.isPrivate &&
+        goal.ownerId == r.ownerId) {
+      return false;
+    }
     if (source != null &&
         (source.isJoint ||
             source.ownerId != r.ownerId ||

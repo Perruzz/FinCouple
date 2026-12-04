@@ -87,69 +87,97 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   onPageChanged: (p) => setState(() => _page = p),
                   itemBuilder: (context, i) {
                     final (icon, title, body) = slides[i];
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 32),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                                width: 180,
-                                height: 180,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: context.colors.surface.withValues(
-                                    alpha: 0.7,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: context.fin.cardShadow,
-                                      blurRadius: 40,
-                                      offset: const Offset(0, 16),
-                                    ),
-                                  ],
-                                ),
-                                alignment: Alignment.center,
-                                child: AppIcon(
-                                  icon,
-                                  size: 88,
-                                  color: BadgeTint.foreground(
-                                    context,
-                                    context.colors.primary,
-                                  ),
-                                  secondaryColor: context.colors.primary,
-                                  secondaryOpacity: 0.45,
-                                ),
-                              )
-                              .animate(key: ValueKey(i))
-                              .scale(
-                                begin: const Offset(0.7, 0.7),
-                                duration: 600.ms,
-                                curve: Curves.easeOutBack,
-                              )
-                              .then()
-                              .shimmer(
-                                duration: 1200.ms,
-                                color: Colors.white24,
-                              ),
-                          const SizedBox(height: 40),
-                          Text(
-                                title,
-                                style: context.text.headlineMedium,
-                                textAlign: TextAlign.center,
-                              )
-                              .animate(key: ValueKey('t$i'))
-                              .fadeIn(delay: 120.ms)
-                              .slideY(begin: 0.2, end: 0),
-                          const SizedBox(height: 14),
-                          Text(
-                            body,
-                            style: context.text.bodyLarge?.copyWith(
-                              color: context.fin.textSecondary,
-                              height: 1.45,
-                            ),
-                            textAlign: TextAlign.center,
-                          ).animate(key: ValueKey('b$i')).fadeIn(delay: 220.ms),
+                    final reduceMotion = MediaQuery.disableAnimationsOf(
+                      context,
+                    );
+                    final emblem = Container(
+                      width: 164,
+                      height: 164,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: context.colors.surface.withValues(alpha: 0.7),
+                        boxShadow: [
+                          BoxShadow(
+                            color: context.fin.cardShadow,
+                            blurRadius: 40,
+                            offset: const Offset(0, 16),
+                          ),
                         ],
+                      ),
+                      alignment: Alignment.center,
+                      child: AppIcon(
+                        icon,
+                        size: 82,
+                        color: BadgeTint.foreground(
+                          context,
+                          context.colors.primary,
+                        ),
+                        secondaryColor: context.colors.primary,
+                        secondaryOpacity: 0.45,
+                      ),
+                    );
+                    final heading = Text(
+                      title,
+                      style: context.text.headlineMedium,
+                      textAlign: TextAlign.center,
+                    );
+                    final description = Text(
+                      body,
+                      style: context.text.bodyLarge?.copyWith(
+                        color: context.fin.textSecondary,
+                        height: 1.45,
+                      ),
+                      textAlign: TextAlign.center,
+                    );
+                    return LayoutBuilder(
+                      builder: (context, constraints) => SingleChildScrollView(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 28,
+                          vertical: 16,
+                        ),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: (constraints.maxHeight - 32).clamp(
+                              0.0,
+                              double.infinity,
+                            ),
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              if (reduceMotion)
+                                emblem
+                              else
+                                emblem
+                                    .animate(key: ValueKey(i))
+                                    .scale(
+                                      begin: const Offset(0.7, 0.7),
+                                      duration: 600.ms,
+                                      curve: Curves.easeOutBack,
+                                    )
+                                    .then()
+                                    .shimmer(
+                                      duration: 1200.ms,
+                                      color: Colors.white24,
+                                    ),
+                              const SizedBox(height: 32),
+                              if (reduceMotion)
+                                heading
+                              else
+                                heading
+                                    .animate(key: ValueKey('t$i'))
+                                    .fadeIn(delay: 120.ms)
+                                    .slideY(begin: 0.2, end: 0),
+                              const SizedBox(height: 14),
+                              if (reduceMotion)
+                                description
+                              else
+                                description
+                                    .animate(key: ValueKey('b$i'))
+                                    .fadeIn(delay: 220.ms),
+                            ],
+                          ),
+                        ),
                       ),
                     );
                   },

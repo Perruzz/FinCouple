@@ -101,6 +101,7 @@ class Fixture {
     int? shareA,
     String? partner,
     bool fixed = false,
+    String? recurringId,
     String? scheduledId,
   }) {
     final a = shared ? (shareA ?? cents ~/ 2) : 0;
@@ -119,6 +120,7 @@ class Fixture {
       shareACents: a,
       shareBCents: shared ? cents - a : 0,
       isFixed: fixed,
+      recurringId: recurringId,
       scheduledId: scheduledId,
       createdAt: on ?? now,
       updatedAt: on ?? now,
@@ -197,6 +199,7 @@ class Fixture {
     Frequency frequency = Frequency.monthly,
     bool shared = false,
     RecurringKind kind = RecurringKind.expense,
+    Macroarea category = Macroarea.casa,
     Account? to,
     bool fixed = true,
     DateTime? start,
@@ -210,7 +213,7 @@ class Fixture {
       kind: kind,
       title: title,
       amountCents: cents,
-      category: kind == RecurringKind.expense ? Macroarea.casa.name : null,
+      category: kind == RecurringKind.expense ? category.name : null,
       frequency: frequency,
       dayOfMonth: day,
       startDate: start ?? DateTime(2025, 1, day),

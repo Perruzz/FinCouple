@@ -2669,7 +2669,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get goalDeadline => 'Scadenza';
 
   @override
-  String get goalPlannedMonthly => 'Quota pianificata';
+  String get goalPlannedMonthly => 'Quota mensile';
 
   @override
   String get goalRequiredMonthly => 'Quota necessaria';
@@ -4672,4 +4672,357 @@ class AppLocalizationsIt extends AppLocalizations {
   String monthCloseAwaiting(Object amount) {
     return 'Entrate previste ancora in arrivo: $amount';
   }
+
+  @override
+  String get errorAccountNotFound => 'Conto non trovato';
+
+  @override
+  String marketErrorNoPrice(Object symbol) {
+    return 'Nessun prezzo per $symbol';
+  }
+
+  @override
+  String get marketErrorInvalidResponse => 'Risposta di mercato non valida';
+
+  @override
+  String get marketErrorUnreachable => 'Fonte dati non raggiungibile';
+
+  @override
+  String get marketErrorRateLimit =>
+      'Troppe richieste, riprova tra qualche minuto';
+
+  @override
+  String get marketErrorTimeout => 'Richiesta scaduta';
+
+  @override
+  String get marketErrorOffline => 'Rete non disponibile';
+
+  @override
+  String reminderBudgetExceededTitle(Object category) {
+    return 'Soglia $category superata';
+  }
+
+  @override
+  String reminderBudgetNearTitle(Object category) {
+    return 'Soglia $category vicina';
+  }
+
+  @override
+  String reminderBudgetMessage(Object spent, Object limit) {
+    return 'Spesi $spent su $limit questo mese';
+  }
+
+  @override
+  String get budgetsSectionTitle => 'Soglie mensili';
+
+  @override
+  String get budgetsAdd => 'Aggiungi soglia';
+
+  @override
+  String get budgetsEdit => 'Modifica soglia';
+
+  @override
+  String get budgetsEmptyTitle => 'Nessuna soglia impostata';
+
+  @override
+  String get budgetsEmptyMessage =>
+      'Imposta un tetto mensile per le spese che vuoi tenere d\'occhio, come Alimentari o Ristoranti.';
+
+  @override
+  String get budgetsMonthlyLimit => 'Soglia mensile';
+
+  @override
+  String get budgetsScopeCouple => 'Soglia di coppia';
+
+  @override
+  String get budgetsScopePersonal => 'Soglia personale';
+
+  @override
+  String get budgetsPrivateTitle => 'Visibile solo a te';
+
+  @override
+  String get budgetsPrivateSubtitle =>
+      'Il partner non vedrà questa soglia personale';
+
+  @override
+  String budgetsRemaining(Object amount) {
+    return 'Restano $amount';
+  }
+
+  @override
+  String budgetsOver(Object amount) {
+    return 'Oltre di $amount';
+  }
+
+  @override
+  String budgetsOfLimit(Object spent, Object limit) {
+    return '$spent su $limit';
+  }
+
+  @override
+  String get budgetsSaved => 'Soglia salvata';
+
+  @override
+  String get budgetsDeleted => 'Soglia rimossa';
+
+  @override
+  String get budgetsAllUsed =>
+      'Hai già impostato una soglia per tutte le categorie.';
+
+  @override
+  String budgetsSummaryOver(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count soglie superate',
+      one: '1 soglia superata',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get budgetsSummaryOnTrack => 'Tutte le soglie in linea';
+
+  @override
+  String get insightsSectionTitle => 'In evidenza';
+
+  @override
+  String insightVsPrevMonth(Object delta) {
+    return '$delta vs mese prec.';
+  }
+
+  @override
+  String insightCategorySpikeTitle(Object category) {
+    return '$category sopra la media';
+  }
+
+  @override
+  String insightCategorySpikeBody(Object delta, Object avg) {
+    return '+$delta rispetto alla media 3 mesi ($avg)';
+  }
+
+  @override
+  String insightCategorySavedTitle(Object category) {
+    return 'Risparmio su $category';
+  }
+
+  @override
+  String insightCategorySavedBody(Object delta, Object avg) {
+    return '−$delta rispetto alla media 3 mesi ($avg)';
+  }
+
+  @override
+  String get insightSavingsUpTitle => 'Tasso di risparmio in crescita';
+
+  @override
+  String insightSavingsUpBody(Object points) {
+    return '+$points punti percentuali rispetto al mese scorso';
+  }
+
+  @override
+  String get insightSavingsDownTitle => 'Risparmio in calo';
+
+  @override
+  String insightSavingsDownBody(Object points) {
+    return '−$points punti percentuali rispetto al mese scorso';
+  }
+
+  @override
+  String get analyticsTapCategoryHint =>
+      'Tocca una categoria per vedere i movimenti';
+
+  @override
+  String get analyticsTotalSpent => 'Totale spese';
+
+  @override
+  String get jointFundingTitle => 'Ricarica conto cointestato';
+
+  @override
+  String jointFundingSubtitle(Object account) {
+    return 'Spese fisse mensili su $account';
+  }
+
+  @override
+  String get jointFundingMonthlyNeed => 'Fabbisogno mensile';
+
+  @override
+  String jointFundingOfTarget(Object paid, Object target) {
+    return '$paid / $target';
+  }
+
+  @override
+  String get jointFundingDone => 'Quota coperta';
+
+  @override
+  String jointFundingRemaining(Object amount) {
+    return 'Mancano $amount';
+  }
+
+  @override
+  String jointFundingTransferCta(Object amount) {
+    return 'Versa $amount';
+  }
+
+  @override
+  String get jointFundingAllCovered =>
+      'Conto cointestato coperto per questo mese';
+
+  @override
+  String get portfolioAllocationTitle => 'Allocazione portafoglio';
+
+  @override
+  String get portfolioCashSlice => 'Liquidità';
+
+  @override
+  String get portfolioCurrencyExposure => 'Esposizione valutaria';
+
+  @override
+  String get portfolioMetricToday => 'Oggi';
+
+  @override
+  String get portfolioMetricTotal => 'Totale';
+
+  @override
+  String portfolioWeight(Object percent) {
+    return '$percent del portafoglio';
+  }
+
+  @override
+  String monthCloseRecapTitle(Object month) {
+    return 'Riepilogo di $month';
+  }
+
+  @override
+  String get monthCloseChecklistTitle => 'Controlli di fine mese';
+
+  @override
+  String get monthCloseCheckSalariesOk => 'Stipendi del mese confermati';
+
+  @override
+  String monthCloseCheckSalariesPending(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stipendi da confermare',
+      one: '1 stipendio da confermare',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get monthCloseCheckLedgerEven => 'Conti tra partner in pari';
+
+  @override
+  String monthCloseCheckLedgerOpen(Object amount) {
+    return 'Pareggio aperto di $amount';
+  }
+
+  @override
+  String get monthCloseOpenAnalytics => 'Apri analisi completa';
+
+  @override
+  String get monthCloseExportPdf => 'Condividi report PDF';
+
+  @override
+  String get recurringSummaryTitle => 'Impegni mensili attivi';
+
+  @override
+  String recurringAnnualTotal(Object amount) {
+    return '$amount / anno';
+  }
+
+  @override
+  String get recurringFixedBills => 'Spese fisse';
+
+  @override
+  String get recurringSubscriptions => 'Abbonamenti';
+
+  @override
+  String get recurringAutoPac => 'Risparmio e PAC';
+
+  @override
+  String recurringIncomeShare(Object percent) {
+    return '$percent delle entrate mensili';
+  }
+
+  @override
+  String txYourShare(Object amount) {
+    return 'Tua quota $amount';
+  }
+
+  @override
+  String txPartnerShare(Object name, Object amount) {
+    return 'Quota $name $amount';
+  }
+
+  @override
+  String get txDuplicate => 'Duplica';
+
+  @override
+  String get txSwapAccounts => 'Inverti conti';
+
+  @override
+  String get txResetFilters => 'Azzera filtri';
+
+  @override
+  String get txPickAnyMonth => 'Scegli un mese…';
+
+  @override
+  String get whatIfApplyToGoal => 'Applica all\'obiettivo';
+
+  @override
+  String whatIfApplied(Object amount) {
+    return 'Quota mensile aggiornata a $amount';
+  }
+
+  @override
+  String get goalWithdrawAll => 'Preleva tutto';
+
+  @override
+  String get goalRemaining => 'Restante';
+
+  @override
+  String get shoppingItemRemoved => 'Voce rimossa';
+
+  @override
+  String shoppingCleared(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count voci completate rimosse',
+      one: '1 voce completata rimossa',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get themePreviewMerchant => 'Supermercato';
+
+  @override
+  String get settingsTooltip => 'Impostazioni';
+
+  @override
+  String get calendarPrevMonth => 'Mese precedente';
+
+  @override
+  String get calendarNextMonth => 'Mese successivo';
+
+  @override
+  String get calendarPrudentialSeries => 'Prudenziale';
+
+  @override
+  String get calendarOptimisticSeries => 'Ottimistico';
+
+  @override
+  String get holdingMoreActions => 'Azioni strumento';
+
+  @override
+  String get cloudShowPassword => 'Mostra password';
+
+  @override
+  String get cloudHidePassword => 'Nascondi password';
+
+  @override
+  String get securityNotifDenied =>
+      'Consenti le notifiche nelle impostazioni del dispositivo';
 }

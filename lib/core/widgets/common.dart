@@ -50,7 +50,12 @@ class SectionHeader extends StatelessWidget {
           ?trailing,
           if (action != null)
             TextButton(
-              onPressed: onAction,
+              onPressed: onAction == null
+                  ? null
+                  : () {
+                      Haptics.light();
+                      onAction!();
+                    },
               style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
               child: Text(action!),
             ),
@@ -214,17 +219,19 @@ class StatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fg = BadgeTint.foreground(context, color);
+    final bg = BadgeTint.background(context, color);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.16),
+        color: bg,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            AppIcon(icon!, size: 13, color: color),
+            AppIcon(icon!, size: 13, color: fg),
             const SizedBox(width: 4),
           ],
           Flexible(
@@ -233,7 +240,7 @@ class StatusPill extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: context.text.labelSmall?.copyWith(
-                color: color,
+                color: fg,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -304,7 +311,10 @@ class FinanceDataBuilder extends ConsumerWidget {
     final async = ref.watch(financeDataProvider);
     return switch (async) {
       AsyncData(:final value) => builder(context, value),
-      AsyncError(:final error) => ErrorView(error: error),
+      AsyncError(:final error) => ErrorView(
+        error: error,
+        onRetry: () => ref.invalidate(financeDataProvider),
+      ),
       _ => const LoadingView(),
     };
   }
@@ -386,7 +396,7 @@ class InfoRow extends StatelessWidget {
     return Row(
       children: [
         if (icon != null) ...[
-          Icon(icon, size: 18, color: context.fin.textSecondary),
+          AppIcon(icon!, size: 18, color: context.fin.textSecondary),
           const SizedBox(width: 10),
         ],
         Expanded(

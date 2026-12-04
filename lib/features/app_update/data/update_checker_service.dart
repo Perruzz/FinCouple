@@ -109,9 +109,10 @@ class UpdateCheckerService {
   Future<void> dismiss(AppRelease release) =>
       _prefs.setString(kDismissedTag, release.tagName);
 
-  /// La release non è ancora stata notificata su questo dispositivo?
+  /// La release non è ancora stata notificata o ignorata su questo dispositivo?
   bool shouldNotify(AppRelease release) =>
       release.tagName != lastNotifiedTag &&
+      release.tagName != dismissedTag &&
       AppVersion.isNewer(release.tagName, installedVersion);
 
   Future<void> markNotified(AppRelease release) =>
@@ -153,11 +154,11 @@ class UpdateCheckerService {
           .timeout(timeout);
       switch (response.statusCode) {
         case 200:
-          await _markChecked(now);
           final json = jsonDecode(utf8.decode(response.bodyBytes));
           final release = json is Map<String, dynamic>
               ? AppRelease.fromGitHub(json)
               : null;
+          await _markChecked(now);
           if (release == null) {
             await _prefs.remove(kLatestRelease);
             return UpdateCheckResult(

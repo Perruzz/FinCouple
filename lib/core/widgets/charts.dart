@@ -53,6 +53,8 @@ class EuroLineChart extends StatelessWidget {
     super.key,
     required this.points,
     this.secondary,
+    this.primaryLabel,
+    this.secondaryLabel,
     this.color,
     this.secondaryColor,
     this.height = 220,
@@ -62,6 +64,8 @@ class EuroLineChart extends StatelessWidget {
 
   final List<SeriesPoint> points;
   final List<SeriesPoint>? secondary;
+  final String? primaryLabel;
+  final String? secondaryLabel;
   final Color? color;
   final Color? secondaryColor;
   final double height;
@@ -103,7 +107,7 @@ class EuroLineChart extends StatelessWidget {
       barWidth: 3,
       isStrokeCapRound: true,
       dashArray: dashed ? [6, 5] : null,
-      dotData: const FlDotData(show: false),
+      dotData: FlDotData(show: series.length == 1),
       belowBarData: BarAreaData(
         show: fill,
         gradient: LinearGradient(
@@ -156,9 +160,12 @@ class EuroLineChart extends StatelessWidget {
                     }
                     return SideTitleWidget(
                       meta: meta,
-                      child: Text(
-                        context.moneyCompact((value * 100).round()),
-                        style: context.text.labelSmall,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          context.moneyCompact((value * 100).round()),
+                          style: context.text.labelSmall,
+                        ),
                       ),
                     );
                   },
@@ -190,15 +197,35 @@ class EuroLineChart extends StatelessWidget {
               touchTooltipData: LineTouchTooltipData(
                 getTooltipColor: (_) => context.colors.inverseSurface,
                 tooltipBorderRadius: BorderRadius.circular(12),
-                getTooltipItems: (spots) => [
-                  for (final s in spots)
-                    LineTooltipItem(
-                      '${monthlyLabels ? Dates.month(points[s.x.round().clamp(0, points.length - 1)].date) : Dates.day(points[s.x.round().clamp(0, points.length - 1)].date)}\n${context.money((s.y * 100).round())}',
-                      context.text.labelMedium!.copyWith(
-                        color: context.colors.onInverseSurface,
-                      ),
-                    ),
-                ],
+                getTooltipItems: (spots) {
+                  final hasSecondary = secondary != null;
+                  return [
+                    for (var i = 0; i < spots.length; i++)
+                      () {
+                        final s = spots[i];
+                        final idx = s.x.round().clamp(0, points.length - 1);
+                        final dateStr = monthlyLabels
+                            ? Dates.month(points[idx].date)
+                            : Dates.day(points[idx].date);
+                        final seriesLabel = hasSecondary
+                            ? (s.barIndex == 0
+                                  ? secondaryLabel
+                                  : primaryLabel)
+                            : primaryLabel;
+                        final amount = context.money((s.y * 100).round());
+                        final header = i == 0 ? '$dateStr\n' : '';
+                        final body = seriesLabel != null
+                            ? '$seriesLabel: $amount'
+                            : amount;
+                        return LineTooltipItem(
+                          '$header$body',
+                          context.text.labelMedium!.copyWith(
+                            color: context.colors.onInverseSurface,
+                          ),
+                        );
+                      }(),
+                  ];
+                },
               ),
             ),
             lineBarsData: [
@@ -238,7 +265,10 @@ class IncomeExpenseBarChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final maxValue = [...incomes, ...expenses].fold<int>(1, math.max) / 100;
+    if (months.isEmpty) return SizedBox(height: height);
+    final maxCents = [...incomes, ...expenses].fold<int>(0, math.max);
+    final maxValue = math.max(maxCents / 100, 10.0);
+    final step = months.length > 6 ? 2 : 1;
     final fin = context.fin;
     return SizedBox(
       height: height,
@@ -263,15 +293,18 @@ class IncomeExpenseBarChart extends StatelessWidget {
               leftTitles: AxisTitles(
                 sideTitles: SideTitles(
                   showTitles: true,
-                  reservedSize: 50,
+                  reservedSize: 54,
                   interval: maxValue / 3,
                   getTitlesWidget: (value, meta) => value == meta.max
                       ? const SizedBox.shrink()
                       : SideTitleWidget(
                           meta: meta,
-                          child: Text(
-                            context.moneyCompact((value * 100).round()),
-                            style: context.text.labelSmall,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              context.moneyCompact((value * 100).round()),
+                              style: context.text.labelSmall,
+                            ),
                           ),
                         ),
                 ),
@@ -282,7 +315,7 @@ class IncomeExpenseBarChart extends StatelessWidget {
                   reservedSize: 24,
                   getTitlesWidget: (value, meta) {
                     final i = value.toInt();
-                    if (i < 0 || i >= months.length) {
+                    if (i < 0 || i >= months.length || i % step != 0) {
                       return const SizedBox.shrink();
                     }
                     return SideTitleWidget(
@@ -300,13 +333,18 @@ class IncomeExpenseBarChart extends StatelessWidget {
               touchTooltipData: BarTouchTooltipData(
                 getTooltipColor: (_) => context.colors.inverseSurface,
                 tooltipBorderRadius: BorderRadius.circular(12),
-                getTooltipItem: (group, groupIndex, rod, rodIndex) =>
-                    BarTooltipItem(
-                      '${rodIndex == 0 ? context.l10n.chartIncome : context.l10n.chartExpenses}\n${context.money((rod.toY * 100).round())}',
-                      context.text.labelMedium!.copyWith(
-                        color: context.colors.onInverseSurface,
-                      ),
+                getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                  final monthLabel =
+                      groupIndex >= 0 && groupIndex < months.length
+                      ? '${Dates.month(months[groupIndex])}\n'
+                      : '';
+                  return BarTooltipItem(
+                    '$monthLabel${rodIndex == 0 ? context.l10n.chartIncome : context.l10n.chartExpenses}: ${context.money((rod.toY * 100).round())}',
+                    context.text.labelMedium!.copyWith(
+                      color: context.colors.onInverseSurface,
                     ),
+                  );
+                },
               ),
             ),
             barGroups: [

@@ -24,6 +24,7 @@ class EntityBundle {
     this.wishlist = const [],
     this.holdings = const [],
     this.confirmations = const [],
+    this.categoryBudgets = const [],
     this.quotes = const [],
   });
 
@@ -39,6 +40,7 @@ class EntityBundle {
   final List<WishlistItem> wishlist;
   final List<Holding> holdings;
   final List<IncomeConfirmation> confirmations;
+  final List<CategoryBudget> categoryBudgets;
 
   /// Quotazioni iniziali della cache locale (non sincronizzate).
   final List<MarketQuote> quotes;
@@ -156,6 +158,12 @@ class FinanceRepository {
             ..orderBy([(t) => OrderingTerm.asc(t.month)]))
           .watch();
 
+  Stream<List<CategoryBudget>> watchCategoryBudgets(String coupleId) =>
+      (_db.select(_db.categoryBudgets)
+            ..where((t) => t.coupleId.equals(coupleId) & t.deletedAt.isNull())
+            ..orderBy([(t) => OrderingTerm.asc(t.category)]))
+          .watch();
+
   Stream<List<MarketQuote>> watchQuotes() =>
       _db.select(_db.marketQuotes).watch();
 
@@ -195,6 +203,10 @@ class FinanceRepository {
 
   Future<IncomeConfirmation?> getConfirmation(String id) => (_db.select(
     _db.incomeConfirmations,
+  )..where((t) => t.id.equals(id))).getSingleOrNull();
+
+  Future<CategoryBudget?> getCategoryBudget(String id) => (_db.select(
+    _db.categoryBudgets,
   )..where((t) => t.id.equals(id))).getSingleOrNull();
 
   Future<List<MarketQuote>> getQuotes() => _db.select(_db.marketQuotes).get();
@@ -317,6 +329,14 @@ class FinanceRepository {
     await _afterWrite(c.tableName, c.id);
   }
 
+  Future<void> saveCategoryBudget(CategoryBudget b) async {
+    final row = b.copyWith(updatedAt: _stamp());
+    await _db
+        .into(_db.categoryBudgets)
+        .insertOnConflictUpdate(row.toInsertable());
+    await _afterWrite(b.tableName, b.id);
+  }
+
   /// Aggiorna la cache delle quotazioni (solo locale, mai sincronizzata).
   Future<void> saveQuotes(Iterable<MarketQuote> quotes) async {
     if (quotes.isEmpty) return;
@@ -336,13 +356,21 @@ class FinanceRepository {
       _db.transaction(action);
 
   // ------------------------------------------------------- soft delete
-  Future<void> deleteTransaction(FinTransaction t) async {
+  /// Elimina (soft) un movimento; se [actorPartnerId] è indicato (modalità
+  /// cloud), scollega lo scontrino solo se appartiene allo stesso partner
+  /// (le regole Firestore consentono al solo proprietario di modificare lo
+  /// scontrino).
+  Future<void> deleteTransaction(
+    FinTransaction t, {
+    String? actorPartnerId,
+  }) async {
     await _db.transaction(() async {
       await saveTransaction(t.copyWith(deletedAt: DateTime.now()));
       // Uno scontrino collegato resta in archivio ma perde il collegamento.
       if (t.receiptId != null) {
         final receipt = await getReceipt(t.receiptId!);
-        if (receipt != null) {
+        if (receipt != null &&
+            (actorPartnerId == null || receipt.ownerId == actorPartnerId)) {
           await saveReceipt(receipt.copyWith(transactionId: null));
         }
       }
@@ -369,6 +397,9 @@ class FinanceRepository {
 
   Future<void> deleteHolding(Holding h) =>
       saveHolding(h.copyWith(deletedAt: DateTime.now()));
+
+  Future<void> deleteCategoryBudget(CategoryBudget b) =>
+      saveCategoryBudget(b.copyWith(deletedAt: DateTime.now()));
 
   /// Un conto con movimenti viene archiviato (chiuso) per non perdere lo storico.
   Future<void> archiveAccount(Account a) =>
@@ -428,7 +459,23 @@ class FinanceRepository {
               )
               ..limit(1))
             .get();
-    return scheduled.isNotEmpty;
+    if (scheduled.isNotEmpty) return true;
+    final holdings =
+        await (_db.select(_db.holdings)
+              ..where(
+                (t) => t.accountId.equals(accountId) & t.deletedAt.isNull(),
+              )
+              ..limit(1))
+            .get();
+    if (holdings.isNotEmpty) return true;
+    final confirmations =
+        await (_db.select(_db.incomeConfirmations)
+              ..where(
+                (t) => t.accountId.equals(accountId) & t.deletedAt.isNull(),
+              )
+              ..limit(1))
+            .get();
+    return confirmations.isNotEmpty;
   }
 
   // ------------------------------------------------------- operazioni
@@ -533,6 +580,9 @@ class FinanceRepository {
       for (final c in bundle.confirmations) {
         await saveConfirmation(c);
       }
+      for (final b in bundle.categoryBudgets) {
+        await saveCategoryBudget(b);
+      }
     });
     await saveQuotes(bundle.quotes);
     onLocalWrite?.call();
@@ -552,26 +602,20 @@ class FinanceRepository {
     required String fallbackPartnerId,
     required Map<String, Account> accounts,
     required int Function(int amount, SplitMode? mode, int? ratioBp) shareA,
+    SplitMode defaultSplitMode = SplitMode.proportional,
+    String? couplePartnerId,
     Set<String> confirmedKeys = const {},
     DateTime? now,
   }) async {
-    final today = DateTime(
-      (now ?? DateTime.now()).year,
-      (now ?? DateTime.now()).month,
-      (now ?? DateTime.now()).day,
-    );
-    final from = DateTime(today.year, today.month - 2, today.day);
+    final today = Dates.dateOnly(now ?? DateTime.now());
+    final from = Dates.addMonths(today, -2);
     final toInsert = <FinTransaction>[];
 
     for (final rule in rules) {
       if (!rule.autoPost || rule.isPaused || rule.deletedAt != null) continue;
       final account = accounts[rule.accountId];
       if (account == null || account.isArchived) continue;
-      final created = DateTime(
-        rule.createdAt.year,
-        rule.createdAt.month,
-        rule.createdAt.day,
-      );
+      final created = Dates.dateOnly(rule.createdAt);
       final start = created.isAfter(from) ? created : from;
       for (final date in rule.occurrencesBetween(start, today)) {
         final id = Ids.recurringOccurrence(rule.id, date);
@@ -589,15 +633,17 @@ class FinanceRepository {
             amountCents: rule.amountCents,
             accountId: rule.accountId,
             toAccountId: rule.toAccountId,
-            partnerId: rule.ownerId ?? account.ownerId ?? fallbackPartnerId,
+            partnerId:
+                rule.ownerId ??
+                account.ownerId ??
+                couplePartnerId ??
+                fallbackPartnerId,
             occurredOn: date,
             category: isTransfer ? null : rule.category,
             subcategory: rule.subcategory,
             merchant: rule.title,
             isShared: shared,
-            splitMode: shared
-                ? (rule.splitMode ?? SplitMode.proportional)
-                : null,
+            splitMode: shared ? (rule.splitMode ?? defaultSplitMode) : null,
             shareACents: a,
             shareBCents: shared ? rule.amountCents - a : 0,
             isFixed: rule.isFixed,
@@ -609,6 +655,9 @@ class FinanceRepository {
       }
     }
 
+    // Controlla fino al mese successivo: uno stipendio con paga il 1° che cade
+    // in un festivo o weekend (es. 1° gennaio) viene anticipato a fine mese.
+    final nextMonth = DateTime(today.year, today.month + 1);
     for (final income in incomes) {
       if (!income.autoPost ||
           income.accountId == null ||
@@ -617,22 +666,11 @@ class FinanceRepository {
       }
       final account = accounts[income.accountId];
       if (account == null || account.isArchived) continue;
-      final created = DateTime(
-        income.createdAt.year,
-        income.createdAt.month,
-        income.createdAt.day,
-      );
-      var month = DateTime(
-        (created.isAfter(from) ? created : from).year,
-        (created.isAfter(from) ? created : from).month,
-      );
-      while (!month.isAfter(today)) {
-        final lastDay = DateTime(month.year, month.month + 1, 0).day;
-        final payDate = DateTime(
-          month.year,
-          month.month,
-          income.payDay > lastDay ? lastDay : income.payDay,
-        );
+      final created = Dates.dateOnly(income.createdAt);
+      final anchor = created.isAfter(from) ? created : from;
+      var month = DateTime(anchor.year, anchor.month);
+      while (!month.isAfter(nextMonth)) {
+        final payDate = Dates.clampedDay(month.year, month.month, income.payDay);
         final creditDate = WorkingDays.onOrBefore(payDate);
         final confirmed = confirmedKeys.contains(
           '${income.seriesId}|${Dates.iso(DateTime(month.year, month.month))}',

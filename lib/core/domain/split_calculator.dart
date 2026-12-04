@@ -50,15 +50,17 @@ abstract final class SplitCalculator {
     }
   }
 
-  /// Divide [amount] secondo [ratioABp]; il centesimo di resto va a B,
-  /// così la somma delle quote coincide sempre con l'importo.
+  /// Divide [amount] secondo [ratioABp] (clamped a 0–10000); la quota di B
+  /// è il complemento, così la somma delle quote coincide sempre con l'importo.
   static ShareSplit split(int amount, int ratioABp) {
-    final a = (amount * ratioABp / fullBp).round();
+    final clamped = ratioABp.clamp(0, fullBp);
+    final a = (amount * clamped / fullBp).round();
     return ShareSplit(a, amount - a);
   }
 
   /// Quote con importi esatti: la quota di B è il complemento di quella di A.
   static ShareSplit exact(int amount, int shareA) {
+    if (amount <= 0) return const ShareSplit(0, 0);
     final a = shareA.clamp(0, amount);
     return ShareSplit(a, amount - a);
   }

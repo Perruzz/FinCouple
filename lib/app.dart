@@ -13,6 +13,7 @@ import 'core/providers/data_providers.dart';
 import 'core/router/app_router.dart';
 import 'core/services/app_lock.dart';
 import 'core/services/notification_service.dart';
+import 'core/services/privacy_shield_service.dart';
 import 'core/sync/sync_providers.dart';
 import 'core/theme/app_theme.dart';
 import 'core/utils/dates.dart';
@@ -46,9 +47,21 @@ class _FinCoupleAppState extends ConsumerState<FinCoupleApp>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _scheduleMidnightRefresh();
-    // Controllo aggiornamenti su GitHub all'avvio (se sono passate 24 ore).
+    final initialSettings = ref.read(settingsControllerProvider);
+    Haptics.enabled = initialSettings.hapticsEnabled;
+    unawaited(
+      PrivacyShieldService.instance.setEnabled(initialSettings.biometricLock),
+    );
+    // Controllo aggiornamenti su GitHub all'avvio (se non bloccata) e retry
+    // dello schermo privacy se il canale nativo non era pronto in initState.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
+      if (!mounted) return;
+      unawaited(
+        PrivacyShieldService.instance.setEnabled(
+          ref.read(settingsControllerProvider).biometricLock,
+        ),
+      );
+      if (!ref.read(appLockProvider).locked) {
         unawaited(ref.read(updateControllerProvider.notifier).checkIfDue());
       }
     });
@@ -62,6 +75,18 @@ class _FinCoupleAppState extends ConsumerState<FinCoupleApp>
     super.dispose();
   }
 
+  void _runActiveHousekeeping() {
+    _refreshIfDayChanged();
+    _scheduleMidnightRefresh();
+    _lastAutoPost = null;
+    final data = ref.read(financeDataOrNullProvider);
+    if (data != null) unawaited(_autoPost(data));
+    _lastQuotesCheck = null;
+    if (data?.hasQuotedHoldings ?? false) _refreshQuotesIfStale();
+    unawaited(ref.read(syncControllerProvider.notifier).syncNow());
+    unawaited(ref.read(updateControllerProvider.notifier).checkIfDue());
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final lock = ref.read(appLockProvider.notifier);
@@ -72,16 +97,10 @@ class _FinCoupleAppState extends ConsumerState<FinCoupleApp>
       case AppLifecycleState.hidden:
         lock.onBackground();
       case AppLifecycleState.resumed:
+        final wasSuspended = lock.isLifecycleSuspended;
         lock.onForeground();
-        _refreshIfDayChanged();
-        _scheduleMidnightRefresh();
-        _lastAutoPost = null;
-        final data = ref.read(financeDataOrNullProvider);
-        if (data != null) unawaited(_autoPost(data));
-        _lastQuotesCheck = null;
-        _refreshQuotesIfStale();
-        unawaited(ref.read(syncControllerProvider.notifier).syncNow());
-        unawaited(ref.read(updateControllerProvider.notifier).checkIfDue());
+        if (wasSuspended || ref.read(appLockProvider).locked) return;
+        _runActiveHousekeeping();
       case AppLifecycleState.detached:
         break;
     }
@@ -160,6 +179,8 @@ class _FinCoupleAppState extends ConsumerState<FinCoupleApp>
                 .toList(),
             coupleId: data.couple.id,
             fallbackPartnerId: data.me.id,
+            couplePartnerId: data.partnerA?.id,
+            defaultSplitMode: data.couple.splitMode,
             accounts: <String, Account>{
               for (final a in data.allAccounts) a.id: a,
             },
@@ -194,7 +215,7 @@ class _FinCoupleAppState extends ConsumerState<FinCoupleApp>
     );
   }
 
-  void _scheduleNotifications() {
+  void _scheduleNotifications({bool clearDelivered = false}) {
     _notificationsDebounce?.cancel();
     _notificationsDebounce = Timer(const Duration(seconds: 2), () {
       if (!mounted) return;
@@ -205,6 +226,7 @@ class _FinCoupleAppState extends ConsumerState<FinCoupleApp>
         NotificationService.instance.reschedule(
           engine.upcomingNotifications(),
           enabled: enabled,
+          clearDelivered: clearDelivered,
         ),
       );
     });
@@ -212,24 +234,50 @@ class _FinCoupleAppState extends ConsumerState<FinCoupleApp>
 
   @override
   Widget build(BuildContext context) {
-    final settings = ref.watch(settingsControllerProvider);
+    final appearance = ref.watch(
+      settingsControllerProvider.select(
+        (s) => (s.palette, s.themeMode, s.privacyMode),
+      ),
+    );
+    final (palette, themeMode, privacyMode) = appearance;
     final router = ref.watch(appRouterProvider);
     final locale = ref.watch(appLocaleProvider);
-    Haptics.enabled = settings.hapticsEnabled;
 
     // Tiene attivo il motore di sincronizzazione (solo in modalità cloud).
     ref.listen(syncControllerProvider, (_, _) {});
+    ref.listen(settingsControllerProvider.select((s) => s.hapticsEnabled), (
+      _,
+      next,
+    ) {
+      Haptics.enabled = next;
+    });
+    ref.listen(settingsControllerProvider.select((s) => s.biometricLock), (
+      _,
+      next,
+    ) {
+      unawaited(PrivacyShieldService.instance.setEnabled(next));
+    });
+    ref.listen(appLockProvider.select((l) => l.locked), (previous, locked) {
+      if (previous == true && !locked) {
+        _runActiveHousekeeping();
+      }
+    });
     ref.listen(financeDataOrNullProvider, (previous, next) {
       if (next == null) return;
-      unawaited(_autoPost(next));
+      if (!ref.read(appLockProvider).locked) {
+        unawaited(_autoPost(next));
+        if (next.hasQuotedHoldings) _refreshQuotesIfStale();
+      }
       _scheduleNotifications();
-      if (next.hasQuotedHoldings) _refreshQuotesIfStale();
     });
     ref.listen(
       settingsControllerProvider.select(
         (s) => (s.notificationsEnabled, s.privacyMode),
       ),
-      (_, _) => _scheduleNotifications(),
+      (previous, next) {
+        final privacyEnabledNow = next.$2 && previous?.$2 != true;
+        _scheduleNotifications(clearDelivered: privacyEnabledNow);
+      },
     );
     ref.listen(appLocaleProvider, (previous, next) {
       if (previous == next) return;
@@ -241,9 +289,9 @@ class _FinCoupleAppState extends ConsumerState<FinCoupleApp>
     return MaterialApp.router(
       title: 'FinCouple',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.build(settings.palette, Brightness.light),
-      darkTheme: AppTheme.build(settings.palette, Brightness.dark),
-      themeMode: settings.themeMode,
+      theme: AppTheme.build(palette, Brightness.light),
+      darkTheme: AppTheme.build(palette, Brightness.dark),
+      themeMode: themeMode,
       // Cambio palette o Light/Soft Dark: AnimatedTheme interpola colori,
       // superfici e FinColors (ThemeExtension.lerp) in modo continuo.
       themeAnimationDuration: const Duration(milliseconds: 550),
@@ -253,7 +301,7 @@ class _FinCoupleAppState extends ConsumerState<FinCoupleApp>
       localizationsDelegates: L10n.localizationsDelegates,
       routerConfig: router,
       builder: (context, child) => PrivacyScope(
-        hidden: settings.privacyMode,
+        hidden: privacyMode,
         child: LockGate(child: child ?? const SizedBox.shrink()),
       ),
     );

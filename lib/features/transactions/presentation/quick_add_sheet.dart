@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -20,6 +22,7 @@ import '../../../core/widgets/amount_keypad.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
+import '../../../core/widgets/icon_badge.dart';
 import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/sheets.dart';
 import '../../ocr_scanner/domain/receipt_parser.dart';
@@ -169,22 +172,20 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
       await Haptics.success();
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
+      final formattedAmount = context.money(tx.amountCents);
       Navigator.of(context).pop(tx);
       messenger.showSnackBar(
         SnackBar(
           content: Text(
             _draft.isEdit
                 ? L10n.current.txUpdated
-                : L10n.current.txSaved(
-                    tx.kind.label,
-                    Money.format(tx.amountCents),
-                  ),
+                : L10n.current.txSaved(tx.kind.label, formattedAmount),
           ),
           action: _draft.isEdit
               ? null
               : SnackBarAction(
                   label: L10n.current.commonUndo,
-                  onPressed: () => service.delete(tx),
+                  onPressed: () => service.delete(tx, data: data),
                 ),
         ),
       );
@@ -196,6 +197,12 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
     }
   }
 
+  String? _defaultTransferTarget(FinanceData data, String? fromId) {
+    final candidates = data.activeAccounts.where((a) => a.id != fromId);
+    final joint = candidates.where((a) => a.isJoint).firstOrNull;
+    return (joint ?? candidates.firstOrNull)?.id;
+  }
+
   @override
   Widget build(BuildContext context) {
     final data = ref.watch(financeDataOrNullProvider);
@@ -203,6 +210,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
     _applyDefaults(data);
 
     final l10n = context.l10n;
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 80;
     final title = widget.convertFrom != null
         ? l10n.txConvertTitle(widget.convertFrom!.title)
         : (_draft.isEdit ? l10n.txEditTitle : l10n.txNewTitle);
@@ -228,7 +236,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                       Navigator.of(context).pop();
                       context.push('/scanner');
                     },
-                    icon: const Icon(AppIcons.duoScan),
+                    icon: const AppIcon(AppIcons.duoScan),
                   ),
           ),
           if (widget.convertFrom == null)
@@ -265,6 +273,14 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                     Haptics.selection();
                     _draft.kind = s.first;
                     if (_draft.kind != TxKind.expense) _draft.isShared = false;
+                    if (_draft.kind == TxKind.transfer &&
+                        (_draft.toAccountId == null ||
+                            _draft.toAccountId == _draft.accountId)) {
+                      _draft.toAccountId = _defaultTransferTarget(
+                        data,
+                        _draft.accountId,
+                      );
+                    }
                   }),
                 ),
               ),
@@ -272,7 +288,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
           _AmountDisplay(
             amount: _amount,
             kind: _draft.kind,
-            compact: _compact(context),
+            compact: _compact(context) || keyboardOpen,
           ),
           Flexible(
             child: SingleChildScrollView(
@@ -360,6 +376,10 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                     selectedId: _draft.accountId,
                     onSelected: (id) => setState(() {
                       _accountTouched = true;
+                      if (_draft.kind == TxKind.transfer &&
+                          _draft.toAccountId == id) {
+                        _draft.toAccountId = _draft.accountId;
+                      }
                       _draft.accountId = id;
                       final account = data.accountById[id];
                       if (!_sharedTouched && _draft.kind == TxKind.expense) {
@@ -368,8 +388,32 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                     }),
                   ),
                   if (_draft.kind == TxKind.transfer) ...[
-                    const SizedBox(height: 14),
-                    _label(context, l10n.recurringToAccount),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(child: _label(context, l10n.recurringToAccount)),
+                        if (_draft.accountId != null &&
+                            _draft.toAccountId != null &&
+                            data.writableAccounts.any(
+                              (a) => a.id == _draft.toAccountId,
+                            ))
+                          TextButton.icon(
+                            style: TextButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            onPressed: () {
+                              Haptics.selection();
+                              setState(() {
+                                final prevFrom = _draft.accountId;
+                                _draft.accountId = _draft.toAccountId;
+                                _draft.toAccountId = prevFrom;
+                              });
+                            },
+                            icon: const Icon(AppIcons.swapVertical, size: 16),
+                            label: Text(l10n.txSwapAccounts),
+                          ),
+                      ],
+                    ),
                     _AccountPicker(
                       data: data,
                       selectedId: _draft.toAccountId,
@@ -448,11 +492,23 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             child: _saving
                 ? SizedBox(
-                    height: 200,
+                    height: keyboardOpen ? 52 : 200,
                     child: LoadingView(message: l10n.commonSaving),
+                  )
+                : keyboardOpen
+                ? SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: _amount.cents > 0 ? () => _save(data) : null,
+                      child: FittedIconLabel(
+                        icon: AppIcons.check,
+                        label: l10n.commonSave,
+                      ),
+                    ),
                   )
                 : AmountKeypad(
                     onKey: _press,
+                    onClear: () => setState(() => _amount = AmountInput.empty),
                     submitEnabled: _amount.cents > 0,
                     onSubmit: () => _save(data),
                     keyHeight: _compact(context)
@@ -524,8 +580,11 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
               label: SplitCalculator.ratioLabel(
                 _draft.customRatioBp ?? data.couple.splitRatioABp,
               ),
-              onChanged: (v) =>
-                  setState(() => _draft.customRatioBp = (v * 100).round()),
+              onChanged: (v) {
+                final bp = (v * 100).round();
+                if (bp != _draft.customRatioBp) Haptics.selection();
+                setState(() => _draft.customRatioBp = bp);
+              },
             ),
           ],
           if (_draft.splitMode == SplitMode.exact) ...[
@@ -572,13 +631,20 @@ class _ShareLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        PartnerAvatar(partner: partner, size: 24, ring: false),
-        const SizedBox(width: 8),
-        Text(context.money(cents), style: context.text.titleSmall),
-      ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            PartnerAvatar(partner: partner, size: 24, ring: false),
+            const SizedBox(width: 8),
+            Text(context.money(cents), style: context.text.titleSmall),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -602,32 +668,35 @@ class _AmountDisplay extends StatelessWidget {
       _ => context.colors.onSurface,
     };
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: compact ? 6 : 14),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
-        children: [
-          Text(
-            L10n.isEnglish ? '€' : '€ ',
-            style: context.text.headlineSmall?.copyWith(
-              color: context.fin.textSecondary,
+      padding: EdgeInsets.symmetric(horizontal: 20, vertical: compact ? 6 : 12),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Text(
+              L10n.isEnglish ? '€' : '€ ',
+              style: context.text.headlineSmall?.copyWith(
+                color: context.fin.textSecondary,
+              ),
             ),
-          ),
-          Text(
-            amount.display,
-            key: ValueKey(amount.text),
-            style: context.text.displaySmall?.copyWith(
-              color: color,
-              fontWeight: FontWeight.w700,
+            Text(
+              amount.display,
+              key: ValueKey(amount.text),
+              style: context.text.displaySmall?.copyWith(
+                color: color,
+                fontWeight: FontWeight.w700,
+              ),
+            ).animate().scaleXY(
+              begin: 0.94,
+              end: 1,
+              duration: 140.ms,
+              curve: Curves.easeOut,
             ),
-          ).animate().scaleXY(
-            begin: 0.94,
-            end: 1,
-            duration: 140.ms,
-            curve: Curves.easeOut,
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -674,7 +743,11 @@ class _MacroareaPicker extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(m.icon, color: color, size: 26),
+                  AppIcon(
+                    m.icon,
+                    color: BadgeTint.foreground(context, color),
+                    size: 26,
+                  ),
                   const SizedBox(height: 6),
                   Text(
                     m.shortLabel,
@@ -753,16 +826,22 @@ class _AccountPicker extends StatelessWidget {
     if (accounts.isEmpty) {
       return Text(context.l10n.txNoAccounts, style: context.text.bodySmall);
     }
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (final a in accounts)
-          ChoiceChip(
-            avatar: Icon(
+    return SizedBox(
+      height: 44,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: accounts.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (context, i) {
+          final a = accounts[i];
+          return ChoiceChip(
+            avatar: AppIcon(
               a.type.icon,
               size: 18,
-              color: accountColor(context, a, data),
+              color: BadgeTint.foreground(
+                context,
+                accountColor(context, a, data),
+              ),
             ),
             label: Text(
               a.isJoint
@@ -774,8 +853,9 @@ class _AccountPicker extends StatelessWidget {
               Haptics.selection();
               onSelected(a.id);
             },
-          ),
-      ],
+          );
+        },
+      ),
     );
   }
 }
@@ -794,24 +874,32 @@ class _DatePicker extends StatelessWidget {
         !Dates.isSameDay(date, today) && !Dates.isSameDay(date, yesterday);
     return Wrap(
       spacing: 8,
+      runSpacing: 8,
       children: [
         ChoiceChip(
           label: Text(context.l10n.dateToday),
           selected: Dates.isSameDay(date, today),
-          onSelected: (_) => onChanged(today),
+          onSelected: (_) {
+            Haptics.selection();
+            onChanged(today);
+          },
         ),
         ChoiceChip(
           label: Text(context.l10n.dateYesterday),
           selected: Dates.isSameDay(date, yesterday),
-          onSelected: (_) => onChanged(yesterday),
+          onSelected: (_) {
+            Haptics.selection();
+            onChanged(yesterday);
+          },
         ),
         ChoiceChip(
-          avatar: const Icon(AppIcons.duoCalendar, size: 18),
+          avatar: const AppIcon(AppIcons.duoCalendar, size: 18),
           label: Text(
             isCustom ? Dates.dayYear(date) : context.l10n.txOtherDate,
           ),
           selected: isCustom,
           onSelected: (_) async {
+            unawaited(Haptics.selection());
             final picked = await pickDate(context, initial: date);
             if (picked != null) onChanged(picked);
           },
@@ -982,7 +1070,7 @@ class _RecentMerchants extends StatelessWidget {
             final t = picks[i];
             return ActionChip(
               visualDensity: VisualDensity.compact,
-              avatar: Icon(t.macroarea?.icon ?? AppIcons.store, size: 16),
+              avatar: AppIcon(t.macroarea?.icon ?? AppIcons.store, size: 16),
               label: Text(t.merchant!.trim()),
               onPressed: () {
                 Haptics.selection();

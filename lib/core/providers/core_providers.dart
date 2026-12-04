@@ -59,6 +59,17 @@ class SessionState {
     coupleId: coupleId ?? this.coupleId,
     partnerId: partnerId ?? this.partnerId,
   );
+
+  @override
+  bool operator ==(Object other) =>
+      other is SessionState &&
+      other.onboarded == onboarded &&
+      other.mode == mode &&
+      other.coupleId == coupleId &&
+      other.partnerId == partnerId;
+
+  @override
+  int get hashCode => Object.hash(onboarded, mode, coupleId, partnerId);
 }
 
 @Riverpod(keepAlive: true)
@@ -181,6 +192,8 @@ class AppSettings {
   final String? lastSharedAccountId;
   final String? lastCategory;
 
+  static const _keep = Object();
+
   AppSettings copyWith({
     PastelPalette? palette,
     ThemeMode? themeMode,
@@ -191,9 +204,9 @@ class AppSettings {
     int? liquidityHorizonDays,
     bool? notificationsEnabled,
     bool? hapticsEnabled,
-    String? lastAccountId,
-    String? lastSharedAccountId,
-    String? lastCategory,
+    Object? lastAccountId = _keep,
+    Object? lastSharedAccountId = _keep,
+    Object? lastCategory = _keep,
   }) => AppSettings(
     palette: palette ?? this.palette,
     themeMode: themeMode ?? this.themeMode,
@@ -204,9 +217,47 @@ class AppSettings {
     liquidityHorizonDays: liquidityHorizonDays ?? this.liquidityHorizonDays,
     notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
     hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
-    lastAccountId: lastAccountId ?? this.lastAccountId,
-    lastSharedAccountId: lastSharedAccountId ?? this.lastSharedAccountId,
-    lastCategory: lastCategory ?? this.lastCategory,
+    lastAccountId: identical(lastAccountId, _keep)
+        ? this.lastAccountId
+        : lastAccountId as String?,
+    lastSharedAccountId: identical(lastSharedAccountId, _keep)
+        ? this.lastSharedAccountId
+        : lastSharedAccountId as String?,
+    lastCategory: identical(lastCategory, _keep)
+        ? this.lastCategory
+        : lastCategory as String?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is AppSettings &&
+      other.palette == palette &&
+      other.themeMode == themeMode &&
+      other.language == language &&
+      other.privacyMode == privacyMode &&
+      other.biometricLock == biometricLock &&
+      other.lockDelaySeconds == lockDelaySeconds &&
+      other.liquidityHorizonDays == liquidityHorizonDays &&
+      other.notificationsEnabled == notificationsEnabled &&
+      other.hapticsEnabled == hapticsEnabled &&
+      other.lastAccountId == lastAccountId &&
+      other.lastSharedAccountId == lastSharedAccountId &&
+      other.lastCategory == lastCategory;
+
+  @override
+  int get hashCode => Object.hash(
+    palette,
+    themeMode,
+    language,
+    privacyMode,
+    biometricLock,
+    lockDelaySeconds,
+    liquidityHorizonDays,
+    notificationsEnabled,
+    hapticsEnabled,
+    lastAccountId,
+    lastSharedAccountId,
+    lastCategory,
   );
 }
 
@@ -303,9 +354,13 @@ class SettingsController extends _$SettingsController {
     bool shared = false,
   }) async {
     state = state.copyWith(
-      lastAccountId: shared ? null : accountId,
-      lastSharedAccountId: shared ? accountId : null,
-      lastCategory: category,
+      lastAccountId: !shared && accountId != null
+          ? accountId
+          : AppSettings._keep,
+      lastSharedAccountId: shared && accountId != null
+          ? accountId
+          : AppSettings._keep,
+      lastCategory: category ?? AppSettings._keep,
     );
     if (accountId != null) {
       await _prefs.setString(
@@ -314,6 +369,18 @@ class SettingsController extends _$SettingsController {
       );
     }
     if (category != null) await _prefs.setString(_kLastCategory, category);
+  }
+
+  /// Azzera la memoria dell'inserimento rapido (chiamata al reset locale).
+  Future<void> clearQuickAddHistory() async {
+    state = state.copyWith(
+      lastAccountId: null,
+      lastSharedAccountId: null,
+      lastCategory: null,
+    );
+    await _prefs.remove(_kLastAccount);
+    await _prefs.remove(_kLastSharedAccount);
+    await _prefs.remove(_kLastCategory);
   }
 }
 

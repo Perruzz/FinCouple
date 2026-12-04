@@ -8,17 +8,17 @@ part of 'ocr_service.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// File locale della foto di uno scontrino (scaricata da Storage se serve).
+/// File locale della foto di uno scontrino visibile (scaricata da Storage se serve).
 
 @ProviderFor(receiptImage)
 final receiptImageProvider = ReceiptImageFamily._();
 
-/// File locale della foto di uno scontrino (scaricata da Storage se serve).
+/// File locale della foto di uno scontrino visibile (scaricata da Storage se serve).
 
 final class ReceiptImageProvider
     extends $FunctionalProvider<AsyncValue<File?>, File?, FutureOr<File?>>
     with $FutureModifier<File?>, $FutureProvider<File?> {
-  /// File locale della foto di uno scontrino (scaricata da Storage se serve).
+  /// File locale della foto di uno scontrino visibile (scaricata da Storage se serve).
   ReceiptImageProvider._({
     required ReceiptImageFamily super.from,
     required String super.argument,
@@ -62,9 +62,9 @@ final class ReceiptImageProvider
   }
 }
 
-String _$receiptImageHash() => r'f5948116ff442048edba0373f060b7ad020cac00';
+String _$receiptImageHash() => r'a0b5068a286dbf0b6fcbb8b8da70ddec78a51ed8';
 
-/// File locale della foto di uno scontrino (scaricata da Storage se serve).
+/// File locale della foto di uno scontrino visibile (scaricata da Storage se serve).
 
 final class ReceiptImageFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<File?>, String> {
@@ -77,7 +77,7 @@ final class ReceiptImageFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// File locale della foto di uno scontrino (scaricata da Storage se serve).
+  /// File locale della foto di uno scontrino visibile (scaricata da Storage se serve).
 
   ReceiptImageProvider call(String receiptId) =>
       ReceiptImageProvider._(argument: receiptId, from: this);

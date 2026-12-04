@@ -28,6 +28,7 @@ class _CloudConnectScreenState extends ConsumerState<CloudConnectScreen> {
   final _password = TextEditingController();
   bool _signUp = false;
   bool _busy = false;
+  bool _obscurePassword = true;
   String? _error;
 
   @override
@@ -266,6 +267,7 @@ class _CloudConnectScreenState extends ConsumerState<CloudConnectScreen> {
                         TextField(
                           controller: _email,
                           keyboardType: TextInputType.emailAddress,
+                          textInputAction: TextInputAction.next,
                           autofillHints: const [AutofillHints.email],
                           decoration: InputDecoration(
                             labelText: context.l10n.cloudConnectEmail,
@@ -275,11 +277,31 @@ class _CloudConnectScreenState extends ConsumerState<CloudConnectScreen> {
                         const SizedBox(height: 10),
                         TextField(
                           controller: _password,
-                          obscureText: true,
+                          obscureText: _obscurePassword,
+                          textInputAction: TextInputAction.done,
                           autofillHints: const [AutofillHints.password],
+                          onSubmitted: (_) {
+                            if (!_busy) _authenticate();
+                          },
                           decoration: InputDecoration(
                             labelText: context.l10n.cloudConnectPassword,
                             prefixIcon: const Icon(AppIcons.key),
+                            suffixIcon: IconButton(
+                              tooltip: _obscurePassword
+                                  ? context.l10n.cloudShowPassword
+                                  : context.l10n.cloudHidePassword,
+                              onPressed: () {
+                                Haptics.selection();
+                                setState(
+                                  () => _obscurePassword = !_obscurePassword,
+                                );
+                              },
+                              icon: Icon(
+                                _obscurePassword
+                                    ? AppIcons.eye
+                                    : AppIcons.eyeSlash,
+                              ),
+                            ),
                           ),
                         ),
                         const SizedBox(height: 12),

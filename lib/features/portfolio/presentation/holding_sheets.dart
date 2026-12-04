@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/domain/entities/entities.dart';
@@ -98,7 +101,9 @@ class _HoldingDetail extends ConsumerWidget {
             ].join(' · '),
             trailing: editable
                 ? PopupMenuButton<String>(
-                    icon: const Icon(AppIcons.editLine),
+                    tooltip: l10n.holdingMoreActions,
+                    icon: const Icon(AppIcons.filters),
+                    onOpened: Haptics.selection,
                     onSelected: (value) {
                       if (value == 'edit') {
                         Navigator.of(context).pop();
@@ -205,14 +210,20 @@ class _HoldingDetail extends ConsumerWidget {
                     children: [
                       InfoRow(
                         label: l10n.portfolioQuantity,
-                        value: Text(Money.quantity(holding.quantity)),
+                        value: Text(
+                          context.amountsHidden
+                              ? Money.maskedShort
+                              : Money.quantity(holding.quantity),
+                        ),
                       ),
                       if (holding.avgCost != null)
                         InfoRow(
                           label: l10n.portfolioAvgCost,
                           value: Text(
                             holding.type == InstrumentType.bond
-                                ? '${Money.decimal(holding.avgCost!, decimals: 2)}%'
+                                ? (context.amountsHidden
+                                      ? Money.maskedShort
+                                      : '${Money.decimal(holding.avgCost!, decimals: 2)}%')
                                 : context.unitPrice(holding.avgCost!, 'EUR'),
                           ),
                         ),
@@ -291,17 +302,22 @@ class _HoldingDetail extends ConsumerWidget {
                 AppCard(
                   padding: const EdgeInsets.all(8),
                   child: trades.isEmpty
-                      ? Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Text(
-                            l10n.holdingNoTrades,
-                            style: context.text.bodySmall,
-                          ),
+                      ? EmptyState(
+                          icon: AppIcons.duoReceipt,
+                          title: l10n.holdingNoTrades,
+                          compact: true,
                         )
                       : Column(
                           children: [
                             for (final t in trades.take(12))
-                              TransactionTile(tx: t, data: data),
+                              TransactionTile(
+                                tx: t,
+                                data: data,
+                                onTap: () {
+                                  Navigator.of(context).pop();
+                                  context.push('/transactions/${t.id}');
+                                },
+                              ),
                           ],
                         ),
                 ),
@@ -427,6 +443,8 @@ class _HoldingFormState extends ConsumerState<_HoldingForm> {
             .holdingsOf(widget.account.id)
             .any((h) => h.symbol == symbol && h.id != widget.holding?.id);
     if (duplicate) {
+      await Haptics.error();
+      if (!mounted) return;
       showSnack(
         context,
         l10n.holdingErrorDuplicate(symbol),
@@ -564,7 +582,7 @@ class _HoldingFormState extends ConsumerState<_HoldingForm> {
                               children: [
                                 for (final t in InstrumentType.values)
                                   ChoiceChip(
-                                    avatar: Icon(t.icon, size: 18),
+                                    avatar: AppIcon(t.icon, size: 18),
                                     label: Text(t.label),
                                     selected: _draft.type == t,
                                     onSelected: (_) => setState(() {
@@ -576,6 +594,7 @@ class _HoldingFormState extends ConsumerState<_HoldingForm> {
                             ),
                             const SizedBox(height: 12),
                             Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Expanded(
                                   flex: 3,
@@ -608,7 +627,9 @@ class _HoldingFormState extends ConsumerState<_HoldingForm> {
                             DecimalField(
                               label: l10n.portfolioAvgCost,
                               initial: _draft.avgCost,
-                              prefixText: isBond ? null : '€ ',
+                              prefixText: isBond
+                                  ? null
+                                  : (L10n.isEnglish ? '€' : '€ '),
                               suffixText: isBond ? '%' : null,
                               helper: isBond
                                   ? l10n.portfolioBondPriceHint
@@ -619,7 +640,9 @@ class _HoldingFormState extends ConsumerState<_HoldingForm> {
                             DecimalField(
                               label: l10n.holdingManualPrice,
                               initial: _draft.manualPrice,
-                              prefixText: isBond ? null : '€ ',
+                              prefixText: isBond
+                                  ? null
+                                  : (L10n.isEnglish ? '€' : '€ '),
                               suffixText: isBond ? '%' : null,
                               helper: l10n.holdingManualPriceHint,
                               onChanged: (v) => _draft.manualPrice = v,
@@ -688,7 +711,7 @@ class _SearchResults extends ConsumerWidget {
               for (final s in value.take(8))
                 ListTile(
                   dense: true,
-                  leading: Icon(s.type.icon),
+                  leading: AppIcon(s.type.icon),
                   title: Text(
                     s.name,
                     maxLines: 1,
@@ -773,11 +796,17 @@ class _TradeSheetState extends ConsumerState<_TradeSheet> {
   Future<void> _save(FinanceData data) async {
     final l10n = context.l10n;
     if ((_quantity ?? 0) <= 0) {
-      showSnack(context, l10n.tradeErrorQuantity, icon: AppIcons.info);
+      await Haptics.error();
+      if (mounted) {
+        showSnack(context, l10n.tradeErrorQuantity, icon: AppIcons.info);
+      }
       return;
     }
     if ((_price ?? 0) <= 0) {
-      showSnack(context, l10n.tradeErrorPrice, icon: AppIcons.info);
+      await Haptics.error();
+      if (mounted) {
+        showSnack(context, l10n.tradeErrorPrice, icon: AppIcons.info);
+      }
       return;
     }
     setState(() => _saving = true);
@@ -806,8 +835,10 @@ class _TradeSheetState extends ConsumerState<_TradeSheet> {
       await Haptics.success();
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
+      final qty = context.amountsHidden
+          ? Money.maskedShort
+          : Money.quantity(_quantity!);
       Navigator.of(context).pop();
-      final qty = Money.quantity(_quantity!);
       messenger.showSnackBar(
         SnackBar(
           content: Text(
@@ -864,7 +895,11 @@ class _TradeSheetState extends ConsumerState<_TradeSheet> {
                   controller: _quantityController,
                   autofocus: true,
                   helper: widget.sell
-                      ? l10n.tradeAvailable(Money.quantity(h.quantity))
+                      ? l10n.tradeAvailable(
+                          context.amountsHidden
+                              ? Money.maskedShort
+                              : Money.quantity(h.quantity),
+                        )
                       : (isBond ? l10n.portfolioQuantityBondHint : null),
                   onChanged: (q) => setState(() => _quantity = q),
                 ),
@@ -872,12 +907,15 @@ class _TradeSheetState extends ConsumerState<_TradeSheet> {
                   Align(
                     alignment: Alignment.centerLeft,
                     child: TextButton(
-                      onPressed: () => setState(() {
-                        _quantity = h.quantity;
-                        _quantityController.text = Money.quantityInput(
-                          h.quantity,
-                        );
-                      }),
+                      onPressed: () {
+                        Haptics.selection();
+                        setState(() {
+                          _quantity = h.quantity;
+                          _quantityController.text = Money.quantityInput(
+                            h.quantity,
+                          );
+                        });
+                      },
                       child: Text(l10n.tradeSellAll),
                     ),
                   ),
@@ -889,7 +927,9 @@ class _TradeSheetState extends ConsumerState<_TradeSheet> {
                   helper: v.isLive && v.unitPriceEur != null
                       ? l10n.tradeMarketPrice(
                           isBond
-                              ? '${Money.decimal(v.unitPriceEur!, decimals: 2)}%'
+                              ? (context.amountsHidden
+                                    ? Money.maskedShort
+                                    : '${Money.decimal(v.unitPriceEur!, decimals: 2)}%')
                               : context.unitPrice(v.unitPriceEur!, 'EUR'),
                         )
                       : (isBond ? l10n.portfolioBondPriceHint : null),
@@ -905,14 +945,18 @@ class _TradeSheetState extends ConsumerState<_TradeSheet> {
                 const SizedBox(height: 6),
                 Wrap(
                   spacing: 8,
+                  runSpacing: 8,
                   children: [
                     ChoiceChip(
                       label: Text(l10n.dateToday),
                       selected: Dates.isSameDay(_date, Dates.today()),
-                      onSelected: (_) => setState(() => _date = Dates.today()),
+                      onSelected: (_) {
+                        Haptics.selection();
+                        setState(() => _date = Dates.today());
+                      },
                     ),
                     ChoiceChip(
-                      avatar: const Icon(AppIcons.duoCalendar, size: 18),
+                      avatar: const AppIcon(AppIcons.duoCalendar, size: 18),
                       label: Text(
                         Dates.isSameDay(_date, Dates.today())
                             ? l10n.txOtherDate
@@ -920,6 +964,7 @@ class _TradeSheetState extends ConsumerState<_TradeSheet> {
                       ),
                       selected: !Dates.isSameDay(_date, Dates.today()),
                       onSelected: (_) async {
+                        unawaited(Haptics.selection());
                         final picked = await pickDate(context, initial: _date);
                         if (picked != null) setState(() => _date = picked);
                       },
@@ -938,16 +983,20 @@ class _TradeSheetState extends ConsumerState<_TradeSheet> {
                         avatar: const Icon(AppIcons.portfolio, size: 18),
                         label: Text(l10n.tradeFundingCash),
                         selected: _fundingAccountId == null,
-                        onSelected: (_) =>
-                            setState(() => _fundingAccountId = null),
+                        onSelected: (_) {
+                          Haptics.selection();
+                          setState(() => _fundingAccountId = null);
+                        },
                       ),
                       for (final a in fundingAccounts)
                         ChoiceChip(
-                          avatar: Icon(a.type.icon, size: 18),
-                          label: Text(a.name),
+                          avatar: AppIcon(a.type.icon, size: 18),
+                          label: Text(data.accountLabel(a.id)),
                           selected: _fundingAccountId == a.id,
-                          onSelected: (_) =>
-                              setState(() => _fundingAccountId = a.id),
+                          onSelected: (_) {
+                            Haptics.selection();
+                            setState(() => _fundingAccountId = a.id);
+                          },
                         ),
                     ],
                   ),
@@ -1055,33 +1104,39 @@ class _CashAdjustSheetState extends ConsumerState<_CashAdjustSheet> {
     final l10n = context.l10n;
     final current = data.cashBalanceOf(widget.account.id);
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SheetHeader(
-              title: l10n.portfolioCashAdjust,
-              subtitle: widget.account.name,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SheetHeader(
+            title: l10n.portfolioCashAdjust,
+            subtitle: widget.account.name,
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                InfoRow(label: l10n.portfolioCash, value: MoneyText(current)),
+                const SizedBox(height: 8),
+                EuroField(
+                  label: l10n.portfolioCash,
+                  initialCents: current,
+                  allowNegative: true,
+                  autofocus: true,
+                  helper: l10n.portfolioCashAdjustHint,
+                  onChanged: (c) => _cash = c,
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () => _save(data),
+                  child: Text(l10n.commonSave),
+                ),
+              ],
             ),
-            InfoRow(label: l10n.portfolioCash, value: MoneyText(current)),
-            const SizedBox(height: 8),
-            EuroField(
-              label: l10n.portfolioCash,
-              initialCents: current,
-              allowNegative: true,
-              autofocus: true,
-              helper: l10n.portfolioCashAdjustHint,
-              onChanged: (c) => _cash = c,
-            ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: () => _save(data),
-              child: Text(l10n.commonSave),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

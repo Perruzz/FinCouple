@@ -188,47 +188,56 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
         body: LoadingView(message: context.l10n.wizardCreating),
       );
     }
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(icon: const Icon(AppIcons.back), onPressed: _back),
-        title: Text(context.l10n.wizardStep(_index + 1, _steps.length)),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(8),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: AnimatedProgressBar(
-              value: (_index + 1) / _steps.length,
-              height: 6,
-              duration: const Duration(milliseconds: 400),
+    return PopScope(
+      canPop: _index == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _back();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(AppIcons.back),
+            onPressed: _back,
+          ),
+          title: Text(context.l10n.wizardStep(_index + 1, _steps.length)),
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: AnimatedProgressBar(
+                value: (_index + 1) / _steps.length,
+                height: 6,
+                duration: const Duration(milliseconds: 400),
+              ),
             ),
           ),
         ),
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: PageView(
-                controller: _pageController,
-                physics: const NeverScrollableScrollPhysics(),
-                children: [for (final step in _steps) _buildStep(step)],
+        body: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: PageView(
+                  controller: _pageController,
+                  physics: const NeverScrollableScrollPhysics(),
+                  children: [for (final step in _steps) _buildStep(step)],
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: _next,
-                  child: Text(
-                    _index == _steps.length - 1
-                        ? context.l10n.wizardFinish
-                        : context.l10n.commonContinue,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: _next,
+                    child: Text(
+                      _index == _steps.length - 1
+                          ? context.l10n.wizardFinish
+                          : context.l10n.commonContinue,
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -296,13 +305,15 @@ class _StepScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final heading = Text(title, style: context.text.headlineSmall);
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
       children: [
-        Text(
-          title,
-          style: context.text.headlineSmall,
-        ).animate().fadeIn().slideX(begin: 0.05, end: 0),
+        if (reduceMotion)
+          heading
+        else
+          heading.animate().fadeIn().slideX(begin: 0.05, end: 0),
         const SizedBox(height: 6),
         Text(
           subtitle,
@@ -375,7 +386,10 @@ class _ProfilesStep extends StatelessWidget {
                   textCapitalization: TextCapitalization.words,
                   decoration: InputDecoration(
                     labelText: context.l10n.wizardPartnerName,
-                    prefixIcon: const Icon(AppIcons.duoHeart),
+                    prefixIcon: const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: AppIcon(AppIcons.duoHeart, size: 20),
+                    ),
                   ),
                   onChanged: (v) {
                     draft.partner.name = v;
@@ -402,7 +416,10 @@ class _ProfilesStep extends StatelessWidget {
             textCapitalization: TextCapitalization.words,
             decoration: InputDecoration(
               labelText: context.l10n.wizardCoupleName,
-              prefixIcon: const Icon(AppIcons.duoHouse),
+              prefixIcon: const Padding(
+                padding: EdgeInsets.all(12),
+                child: AppIcon(AppIcons.duoHouse, size: 20),
+              ),
             ),
             onChanged: (v) {
               draft.coupleName = v;
@@ -491,7 +508,11 @@ class _SalaryStep extends StatelessWidget {
           MutedBox(
             child: Row(
               children: [
-                const Icon(AppIcons.duoCalculator),
+                AppIcon(
+                  AppIcons.duoCalculator,
+                  size: 22,
+                  color: context.colors.primary,
+                ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -583,7 +604,10 @@ class _AccountsEditorState extends State<_AccountsEditor> {
                           initialValue: a.name,
                           decoration: InputDecoration(
                             labelText: context.l10n.accountsNameLabel,
-                            prefixIcon: Icon(a.type.icon),
+                            prefixIcon: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: AppIcon(a.type.icon, size: 20),
+                            ),
                           ),
                           onChanged: (v) {
                             a.name = v;
@@ -667,7 +691,7 @@ class _AccountsEditorState extends State<_AccountsEditor> {
               for (final s in _suggestions)
                 if (!widget.accounts.any((a) => a.type == s))
                   ActionChip(
-                    avatar: Icon(s.icon, size: 18),
+                    avatar: AppIcon(s.icon, size: 18),
                     label: Text(s.label),
                     onPressed: () {
                       widget.accounts.add(
@@ -866,22 +890,36 @@ class _ThemeStep extends ConsumerWidget {
           segments: [
             ButtonSegment(
               value: ThemeMode.system,
-              label: Text(context.l10n.themeModeSystem),
+              label: Text(
+                context.l10n.themeModeSystem,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
               icon: const Icon(AppIcons.autoMode),
             ),
             ButtonSegment(
               value: ThemeMode.light,
-              label: Text(context.l10n.themeModeLight),
+              label: Text(
+                context.l10n.themeModeLight,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
               icon: const Icon(AppIcons.lightMode),
             ),
             ButtonSegment(
               value: ThemeMode.dark,
-              label: Text(context.l10n.themeModeDark),
+              label: Text(
+                context.l10n.themeModeDark,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
               icon: const Icon(AppIcons.darkMode),
             ),
           ],
           selected: {draft.themeMode},
+          showSelectedIcon: false,
           onSelectionChanged: (s) {
+            Haptics.selection();
             draft.themeMode = s.first;
             ref.read(settingsControllerProvider.notifier).setThemeMode(s.first);
             onChanged();

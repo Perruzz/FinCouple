@@ -11,6 +11,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/icon_badge.dart';
 import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/progress.dart';
 import '../../../core/widgets/sheets.dart';
@@ -25,7 +26,10 @@ class ReceiptDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.receiptDefaultTitle)),
+      appBar: AppBar(
+        title: Text(context.l10n.receiptDefaultTitle),
+        actions: const [PrivacyEyeButton()],
+      ),
       body: FinanceDataBuilder(
         builder: (context, data) {
           final receipt = data.receipts
@@ -143,8 +147,9 @@ class _Body extends ConsumerWidget {
               children: [
                 Row(
                   children: [
-                    Icon(
+                    AppIcon(
                       AppIcons.duoWarranty,
+                      size: 22,
                       color: status == WarrantyStatus.expired
                           ? fin.textSecondary
                           : fin.positive,

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:collection/collection.dart';
 
+import '../utils/dates.dart';
 import 'entities/entities.dart';
 import 'enums.dart';
 
@@ -80,6 +81,35 @@ class HoldingValuation {
   }
 }
 
+/// Quota di una classe di strumento nell'allocazione del Conto Titoli.
+class AssetAllocationSlice {
+  const AssetAllocationSlice({
+    required this.type,
+    required this.valueCents,
+    required this.share,
+  });
+
+  /// `null` indica la liquidità non investita sul conto.
+  final InstrumentType? type;
+  final int valueCents;
+  final double share;
+
+  bool get isCash => type == null;
+}
+
+/// Esposizione valutaria delle posizioni (es. EUR 68%, USD 32%).
+class CurrencyExposure {
+  const CurrencyExposure({
+    required this.currency,
+    required this.valueCents,
+    required this.share,
+  });
+
+  final String currency;
+  final int valueCents;
+  final double share;
+}
+
 /// Riepilogo del portafoglio di un Conto Titoli.
 class PortfolioSummary {
   const PortfolioSummary({
@@ -88,6 +118,7 @@ class PortfolioSummary {
     required this.costCents,
     required this.costCoveredValueCents,
     required this.dayChangeCents,
+    required this.liveValueCents,
     required this.marketState,
     this.lastUpdate,
   });
@@ -98,6 +129,7 @@ class PortfolioSummary {
     costCents: 0,
     costCoveredValueCents: 0,
     dayChangeCents: 0,
+    liveValueCents: 0,
     marketState: MarketState.unknown,
   );
 
@@ -114,6 +146,9 @@ class PortfolioSummary {
   final int costCoveredValueCents;
   final int dayChangeCents;
 
+  /// Controvalore delle posizioni con quotazione live (base per [dayChangeRatio]).
+  final int liveValueCents;
+
   /// Aperto se almeno una borsa del portafoglio è aperta.
   final MarketState marketState;
 
@@ -128,8 +163,70 @@ class PortfolioSummary {
   double? get gainRatio => costCents == 0 ? null : gainCents / costCents;
 
   double? get dayChangeRatio {
-    final previous = valueCents - dayChangeCents;
-    return previous == 0 || !hasLivePrices ? null : dayChangeCents / previous;
+    final previous = liveValueCents - dayChangeCents;
+    return previous <= 0 || !hasLivePrices ? null : dayChangeCents / previous;
+  }
+
+  /// Peso di una posizione sul controvalore complessivo dei titoli (0–1).
+  double weightOf(HoldingValuation p) =>
+      valueCents <= 0 ? 0 : (p.valueCents / valueCents).clamp(0.0, 1.0);
+
+  /// Ripartizione per classe di strumento (e liquidità opzionale), ordinata
+  /// dal peso maggiore al minore.
+  List<AssetAllocationSlice> allocation({int cashCents = 0}) {
+    final positiveCash = cashCents > 0 ? cashCents : 0;
+    final total = valueCents + positiveCash;
+    if (total <= 0) return const [];
+    final byType = <InstrumentType, int>{};
+    for (final p in positions) {
+      if (p.valueCents <= 0) continue;
+      byType.update(
+        p.holding.type,
+        (v) => v + p.valueCents,
+        ifAbsent: () => p.valueCents,
+      );
+    }
+    final slices = <AssetAllocationSlice>[
+      for (final e in byType.entries)
+        AssetAllocationSlice(
+          type: e.key,
+          valueCents: e.value,
+          share: e.value / total,
+        ),
+      if (positiveCash > 0)
+        AssetAllocationSlice(
+          type: null,
+          valueCents: positiveCash,
+          share: positiveCash / total,
+        ),
+    ]..sort((a, b) => b.valueCents.compareTo(a.valueCents));
+    return slices;
+  }
+
+  /// Esposizione valutaria delle posizioni (basata sulla valuta di quotazione).
+  List<CurrencyExposure> get currencyExposure {
+    if (valueCents <= 0) return const [];
+    final byCurrency = <String, int>{};
+    for (final p in positions) {
+      if (p.valueCents <= 0) continue;
+      final code = (p.quote?.currency ?? p.holding.currency)
+          .trim()
+          .toUpperCase();
+      final key = code.isEmpty ? 'EUR' : code;
+      byCurrency.update(
+        key,
+        (v) => v + p.valueCents,
+        ifAbsent: () => p.valueCents,
+      );
+    }
+    return [
+      for (final e in byCurrency.entries)
+        CurrencyExposure(
+          currency: e.key,
+          valueCents: e.value,
+          share: e.value / valueCents,
+        ),
+    ]..sort((a, b) => b.valueCents.compareTo(a.valueCents));
   }
 }
 
@@ -209,10 +306,12 @@ abstract final class PortfolioMath {
     var cost = 0;
     var covered = 0;
     var dayChange = 0;
+    var liveValue = 0;
     DateTime? lastUpdate;
     for (final p in positions) {
       total += p.valueCents;
       dayChange += p.dayChangeCents;
+      if (p.isLive) liveValue += p.valueCents;
       if (p.costCents != null) {
         cost += p.costCents!;
         covered += p.valueCents;
@@ -239,6 +338,7 @@ abstract final class PortfolioMath {
       costCents: cost,
       costCoveredValueCents: covered,
       dayChangeCents: dayChange,
+      liveValueCents: liveValue,
       marketState: state,
       lastUpdate: lastUpdate,
     );
@@ -281,7 +381,7 @@ abstract final class PortfolioMath {
     if (trade.isBuy) {
       final factor = h.type.priceFactor;
       final newQty = math.max(0.0, roundQuantity(h.quantity - qty));
-      double? newAvg = h.avgCost;
+      double? newAvg;
       if (h.avgCost != null && newQty > epsilon) {
         final previousCost =
             h.quantity * h.avgCost! * factor - (-trade.amountCents) / 100;
@@ -289,7 +389,7 @@ abstract final class PortfolioMath {
       }
       return h.copyWith(
         quantity: newQty,
-        avgCost: newAvg,
+        avgCost: newQty <= epsilon ? null : newAvg,
         updatedAt: now ?? DateTime.now(),
       );
     }
@@ -330,20 +430,17 @@ abstract final class PortfolioMath {
     DateTime day,
     Iterable<FinTransaction> trades,
   ) {
+    final cutoff = Dates.dateOnly(day);
     final relevant = trades.where((t) => t.holdingId == h.id && t.isTrade);
-    final firstTrade = relevant.map((t) => t.occurredOn).minOrNull;
-    final created = DateTime(
-      h.createdAt.year,
-      h.createdAt.month,
-      h.createdAt.day,
-    );
+    final firstTrade = relevant.map((t) => Dates.dateOnly(t.occurredOn)).minOrNull;
+    final created = Dates.dateOnly(h.createdAt);
     final start = firstTrade != null && firstTrade.isBefore(created)
         ? firstTrade
         : created;
-    if (start.isAfter(day)) return 0;
+    if (start.isAfter(cutoff)) return 0;
     var qty = h.quantity;
     for (final t in relevant) {
-      if (t.occurredOn.isAfter(day)) qty -= t.quantity!;
+      if (Dates.dateOnly(t.occurredOn).isAfter(cutoff)) qty -= t.quantity!;
     }
     return math.max(0, roundQuantity(qty));
   }

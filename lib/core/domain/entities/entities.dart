@@ -1,4 +1,5 @@
 export 'account.dart';
+export 'category_budget.dart';
 export 'couple.dart';
 export 'fin_transaction.dart';
 export 'goal.dart';

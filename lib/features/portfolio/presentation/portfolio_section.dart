@@ -8,19 +8,22 @@ import '../../../core/domain/portfolio.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/pastel_palette.dart';
 import '../../../core/utils/dates.dart';
+import '../../../core/utils/haptics.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/finance_badges.dart';
 import '../../../core/widgets/icon_badge.dart';
 import '../../../core/widgets/money_text.dart';
+import '../../../core/widgets/progress.dart';
 import '../application/market_providers.dart';
 import 'holding_sheets.dart';
 
 /// Portafoglio di un Conto Titoli: controvalore, variazione di oggi,
-/// plus/minus latente, posizioni e liquidità non investita.
-class PortfolioSection extends ConsumerWidget {
+/// plus/minus latente, allocazione per classe/valuta, posizioni e liquidità.
+class PortfolioSection extends ConsumerStatefulWidget {
   const PortfolioSection({
     super.key,
     required this.account,
@@ -33,11 +36,23 @@ class PortfolioSection extends ConsumerWidget {
   final bool editable;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PortfolioSection> createState() => _PortfolioSectionState();
+}
+
+class _PortfolioSectionState extends ConsumerState<PortfolioSection> {
+  bool _showTotalPnl = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final account = widget.account;
+    final data = widget.data;
+    final editable = widget.editable;
     final l10n = context.l10n;
     final summary = data.portfolioOf(account.id);
     final refresh = ref.watch(marketQuotesControllerProvider);
     final cash = data.cashBalanceOf(account.id);
+    final slices = summary.allocation(cashCents: cash);
+    final currencies = summary.currencyExposure;
 
     final status = refresh.refreshing
         ? l10n.portfolioRefreshing
@@ -71,13 +86,18 @@ class PortfolioSection extends ConsumerWidget {
                     Expanded(
                       child: _Metric(
                         label: l10n.portfolioHoldingsValue,
-                        child: MoneyText(
-                          summary.valueCents,
-                          style: context.text.titleLarge,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: MoneyText(
+                            summary.valueCents,
+                            style: context.text.titleLarge,
+                          ),
                         ),
                       ),
                     ),
-                    if (summary.hasLivePrices)
+                    if (summary.hasLivePrices) ...[
+                      const SizedBox(width: 8),
                       _Metric(
                         label: l10n.portfolioToday,
                         alignEnd: true,
@@ -95,6 +115,7 @@ class PortfolioSection extends ConsumerWidget {
                           ],
                         ),
                       ),
+                    ],
                   ],
                 ),
                 if (summary.hasCost) ...[
@@ -104,12 +125,17 @@ class PortfolioSection extends ConsumerWidget {
                       Expanded(
                         child: _Metric(
                           label: l10n.portfolioCostBasis,
-                          child: MoneyText(
-                            summary.costCents,
-                            style: context.text.titleSmall,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: MoneyText(
+                              summary.costCents,
+                              style: context.text.titleSmall,
+                            ),
                           ),
                         ),
                       ),
+                      const SizedBox(width: 8),
                       _Metric(
                         label: l10n.portfolioGain,
                         alignEnd: true,
@@ -153,20 +179,62 @@ class PortfolioSection extends ConsumerWidget {
               ],
             ),
           ),
+          if (slices.length > 1 || currencies.length > 1) ...[
+            const SizedBox(height: 12),
+            _AllocationCard(slices: slices, currencies: currencies),
+          ],
           const SizedBox(height: 12),
+          if (summary.hasCost && summary.hasLivePrices) ...[
+            Align(
+              alignment: Alignment.centerRight,
+              child: SegmentedButton<bool>(
+                segments: [
+                  ButtonSegment(
+                    value: false,
+                    label: Text(l10n.portfolioMetricToday),
+                  ),
+                  ButtonSegment(
+                    value: true,
+                    label: Text(l10n.portfolioMetricTotal),
+                  ),
+                ],
+                selected: {_showTotalPnl},
+                showSelectedIcon: false,
+                style: const ButtonStyle(
+                  visualDensity: VisualDensity.compact,
+                ),
+                onSelectionChanged: (s) {
+                  Haptics.selection();
+                  setState(() => _showTotalPnl = s.first);
+                },
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
           AppCard(
             padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
             child: Column(
               children: [
-                for (final (i, p) in summary.positions.indexed)
+                for (final (i, p) in summary.positions.indexed) ...[
+                  if (i > 0)
+                    Divider(
+                      height: 1,
+                      indent: 64,
+                      color: context.colors.outline.withValues(alpha: 0.4),
+                    ),
                   HoldingTile(
                     valuation: p,
+                    weight: summary.positions.length > 1
+                        ? summary.weightOf(p)
+                        : null,
+                    showTotalPnl: _showTotalPnl,
                     onTap: () => showHoldingDetail(
                       context,
                       holdingId: p.holding.id,
                       editable: editable,
                     ),
                   ).entrance(i, baseDelayMs: 40),
+                ],
               ],
             ),
           ),
@@ -265,11 +333,105 @@ class _Metric extends StatelessWidget {
   }
 }
 
-/// Riga di una posizione: nome, ticker, quote, prezzo e controvalore.
+class _AllocationCard extends StatelessWidget {
+  const _AllocationCard({required this.slices, required this.currencies});
+
+  final List<AssetAllocationSlice> slices;
+  final List<CurrencyExposure> currencies;
+
+  static Color _colorFor(InstrumentType? type, BuildContext context) =>
+      switch (type) {
+        InstrumentType.etf => accentSwatch(0),
+        InstrumentType.stock => accentSwatch(3),
+        InstrumentType.bond => accentSwatch(5),
+        InstrumentType.crypto => accentSwatch(1),
+        InstrumentType.fund => accentSwatch(2),
+        InstrumentType.other => accentSwatch(4),
+        null => context.colors.outline,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return AppCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (slices.length > 1) ...[
+            Text(l10n.portfolioAllocationTitle, style: context.text.titleSmall),
+            const SizedBox(height: 10),
+            SegmentedBar(
+              height: 10,
+              segments: [
+                for (final s in slices)
+                  (s.valueCents.toDouble(), _colorFor(s.type, context)),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 12,
+              runSpacing: 6,
+              children: [
+                for (final s in slices)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      LegendDot(color: _colorFor(s.type, context)),
+                      const SizedBox(width: 5),
+                      Text(
+                        '${s.isCash ? l10n.portfolioCashSlice : s.type!.label} ${Money.percent(s.share)}',
+                        style: context.text.labelSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ],
+          if (currencies.length > 1) ...[
+            if (slices.length > 1) const Divider(height: 20),
+            Text(
+              l10n.portfolioCurrencyExposure,
+              style: context.text.labelMedium?.copyWith(
+                color: context.fin.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final c in currencies)
+                  StatusPill(
+                    '${c.currency} ${Money.percent(c.share)}',
+                    color: c.currency == 'EUR'
+                        ? context.colors.primary
+                        : context.fin.info,
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Riga di una posizione: nome, ticker, quote, peso, prezzo e controvalore.
 class HoldingTile extends StatelessWidget {
-  const HoldingTile({super.key, required this.valuation, this.onTap});
+  const HoldingTile({
+    super.key,
+    required this.valuation,
+    this.weight,
+    this.showTotalPnl = false,
+    this.onTap,
+  });
 
   final HoldingValuation valuation;
+  final double? weight;
+  final bool showTotalPnl;
   final VoidCallback? onTap;
 
   @override
@@ -277,13 +439,22 @@ class HoldingTile extends StatelessWidget {
     final l10n = context.l10n;
     final h = valuation.holding;
     final price = holdingPriceLabel(context, valuation);
+    final qtyText = context.amountsHidden
+        ? Money.maskedShort
+        : Money.quantity(h.quantity);
     final details = [
       if (h.hasTicker) h.symbol,
-      l10n.portfolioQuantityValue(Money.quantity(h.quantity)),
+      l10n.portfolioQuantityValue(qtyText),
       ?price,
+      if (weight != null) Money.percent(weight!),
     ].join(' · ');
     return InkWell(
-      onTap: onTap,
+      onTap: onTap == null
+          ? null
+          : () {
+              Haptics.light();
+              onTap!();
+            },
       borderRadius: BorderRadius.circular(16),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
@@ -320,7 +491,30 @@ class HoldingTile extends StatelessWidget {
                   animate: false,
                   style: context.text.titleSmall,
                 ),
-                if (valuation.dayChangePercent != null)
+                if (showTotalPnl && valuation.gainCents != null)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      MoneyText(
+                        valuation.gainCents!,
+                        showSign: true,
+                        colored: true,
+                        decimals: false,
+                        animate: false,
+                        style: context.text.labelSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      if (valuation.gainRatio != null) ...[
+                        const SizedBox(width: 4),
+                        ChangeChip(
+                          ratio: valuation.gainRatio!,
+                          style: context.text.labelSmall,
+                        ),
+                      ],
+                    ],
+                  )
+                else if (valuation.dayChangePercent != null)
                   ChangeChip(ratio: valuation.dayChangePercent! / 100)
                 else
                   Text(

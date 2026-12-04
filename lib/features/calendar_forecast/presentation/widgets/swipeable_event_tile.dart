@@ -46,6 +46,10 @@ class SwipeableEventTile extends ConsumerWidget {
     final l10n = context.l10n;
     return Dismissible(
       key: ValueKey('scheduled-${expense.id}-${event.date}'),
+      dismissThresholds: const {
+        DismissDirection.startToEnd: 0.3,
+        DismissDirection.endToStart: 0.4,
+      },
       background: Container(
         alignment: Alignment.centerLeft,
         padding: const EdgeInsets.symmetric(horizontal: 22),
@@ -53,9 +57,18 @@ class SwipeableEventTile extends ConsumerWidget {
           color: context.colors.primaryContainer,
           borderRadius: radius,
         ),
-        child: Icon(
-          AppIcons.editLine,
-          color: context.colors.onPrimaryContainer,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(AppIcons.editLine, color: context.colors.onPrimaryContainer),
+            const SizedBox(width: 8),
+            Text(
+              l10n.commonEdit,
+              style: context.text.labelLarge?.copyWith(
+                color: context.colors.onPrimaryContainer,
+              ),
+            ),
+          ],
         ),
       ),
       secondaryBackground: Container(
@@ -65,7 +78,19 @@ class SwipeableEventTile extends ConsumerWidget {
           color: context.colors.errorContainer,
           borderRadius: radius,
         ),
-        child: Icon(AppIcons.delete, color: context.colors.onErrorContainer),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              l10n.commonDelete,
+              style: context.text.labelLarge?.copyWith(
+                color: context.colors.onErrorContainer,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(AppIcons.delete, color: context.colors.onErrorContainer),
+          ],
+        ),
       ),
       confirmDismiss: (direction) async {
         await Haptics.medium();

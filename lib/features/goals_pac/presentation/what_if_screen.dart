@@ -7,13 +7,16 @@ import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/icon_badge.dart';
 import '../../../core/widgets/money_text.dart';
+import '../../../core/widgets/sheets.dart';
 import '../application/budget_providers.dart';
 import '../domain/goal_math.dart';
 import 'goal_form_sheet.dart';
@@ -40,7 +43,10 @@ class _WhatIfScreenState extends ConsumerState<WhatIfScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.whatIfTitle)),
+      appBar: AppBar(
+        title: Text(context.l10n.whatIfTitle),
+        actions: const [PrivacyEyeButton()],
+      ),
       body: FinanceDataBuilder(
         builder: (context, data) {
           final goals = data.goals.where((g) => !g.isCompleted).toList();
@@ -69,7 +75,7 @@ class _WhatIfScreenState extends ConsumerState<WhatIfScreen> {
                       Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: ChoiceChip(
-                          avatar: Icon(
+                          avatar: AppIcon(
                             AppIcons.goal(
                               g.iconKey,
                               fallbackKey: g.kind.iconKey,
@@ -273,6 +279,9 @@ class _WhatIfPanelState extends ConsumerState<WhatIfPanel> {
                       result.meetsDeadline
                           ? AppIcons.checkCircle
                           : AppIcons.clock,
+                      color: result.meetsDeadline
+                          ? context.colors.onPrimaryContainer
+                          : context.colors.onErrorContainer,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -280,7 +289,11 @@ class _WhatIfPanelState extends ConsumerState<WhatIfPanel> {
                         result.meetsDeadline
                             ? context.l10n.whatIfMeets
                             : context.l10n.whatIfMisses,
-                        style: context.text.bodySmall,
+                        style: context.text.bodySmall?.copyWith(
+                          color: result.meetsDeadline
+                              ? context.colors.onPrimaryContainer
+                              : context.colors.onErrorContainer,
+                        ),
                       ),
                     ),
                   ],
@@ -291,6 +304,41 @@ class _WhatIfPanelState extends ConsumerState<WhatIfPanel> {
                 Text(
                   context.l10n.whatIfPacWarning,
                   style: context.text.labelSmall?.copyWith(color: fin.negative),
+                ),
+              ],
+              if (result.newMonthly > 0 &&
+                  result.newMonthly != result.baseMonthly &&
+                  (widget.goal.isCouple ||
+                      widget.goal.ownerId == widget.data.me.id ||
+                      widget.data.mode != DataMode.cloud)) ...[
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.tonal(
+                    onPressed: () async {
+                      await ref
+                          .read(financeRepositoryProvider)
+                          .saveGoal(
+                            widget.goal.copyWith(
+                              monthlyPlanCents: result.newMonthly,
+                            ),
+                          );
+                      await Haptics.success();
+                      if (context.mounted) {
+                        showSnack(
+                          context,
+                          context.l10n.whatIfApplied(
+                            context.moneyRounded(result.newMonthly),
+                          ),
+                          icon: AppIcons.checkCircle,
+                        );
+                      }
+                    },
+                    child: FittedIconLabel(
+                      icon: AppIcons.check,
+                      label: context.l10n.whatIfApplyToGoal,
+                    ),
+                  ),
                 ),
               ],
             ],

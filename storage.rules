@@ -25,9 +25,10 @@ service firebase.storage {
       }
 
       function receiptVisibleToPartner() {
-        return firestore.get(
+        let r = firestore.get(
           /databases/(default)/documents/couples/$(coupleId)/receipts/$(receiptId)
-        ).data.partner_visible == true;
+        ).data;
+        return r.partner_visible == true && r.deleted_at == null;
       }
 
       allow read: if isMember()

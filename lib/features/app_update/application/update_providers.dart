@@ -146,7 +146,11 @@ class UpdateController extends _$UpdateController {
     state = state.copyWith(checking: true);
     final result = await service.check();
     final release = result.release;
+    final notificationsEnabled = ref
+        .read(settingsControllerProvider)
+        .notificationsEnabled;
     if (notify &&
+        notificationsEnabled &&
         result.hasUpdate &&
         release != null &&
         service.shouldNotify(release)) {

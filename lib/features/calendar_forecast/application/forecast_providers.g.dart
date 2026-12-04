@@ -275,7 +275,7 @@ final class UpcomingEventsProvider
   }
 }
 
-String _$upcomingEventsHash() => r'9234ea49ec97cfb001aea05dddf5927b9df12194';
+String _$upcomingEventsHash() => r'dccd739b964c3c0a46b089171d65cd683049413b';
 
 /// Prossimi eventi per la timeline (90 giorni).
 

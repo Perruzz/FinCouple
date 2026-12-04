@@ -42,9 +42,10 @@ abstract final class WorkingDays {
   static bool isHoliday(DateTime date) {
     final d = Dates.dateOnly(date);
     if (_fixedHolidays.contains((d.month, d.day))) return true;
-    // Lunedì dell'Angelo (Pasquetta).
-    final easterMonday = Dates.addDays(easterSunday(d.year), 1);
-    return Dates.isSameDay(d, easterMonday);
+    final easter = easterSunday(d.year);
+    // Venerdì Santo (chiusura SEPA/TARGET2) e Lunedì dell'Angelo (Pasquetta).
+    return Dates.isSameDay(d, Dates.addDays(easter, -2)) ||
+        Dates.isSameDay(d, Dates.addDays(easter, 1));
   }
 
   static bool isWorkingDay(DateTime date) =>

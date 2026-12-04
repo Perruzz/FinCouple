@@ -44,13 +44,22 @@ class AppCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = BorderRadius.circular(radius ?? AppTheme.radius);
     final interactive = onTap != null || onLongPress != null;
+    final effectiveBorder =
+        border ??
+        (gradient == null
+            ? Border.all(
+                color: context.colors.outline.withValues(
+                  alpha: context.isDark ? 0.55 : 0.45,
+                ),
+              )
+            : null);
     final card = Container(
       margin: margin,
       decoration: BoxDecoration(
         color: gradient == null ? (color ?? context.colors.surface) : null,
         gradient: gradient,
         borderRadius: r,
-        border: border,
+        border: effectiveBorder,
         boxShadow: [
           BoxShadow(
             color: context.fin.cardShadow,
@@ -106,6 +115,10 @@ class HeroCard extends StatelessWidget {
       onTap: onTap,
       padding: padding,
       radius: 26,
+      border: Border.all(
+        color: (context.isDark ? Colors.white : context.colors.outline)
+            .withValues(alpha: context.isDark ? 0.12 : 0.35),
+      ),
       gradient: LinearGradient(
         colors: colors,
         begin: Alignment.topLeft,

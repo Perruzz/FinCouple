@@ -16,6 +16,7 @@ import '../../../../core/widgets/common.dart';
 import '../../../../core/widgets/icon_badge.dart';
 import '../../../../core/widgets/money_text.dart';
 import '../../../../core/widgets/progress.dart';
+import '../../../../core/widgets/sheets.dart';
 import '../../../goals_pac/domain/goal_math.dart';
 import '../../../goals_pac/presentation/goal_form_sheet.dart';
 import '../../../transactions/presentation/quick_add_sheet.dart';
@@ -62,9 +63,10 @@ class DemoBanner extends ConsumerWidget {
               ref
                   .read(sessionControllerProvider.notifier)
                   .switchViewer(data.other!.id);
-              showDialogSnack(
+              showSnack(
                 context,
                 context.l10n.homeViewerSwitched(data.other!.displayName),
+                icon: AppIcons.swap,
               );
             },
             icon: const Icon(AppIcons.swap, size: 18),
@@ -74,12 +76,6 @@ class DemoBanner extends ConsumerWidget {
       ),
     );
     return Padding(padding: const EdgeInsets.only(bottom: 12), child: banner);
-  }
-
-  static void showDialogSnack(BuildContext context, String message) {
-    ScaffoldMessenger.maybeOf(context)
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
   }
 }
 
@@ -155,7 +151,7 @@ class RemindersStrip extends ConsumerWidget {
             ),
           ),
         SizedBox(
-          height: 128,
+          height: 136,
           child: ListView.separated(
             padding: EdgeInsets.zero,
             scrollDirection: Axis.horizontal,
@@ -194,6 +190,7 @@ class _ReminderCard extends StatelessWidget {
       ReminderKind.goalBehind => AppIcons.duoTarget,
       ReminderKind.lowLiquidity => AppIcons.duoWarning,
       ReminderKind.salary => AppIcons.duoCash,
+      ReminderKind.budgetAlert => AppIcons.duoReport,
     };
     return SizedBox(
       width: 250,
@@ -258,7 +255,7 @@ class GoalsPreview extends StatelessWidget {
       );
     }
     return SizedBox(
-      height: 150,
+      height: 158,
       child: ListView.separated(
         padding: EdgeInsets.zero,
         scrollDirection: Axis.horizontal,

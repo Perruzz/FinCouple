@@ -5,6 +5,8 @@ import 'package:fincouple/core/l10n/l10n.dart';
 import 'package:fincouple/core/l10n/locale_providers.dart';
 import 'package:fincouple/core/providers/core_providers.dart';
 import 'package:fincouple/core/services/app_lock.dart';
+import 'package:fincouple/core/services/privacy_shield_service.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -184,5 +186,59 @@ void main() {
     expect(prefs.getKeys().where((k) => k.startsWith('sync.')), isEmpty);
     // Le preferenze dell'utente restano.
     expect(prefs.getString('settings.palette'), 'skySerene');
+  });
+
+  group('PrivacyShieldService', () {
+    const channel = MethodChannel('com.fincouple.app/privacy');
+
+    setUp(() {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      PrivacyShieldService.instance.reset();
+    });
+
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+      PrivacyShieldService.instance.reset();
+    });
+
+    test('aggiorna lo stato solo dopo successo del canale nativo e ritenta su errore', () async {
+      var calls = 0;
+      var shouldFail = true;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            calls++;
+            if (shouldFail) {
+              throw PlatformException(code: 'NOT_READY', message: 'not ready');
+            }
+            return null;
+          });
+
+      // Primo tentativo fallito: _lastEnabled non deve essere memorizzato.
+      expect(await PrivacyShieldService.instance.setEnabled(true), isFalse);
+      expect(PrivacyShieldService.instance.lastApplied, isNull);
+      expect(calls, 1);
+
+      // Anche con canale assente (MissingPluginException) lo stato resta pulito.
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+      expect(await PrivacyShieldService.instance.setEnabled(true), isFalse);
+      expect(PrivacyShieldService.instance.lastApplied, isNull);
+
+      // Canale pronto: il retry riesce e memorizza lo stato.
+      shouldFail = false;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            calls++;
+            return null;
+          });
+      expect(await PrivacyShieldService.instance.setEnabled(true), isTrue);
+      expect(PrivacyShieldService.instance.lastApplied, isTrue);
+      expect(calls, 2);
+
+      // Chiamata ripetuta con lo stesso stato: deduplicata (nessuna nuova invocazione).
+      expect(await PrivacyShieldService.instance.setEnabled(true), isTrue);
+      expect(calls, 2);
+    });
   });
 }

@@ -13,11 +13,16 @@ import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/haptics.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
+import '../../../core/widgets/icon_badge.dart';
 import '../../../core/widgets/money_text.dart';
+import '../../../core/widgets/progress.dart';
 import '../../../core/widgets/sheets.dart';
+import '../../analytics/application/analytics_providers.dart';
+import '../../analytics/domain/analytics_engine.dart';
 
 /// Spese fisse e ricorrenti (anche PAC automatici e rate dei debiti).
 class RecurringSettingsScreen extends ConsumerWidget {
@@ -26,7 +31,10 @@ class RecurringSettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.recurringTitle)),
+      appBar: AppBar(
+        title: Text(context.l10n.recurringTitle),
+        actions: const [PrivacyEyeButton()],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'fab-recurring',
         onPressed: () => showRecurringForm(context),
@@ -36,36 +44,20 @@ class RecurringSettingsScreen extends ConsumerWidget {
       body: FinanceDataBuilder(
         builder: (context, data) {
           final l10n = context.l10n;
+          final summary = ref.watch(
+            recurringSummaryProvider(BudgetScope.couple),
+          );
           final expenses = data.recurring
               .where((r) => r.kind == RecurringKind.expense)
               .toList();
           final transfers = data.recurring
               .where((r) => r.kind == RecurringKind.transfer)
               .toList();
-          final monthlyTotal = expenses
-              .where((r) => !r.isPaused)
-              .fold<int>(0, (s, r) => s + r.monthlyEquivalentCents);
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
             children: [
-              MutedBox(
-                child: Row(
-                  children: [
-                    const Icon(AppIcons.duoCalculator),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        l10n.recurringMonthlyEquivalent,
-                        style: context.text.bodySmall,
-                      ),
-                    ),
-                    Text(
-                      context.money(monthlyTotal),
-                      style: context.text.titleSmall,
-                    ),
-                  ],
-                ),
-              ),
+              if (summary != null && summary.totalMonthlyCents > 0)
+                _RecurringSummaryCard(summary: summary),
               SectionHeader(l10n.recurringExpenses),
               if (expenses.isEmpty)
                 EmptyState(
@@ -88,6 +80,133 @@ class RecurringSettingsScreen extends ConsumerWidget {
           );
         },
       ),
+    );
+  }
+}
+
+class _RecurringSummaryCard extends StatelessWidget {
+  const _RecurringSummaryCard({required this.summary});
+
+  final RecurringSummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final fin = context.fin;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const IconBadge(icon: AppIcons.duoCalculator, size: 36),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.recurringSummaryTitle,
+                      style: context.text.titleSmall,
+                    ),
+                    Text(
+                      l10n.recurringAnnualTotal(
+                        context.moneyRounded(summary.totalAnnualCents),
+                      ),
+                      style: context.text.labelSmall?.copyWith(
+                        color: fin.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: MoneyText(
+                  summary.totalMonthlyCents,
+                  decimals: false,
+                  style: context.text.headlineSmall,
+                ),
+              ),
+            ],
+          ),
+          if (summary.monthlyIncomeCents > 0 &&
+              summary.totalExpensesMonthlyCents > 0) ...[
+            const SizedBox(height: 8),
+            StatusPill(
+              l10n.recurringIncomeShare(Money.percent(summary.burdenRatio)),
+              color: summary.burdenRatio > 0.65
+                  ? fin.warning
+                  : context.colors.primary,
+            ),
+          ],
+          const SizedBox(height: 12),
+          SegmentedBar(
+            height: 8,
+            segments: [
+              (summary.fixedMonthlyCents.toDouble(), fin.negative),
+              (summary.subscriptionsMonthlyCents.toDouble(), fin.warning),
+              (summary.autoInvestMonthlyCents.toDouble(), fin.positive),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 14,
+            runSpacing: 6,
+            children: [
+              if (summary.fixedMonthlyCents > 0)
+                _SummaryLegend(
+                  color: fin.negative,
+                  label: l10n.recurringFixedBills,
+                  cents: summary.fixedMonthlyCents,
+                ),
+              if (summary.subscriptionsMonthlyCents > 0)
+                _SummaryLegend(
+                  color: fin.warning,
+                  label: l10n.recurringSubscriptions,
+                  cents: summary.subscriptionsMonthlyCents,
+                ),
+              if (summary.autoInvestMonthlyCents > 0)
+                _SummaryLegend(
+                  color: fin.positive,
+                  label: l10n.recurringAutoPac,
+                  cents: summary.autoInvestMonthlyCents,
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SummaryLegend extends StatelessWidget {
+  const _SummaryLegend({
+    required this.color,
+    required this.label,
+    required this.cents,
+  });
+
+  final Color color;
+  final String label;
+  final int cents;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        LegendDot(color: color),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            '$label · ${context.moneyRounded(cents)}',
+            style: context.text.labelSmall,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -165,10 +284,15 @@ class _RuleCard extends ConsumerWidget {
               ),
               if (editable)
                 IconButton(
-                  tooltip: rule.isPaused ? l10n.recurringResume : l10n.recurringPause,
-                  onPressed: () => ref
-                      .read(financeRepositoryProvider)
-                      .saveRecurring(rule.copyWith(isPaused: !rule.isPaused)),
+                  tooltip: rule.isPaused
+                      ? l10n.recurringResume
+                      : l10n.recurringPause,
+                  onPressed: () {
+                    Haptics.selection();
+                    ref
+                        .read(financeRepositoryProvider)
+                        .saveRecurring(rule.copyWith(isPaused: !rule.isPaused));
+                  },
                   icon: Icon(rule.isPaused ? AppIcons.play : AppIcons.pause),
                 ),
             ],
@@ -224,12 +348,14 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
 
   Future<void> _save(FinanceData data) async {
     if (_title.text.trim().isEmpty || _amount <= 0 || _accountId == null) {
-      showSnack(context, context.l10n.recurringRequired);
+      await Haptics.error();
+      if (mounted) showSnack(context, context.l10n.recurringRequired);
       return;
     }
     if (_kind == RecurringKind.transfer &&
         (_toAccountId == null || _toAccountId == _accountId)) {
-      showSnack(context, context.l10n.recurringDifferentTarget);
+      await Haptics.error();
+      if (mounted) showSnack(context, context.l10n.recurringDifferentTarget);
       return;
     }
     final account = data.accountById[_accountId];
@@ -316,7 +442,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
                       ButtonSegment(
                         value: RecurringKind.expense,
                         label: Text(RecurringKind.expense.label),
-                        icon: const Icon(AppIcons.duoReceipt),
+                        icon: const AppIcon(AppIcons.duoReceipt, size: 18),
                       ),
                       ButtonSegment(
                         value: RecurringKind.transfer,
@@ -326,7 +452,10 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
                     ],
                     selected: {_kind},
                     showSelectedIcon: false,
-                    onSelectionChanged: (s) => setState(() => _kind = s.first),
+                    onSelectionChanged: (s) {
+                      Haptics.selection();
+                      setState(() => _kind = s.first);
+                    },
                   ),
                   const SizedBox(height: 12),
                   TextField(
@@ -351,7 +480,10 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
                         ChoiceChip(
                           label: Text(f.label),
                           selected: _frequency == f,
-                          onSelected: (_) => setState(() => _frequency = f),
+                          onSelected: (_) {
+                            Haptics.selection();
+                            setState(() => _frequency = f);
+                          },
                         ),
                     ],
                   ),
@@ -391,7 +523,10 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
                                 : '${a.name} · ${data.nameOf(a.ownerId)}',
                           ),
                           selected: _accountId == a.id,
-                          onSelected: (_) => setState(() => _accountId = a.id),
+                          onSelected: (_) {
+                            Haptics.selection();
+                            setState(() => _accountId = a.id);
+                          },
                         ),
                     ],
                   ),
@@ -407,15 +542,21 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
                           (a) => a.id != _accountId,
                         ))
                           ChoiceChip(
-                            avatar: Icon(a.type.icon, size: 16),
+                            avatar: AppIcon(
+                              a.type.icon,
+                              size: 16,
+                              color: accountColor(context, a, data),
+                            ),
                             label: Text(
                               a.isJoint
                                   ? '${a.name} · ${l10n.commonOurs}'
                                   : '${a.name} · ${data.nameOf(a.ownerId)}',
                             ),
                             selected: _toAccountId == a.id,
-                            onSelected: (_) =>
-                                setState(() => _toAccountId = a.id),
+                            onSelected: (_) {
+                              Haptics.selection();
+                              setState(() => _toAccountId = a.id);
+                            },
                           ),
                       ],
                     ),
@@ -429,10 +570,17 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
                       children: [
                         for (final m in Macroarea.values)
                           ChoiceChip(
-                            avatar: Icon(m.icon, size: 16),
+                            avatar: AppIcon(
+                              m.icon,
+                              size: 16,
+                              color: m.colorFor(Theme.of(context).brightness),
+                            ),
                             label: Text(m.shortLabel),
                             selected: _category == m,
-                            onSelected: (_) => setState(() => _category = m),
+                            onSelected: (_) {
+                              Haptics.selection();
+                              setState(() => _category = m);
+                            },
                           ),
                       ],
                     ),
@@ -475,7 +623,13 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
                     max: 14,
                     divisions: 14,
                     label: '$_reminder',
-                    onChanged: (v) => setState(() => _reminder = v.round()),
+                    onChanged: (v) {
+                      final next = v.round();
+                      if (next != _reminder) {
+                        Haptics.selection();
+                        setState(() => _reminder = next);
+                      }
+                    },
                   ),
                   if (_isEdit)
                     TextButton.icon(

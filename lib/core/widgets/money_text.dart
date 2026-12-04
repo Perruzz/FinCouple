@@ -48,15 +48,21 @@ class MoneyText extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final hidden = ref.watch(
-      settingsControllerProvider.select((s) => s.privacyMode),
-    );
+    final scope = context.dependOnInheritedWidgetOfExactType<PrivacyScope>();
+    final hidden = scope != null
+        ? scope.hidden
+        : ref.watch(settingsControllerProvider.select((s) => s.privacyMode));
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final fin = context.fin;
-    final effectiveColor =
-        color ??
-        (colored
-            ? (cents > 0 ? fin.positive : (cents < 0 ? fin.negative : null))
-            : null);
+    // Con la privacy attiva non si colora di verde/rosso (non si rivela il segno).
+    final effectiveColor = hidden
+        ? color
+        : (color ??
+              (colored
+                  ? (cents > 0
+                        ? fin.positive
+                        : (cents < 0 ? fin.negative : null))
+                  : null));
     final base = (style ?? DefaultTextStyle.of(context).style).copyWith(
       color: effectiveColor,
       fontFeatures: const [FontFeature.tabularFigures()],
@@ -75,7 +81,7 @@ class MoneyText extends ConsumerWidget {
       softWrap: false,
     );
 
-    final content = animate
+    final content = animate && !reduceMotion
         ? TweenAnimationBuilder<double>(
             tween: Tween(begin: countUp ? 0 : null, end: cents.toDouble()),
             duration: duration,
@@ -85,13 +91,15 @@ class MoneyText extends ConsumerWidget {
         : text(cents);
 
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 260),
+      duration: reduceMotion
+          ? Duration.zero
+          : const Duration(milliseconds: 260),
       child: hidden
           ? ImageFiltered(
               key: const ValueKey('hidden'),
               imageFilter: ImageFilter.blur(sigmaX: 7, sigmaY: 7),
               child: Text(
-                Money.masked,
+                compact ? Money.maskedShort : Money.masked,
                 style: base,
                 textAlign: textAlign,
                 maxLines: 1,

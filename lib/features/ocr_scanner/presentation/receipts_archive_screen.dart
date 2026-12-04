@@ -12,6 +12,7 @@ import '../../../core/utils/dates.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/icon_badge.dart';
 import '../../../core/widgets/money_text.dart';
 import '../data/ocr_service.dart';
 
@@ -25,9 +26,26 @@ class ReceiptsArchiveScreen extends ConsumerStatefulWidget {
 }
 
 class _ReceiptsArchiveScreenState extends ConsumerState<ReceiptsArchiveScreen> {
+  final _search = TextEditingController();
   String _query = '';
   Macroarea? _macroarea;
   bool _onlyWarranty = false;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _resetFilters() {
+    Haptics.selection();
+    _search.clear();
+    setState(() {
+      _query = '';
+      _macroarea = null;
+      _onlyWarranty = false;
+    });
+  }
 
   List<Receipt> _filter(FinanceData data) {
     final q = _query.trim().toLowerCase();
@@ -50,12 +68,15 @@ class _ReceiptsArchiveScreenState extends ConsumerState<ReceiptsArchiveScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.receiptsArchiveTitle)),
+      appBar: AppBar(
+        title: Text(context.l10n.receiptsArchiveTitle),
+        actions: const [PrivacyEyeButton()],
+      ),
       floatingActionButton: FloatingActionButton(
         heroTag: 'fab-receipts',
         tooltip: context.l10n.quickScan,
         onPressed: () => context.push('/scanner'),
-        child: const Icon(AppIcons.duoScan),
+        child: const AppIcon(AppIcons.duoScan, size: 24),
       ),
       body: FinanceDataBuilder(
         builder: (context, data) {
@@ -67,13 +88,25 @@ class _ReceiptsArchiveScreenState extends ConsumerState<ReceiptsArchiveScreen> {
                     WarrantyStatus.expiring,
               )
               .length;
+          final brightness = Theme.of(context).brightness;
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
             children: [
               TextField(
+                controller: _search,
                 decoration: InputDecoration(
                   hintText: context.l10n.receiptsSearchHint,
                   prefixIcon: const Icon(AppIcons.search),
+                  suffixIcon: _query.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: context.l10n.commonClose,
+                          icon: const Icon(AppIcons.close),
+                          onPressed: () {
+                            _search.clear();
+                            setState(() => _query = '');
+                          },
+                        ),
                 ),
                 onChanged: (v) => setState(() => _query = v),
               ),
@@ -86,7 +119,7 @@ class _ReceiptsArchiveScreenState extends ConsumerState<ReceiptsArchiveScreen> {
                     Padding(
                       padding: const EdgeInsets.only(right: 6),
                       child: FilterChip(
-                        avatar: const Icon(AppIcons.duoWarranty, size: 16),
+                        avatar: const AppIcon(AppIcons.duoWarranty, size: 16),
                         label: Text(
                           expiring > 0
                               ? context.l10n.receiptsWarrantiesExpiring(expiring)
@@ -103,7 +136,11 @@ class _ReceiptsArchiveScreenState extends ConsumerState<ReceiptsArchiveScreen> {
                       Padding(
                         padding: const EdgeInsets.only(right: 6),
                         child: ChoiceChip(
-                          avatar: Icon(m.icon, size: 16),
+                          avatar: AppIcon(
+                            m.icon,
+                            size: 16,
+                            color: m.colorFor(brightness),
+                          ),
                           label: Text(m.shortLabel),
                           selected: _macroarea == m,
                           onSelected: (v) {
@@ -121,7 +158,9 @@ class _ReceiptsArchiveScreenState extends ConsumerState<ReceiptsArchiveScreen> {
                   icon: data.receipts.isEmpty
                       ? AppIcons.duoReceipt
                       : AppIcons.duoSearch,
-                  actionIcon: AppIcons.scan,
+                  actionIcon: data.receipts.isEmpty
+                      ? AppIcons.scan
+                      : AppIcons.restart,
                   title: data.receipts.isEmpty
                       ? context.l10n.receiptsEmpty
                       : context.l10n.txNoResults,
@@ -130,8 +169,10 @@ class _ReceiptsArchiveScreenState extends ConsumerState<ReceiptsArchiveScreen> {
                       : null,
                   actionLabel: data.receipts.isEmpty
                       ? context.l10n.quickScan
-                      : null,
-                  onAction: () => context.push('/scanner'),
+                      : context.l10n.txResetFilters,
+                  onAction: data.receipts.isEmpty
+                      ? () => context.push('/scanner')
+                      : _resetFilters,
                 )
               else
                 for (final (i, r) in items.indexed)
@@ -239,9 +280,12 @@ class ReceiptThumbnail extends ConsumerWidget {
           data: (file) => file == null
               ? ColoredBox(
                   color: context.fin.surfaceMuted,
-                  child: Icon(
-                    receipt.macroarea?.icon ?? AppIcons.duoReceipt,
-                    color: context.fin.textSecondary,
+                  child: Center(
+                    child: AppIcon(
+                      receipt.macroarea?.icon ?? AppIcons.duoReceipt,
+                      size: 24,
+                      color: context.fin.textSecondary,
+                    ),
                   ),
                 )
               : Image.file(

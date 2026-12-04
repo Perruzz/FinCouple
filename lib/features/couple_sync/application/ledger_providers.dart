@@ -11,3 +11,10 @@ LedgerSummary? ledger(Ref ref) {
   final data = ref.watch(financeDataOrNullProvider);
   return data == null ? null : LedgerEngine.compute(data);
 }
+
+/// Piano mensile di alimentazione del conto cointestato.
+@riverpod
+JointFundingPlan? jointFunding(Ref ref) {
+  final data = ref.watch(financeDataOrNullProvider);
+  return data == null ? null : LedgerEngine.jointFunding(data);
+}

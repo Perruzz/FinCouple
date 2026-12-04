@@ -16,6 +16,7 @@ import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/bouncy_tap.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/icon_badge.dart';
 import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/sheets.dart';
 import '../application/transaction_service.dart';
@@ -27,10 +28,21 @@ import 'transaction_tile.dart';
 /// raggruppamento per giorno. Scorri a destra per modificare, a sinistra
 /// per eliminare (con "Annulla").
 class TransactionsScreen extends ConsumerStatefulWidget {
-  const TransactionsScreen({super.key, this.initialAccountId});
+  const TransactionsScreen({
+    super.key,
+    this.initialAccountId,
+    this.initialMacroarea,
+    this.initialMonth,
+  });
 
   /// Filtro iniziale sul conto (es. da "Vedi tutti" nel dettaglio conto).
   final String? initialAccountId;
+
+  /// Filtro iniziale sulla macroarea (es. dal grafico di Analisi).
+  final Macroarea? initialMacroarea;
+
+  /// Filtro iniziale sul mese (es. dal grafico di Analisi).
+  final DateTime? initialMonth;
 
   @override
   ConsumerState<TransactionsScreen> createState() => _TransactionsScreenState();
@@ -40,15 +52,31 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   final _search = TextEditingController();
   late TransactionFilter _filter = TransactionFilter(
     accountId: widget.initialAccountId,
+    macroarea: widget.initialMacroarea,
+    month: widget.initialMonth,
   );
 
   @override
   void didUpdateWidget(TransactionsScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final account = widget.initialAccountId;
-    if (account != null && account != oldWidget.initialAccountId) {
-      setState(() => _filter = _filter.copyWith(accountId: account));
+    var next = _filter;
+    var changed = false;
+    if (widget.initialAccountId != null &&
+        widget.initialAccountId != oldWidget.initialAccountId) {
+      next = next.copyWith(accountId: widget.initialAccountId);
+      changed = true;
     }
+    if (widget.initialMacroarea != oldWidget.initialMacroarea &&
+        widget.initialMacroarea != null) {
+      next = next.copyWith(macroarea: widget.initialMacroarea);
+      changed = true;
+    }
+    if (widget.initialMonth != oldWidget.initialMonth &&
+        widget.initialMonth != null) {
+      next = next.copyWith(month: widget.initialMonth);
+      changed = true;
+    }
+    if (changed) setState(() => _filter = next);
   }
 
   @override
@@ -96,14 +124,15 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                   pinned: true,
                   title: Text(l10n.navTransactions),
                   actions: [
+                    const PrivacyEyeButton(),
                     IconButton(
                       tooltip: l10n.receiptsArchiveTitle,
-                      icon: const Icon(AppIcons.duoReceipt),
+                      icon: const AppIcon(AppIcons.duoReceipt),
                       onPressed: () => context.push('/receipts'),
                     ),
                     IconButton(
                       tooltip: l10n.analyticsTitle,
-                      icon: const Icon(AppIcons.duoReport),
+                      icon: const AppIcon(AppIcons.duoReport),
                       onPressed: () => context.push('/analytics'),
                     ),
                   ],
@@ -199,13 +228,21 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                       message: narrowed
                           ? l10n.txNoResultsHint
                           : l10n.txNoneYetHint,
-                      actionLabel: narrowed ? null : l10n.txAddExpense,
-                      onAction: () => showQuickAdd(context),
+                      actionLabel: narrowed
+                          ? l10n.txResetFilters
+                          : l10n.txAddExpense,
+                      actionIcon: narrowed ? AppIcons.close : AppIcons.add,
+                      onAction: narrowed
+                          ? () {
+                              _search.clear();
+                              _update(const TransactionFilter());
+                            }
+                          : () => showQuickAdd(context),
                     ),
                   )
                 else
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 120),
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
                     sliver: SliverList.builder(
                       itemCount: days.length,
                       itemBuilder: (context, i) => _DayGroup(
@@ -233,8 +270,11 @@ class _DayGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dayTotal = items
+    final dayOut = items
         .where((t) => t.kind == TxKind.expense)
+        .fold<int>(0, (s, t) => s + t.amountCents);
+    final dayIn = items
+        .where((t) => t.kind == TxKind.income)
         .fold<int>(0, (s, t) => s + t.amountCents);
     final today = Dates.today();
     final recent =
@@ -244,7 +284,7 @@ class _DayGroup extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(8, 14, 8, 4),
+          padding: const EdgeInsets.fromLTRB(4, 14, 4, 6),
           child: Row(
             children: [
               Expanded(
@@ -255,9 +295,19 @@ class _DayGroup extends StatelessWidget {
                   ),
                 ),
               ),
-              if (dayTotal > 0)
+              if (dayIn > 0) ...[
                 MoneyText(
-                  -dayTotal,
+                  dayIn,
+                  showSign: true,
+                  animate: false,
+                  color: context.fin.positive,
+                  style: context.text.labelMedium,
+                ),
+                if (dayOut > 0) const SizedBox(width: 8),
+              ],
+              if (dayOut > 0)
+                MoneyText(
+                  -dayOut,
                   animate: false,
                   style: context.text.labelMedium?.copyWith(
                     color: context.fin.textSecondary,
@@ -266,8 +316,26 @@ class _DayGroup extends StatelessWidget {
             ],
           ),
         ),
-        for (final t in items)
-          SwipeableTransactionTile(key: ValueKey(t.id), tx: t, data: data),
+        AppCard(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          child: Column(
+            children: [
+              for (var i = 0; i < items.length; i++) ...[
+                if (i > 0)
+                  Divider(
+                    height: 1,
+                    indent: 64,
+                    color: context.colors.outline.withValues(alpha: 0.4),
+                  ),
+                SwipeableTransactionTile(
+                  key: ValueKey(items[i].id),
+                  tx: items[i],
+                  data: data,
+                ),
+              ],
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -434,11 +502,14 @@ class _Total extends StatelessWidget {
         ),
         const SizedBox(height: 2),
         if (cents != null)
-          MoneyText(
-            cents!,
-            decimals: false,
-            color: color,
-            style: context.text.titleSmall,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: MoneyText(
+              cents!,
+              decimals: false,
+              color: color,
+              style: context.text.titleSmall,
+            ),
           )
         else
           Text('$count', style: context.text.titleSmall),
@@ -561,6 +632,11 @@ class _FilterBar extends StatelessWidget {
                 : Dates.month(filter.month!),
             active: filter.month != null,
             allLabel: l10n.txFilterAllTime,
+            extraLabel: l10n.txPickAnyMonth,
+            onExtra: () async {
+              final picked = await pickMonth(context, initial: filter.month);
+              if (picked != null) onChanged(filter.copyWith(month: picked));
+            },
             entries: [
               for (var i = 0; i < 12; i++)
                 () {
@@ -587,6 +663,8 @@ class _MenuChip<T> extends StatelessWidget {
     required this.allLabel,
     required this.entries,
     required this.onSelected,
+    this.extraLabel,
+    this.onExtra,
   });
 
   final String label;
@@ -594,19 +672,41 @@ class _MenuChip<T> extends StatelessWidget {
   final String allLabel;
   final List<(T, String, IconData)> entries;
   final ValueChanged<T?> onSelected;
+  final String? extraLabel;
+  final VoidCallback? onExtra;
 
   @override
   Widget build(BuildContext context) {
-    // Indice -1 = "tutti" (un valore null chiuderebbe il menu senza selezione).
+    // Indice -1 = "tutti", -2 = azione extra (es. selettore mese libero).
+    final activeFg = context.colors.onPrimaryContainer;
     return PopupMenuButton<int>(
       itemBuilder: (_) => [
         PopupMenuItem(value: -1, child: Text(allLabel)),
+        if (extraLabel != null && onExtra != null)
+          PopupMenuItem(
+            value: -2,
+            child: Row(
+              children: [
+                Icon(AppIcons.calendar, size: 18, color: context.colors.primary),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(
+                    extraLabel!,
+                    style: TextStyle(
+                      color: context.colors.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         for (var i = 0; i < entries.length; i++)
           PopupMenuItem(
             value: i,
             child: Row(
               children: [
-                Icon(entries[i].$3, size: 18),
+                AppIcon(entries[i].$3, size: 18),
                 const SizedBox(width: 10),
                 Flexible(child: Text(entries[i].$2)),
               ],
@@ -616,11 +716,22 @@ class _MenuChip<T> extends StatelessWidget {
       onOpened: Haptics.selection,
       onSelected: (i) {
         Haptics.selection();
-        onSelected(i < 0 ? null : entries[i].$1);
+        if (i == -2) {
+          onExtra?.call();
+        } else {
+          onSelected(i < 0 ? null : entries[i].$1);
+        }
       },
       child: Chip(
-        label: Text(label),
-        avatar: Icon(active ? AppIcons.funnel : AppIcons.expand, size: 18),
+        label: Text(
+          label,
+          style: active ? TextStyle(color: activeFg) : null,
+        ),
+        avatar: Icon(
+          active ? AppIcons.funnel : AppIcons.expand,
+          size: 18,
+          color: active ? activeFg : null,
+        ),
         backgroundColor: active ? context.colors.primaryContainer : null,
       ),
     );

@@ -707,5 +707,106 @@ void main() {
       await anna.settle();
       expect((await anna.transactions())['t-j']!.amountCents, 4200);
     });
+
+    test(
+      'soglie mensili (category_budgets): privacy Mio/Tuo/Nostro rispettata in sync',
+      () async {
+        await anna.start(prefs);
+        CategoryBudget budget(
+          String id, {
+          String? ownerId,
+          String category = 'alimentari',
+          int limit = 50000,
+          bool isPrivate = false,
+        }) => CategoryBudget(
+          id: id,
+          coupleId: _couple,
+          ownerId: ownerId,
+          category: category,
+          monthlyLimitCents: limit,
+          isPrivate: isPrivate,
+          createdAt: _t0,
+          updatedAt: _t0,
+        );
+
+        await anna.repo.saveCategoryBudget(budget('cb-couple'));
+        await anna.repo.saveCategoryBudget(
+          budget(
+            'cb-anna-pub',
+            ownerId: _anna,
+            category: 'ristoranti',
+            limit: 20000,
+          ),
+        );
+        await anna.repo.saveCategoryBudget(
+          budget(
+            'cb-anna-priv',
+            ownerId: _anna,
+            category: 'shopping',
+            limit: 15000,
+            isPrivate: true,
+          ),
+        );
+        await anna.settle();
+
+        await luca.start(prefs);
+        final lucaIds = {
+          for (final b in await luca.db.select(luca.db.categoryBudgets).get())
+            b.id,
+        };
+        expect(lucaIds, containsAll(<String>['cb-couple', 'cb-anna-pub']));
+        expect(lucaIds, isNot(contains('cb-anna-priv')));
+
+        // Anna rende privata anche la soglia ristoranti: scompare da Luca.
+        final pub = (await anna.repo.getCategoryBudget('cb-anna-pub'))!;
+        await anna.repo.saveCategoryBudget(pub.copyWith(isPrivate: true));
+        await anna.settle();
+        await luca.settle();
+
+        final lucaIdsAfter = {
+          for (final b in await luca.db.select(luca.db.categoryBudgets).get())
+            b.id,
+        };
+        expect(lucaIdsAfter, contains('cb-couple'));
+        expect(lucaIdsAfter, isNot(contains('cb-anna-pub')));
+      },
+    );
+
+    test(
+      'spesa condivisa revocata e poi ricondivisa torna visibile al partner',
+      () async {
+        await annaPublishes();
+        await luca.start(prefs);
+        expect((await luca.transactions()).containsKey('t-shared'), isTrue);
+
+        // Revoca condivisione.
+        final tx = (await anna.repo.getTransaction('t-shared'))!;
+        await anna.repo.saveTransaction(
+          tx.copyWith(
+            isShared: false,
+            splitMode: null,
+            shareACents: 0,
+            shareBCents: 0,
+          ),
+        );
+        await anna.settle();
+        await luca.settle();
+        expect((await luca.transactions()).containsKey('t-shared'), isFalse);
+
+        // Ricondivisione: il documento in shared_transactions torna attivo.
+        final unshared = (await anna.repo.getTransaction('t-shared'))!;
+        await anna.repo.saveTransaction(
+          unshared.copyWith(
+            isShared: true,
+            splitMode: SplitMode.equal,
+            shareACents: 1500,
+            shareBCents: 1500,
+          ),
+        );
+        await anna.settle();
+        await luca.settle();
+        expect((await luca.transactions()).containsKey('t-shared'), isTrue);
+      },
+    );
   });
 }

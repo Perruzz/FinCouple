@@ -84,10 +84,17 @@ class TransactionFilter {
 
   static const _keep = Object();
 
-  List<FinTransaction> apply(FinanceData data) =>
-      data.transactions.where((t) => matches(t, data)).toList();
+  List<FinTransaction> apply(FinanceData data) {
+    final normalizedQuery = query.trim().toLowerCase();
+    return data.transactions
+        .where((t) => _matches(t, data, normalizedQuery))
+        .toList();
+  }
 
-  bool matches(FinTransaction t, FinanceData data) {
+  bool matches(FinTransaction t, FinanceData data) =>
+      _matches(t, data, query.trim().toLowerCase());
+
+  bool _matches(FinTransaction t, FinanceData data, String q) {
     if (macroarea != null && t.macroarea != macroarea) return false;
     if (accountId != null &&
         t.accountId != accountId &&
@@ -98,7 +105,7 @@ class TransactionFilter {
       return false;
     }
     if (!_matchesPerson(t, data) || !_matchesType(t)) return false;
-    return _matchesQuery(t, data);
+    return _matchesQuery(t, data, q);
   }
 
   bool _matchesPerson(FinTransaction t, FinanceData data) {
@@ -124,9 +131,11 @@ class TransactionFilter {
     TxTypeFilter.investment => t.isTrade,
   };
 
-  bool _matchesQuery(FinTransaction t, FinanceData data) {
-    final q = query.trim().toLowerCase();
+  bool _matchesQuery(FinTransaction t, FinanceData data, String q) {
     if (q.isEmpty) return true;
+    final abs = t.amountCents.abs();
+    final dotAmount = (abs / 100).toStringAsFixed(2);
+    final commaAmount = dotAmount.replaceAll('.', ',');
     final holding = data.holdingById(t.holdingId);
     final haystack = [
       t.merchant,
@@ -138,8 +147,10 @@ class TransactionFilter {
       if (t.toAccountId != null) data.accountLabel(t.toAccountId),
       holding?.name,
       holding?.symbol,
-      // Importo: "12,50" trova anche "12,5".
-      Money.plain(t.amountCents.abs()),
+      // Importo: trova sia formato IT ("12,50") sia EN ("12.50") e parziali.
+      Money.plain(abs),
+      dotAmount,
+      commaAmount,
     ].whereType<String>().join(' ').toLowerCase();
     return haystack.contains(q);
   }

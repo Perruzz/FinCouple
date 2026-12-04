@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -18,6 +19,7 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
 import '../../../core/widgets/icon_badge.dart';
+import '../../../core/widgets/sheets.dart';
 import '../application/onboarding_draft.dart';
 
 /// Pairing di coppia: il partner A crea lo spazio e mostra codice/QR, il
@@ -207,7 +209,10 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
                         textCapitalization: TextCapitalization.words,
                         decoration: InputDecoration(
                           labelText: context.l10n.pairSpaceName,
-                          prefixIcon: const Icon(AppIcons.duoHouse),
+                          prefixIcon: const Padding(
+                            padding: EdgeInsets.all(12),
+                            child: AppIcon(AppIcons.duoHouse, size: 20),
+                          ),
                         ),
                       ),
                       const SizedBox(height: 14),
@@ -242,10 +247,12 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
                       Row(
                         children: [
                           Expanded(
-                            child: OutlinedButton.icon(
+                            child: OutlinedButton(
                               onPressed: _busy ? null : _scan,
-                              icon: const Icon(AppIcons.scan),
-                              label: Text(context.l10n.pairScanQr),
+                              child: FittedIconLabel(
+                                icon: AppIcons.scan,
+                                label: context.l10n.pairScanQr,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -254,7 +261,11 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
                               onPressed: _busy
                                   ? null
                                   : () => _joinCouple(_code.text),
-                              child: Text(context.l10n.pairJoin),
+                              child: Text(
+                                context.l10n.pairJoin,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                           ),
                         ],
@@ -321,6 +332,16 @@ class _InviteView extends ConsumerWidget {
                   fontWeight: FontWeight.w800,
                 ),
               ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: () {
+                  Haptics.selection();
+                  Clipboard.setData(ClipboardData(text: code));
+                  showSnack(context, context.l10n.inviteCopied);
+                },
+                icon: const Icon(AppIcons.copy),
+                label: Text(context.l10n.inviteCopy),
+              ),
             ],
           ),
         ).animate().fadeIn().scale(begin: const Offset(0.95, 0.95)),
@@ -343,7 +364,9 @@ class _InviteView extends ConsumerWidget {
                           context.l10n.pairJoined(
                             partner?.displayName ?? context.l10n.commonPartner,
                           ),
-                          style: context.text.titleSmall,
+                          style: context.text.titleSmall?.copyWith(
+                            color: context.colors.onPrimaryContainer,
+                          ),
                         ),
                       ),
                     ],

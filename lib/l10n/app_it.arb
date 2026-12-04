@@ -1842,5 +1842,253 @@
     "placeholders": {
       "amount": {}
     }
-  }
+  },
+  "errorAccountNotFound": "Conto non trovato",
+  "marketErrorNoPrice": "Nessun prezzo per {symbol}",
+  "@marketErrorNoPrice": {
+    "placeholders": {
+      "symbol": {}
+    }
+  },
+  "marketErrorInvalidResponse": "Risposta di mercato non valida",
+  "marketErrorUnreachable": "Fonte dati non raggiungibile",
+  "marketErrorRateLimit": "Troppe richieste, riprova tra qualche minuto",
+  "marketErrorTimeout": "Richiesta scaduta",
+  "marketErrorOffline": "Rete non disponibile",
+  "reminderBudgetExceededTitle": "Soglia {category} superata",
+  "@reminderBudgetExceededTitle": {
+    "placeholders": {
+      "category": {}
+    }
+  },
+  "reminderBudgetNearTitle": "Soglia {category} vicina",
+  "@reminderBudgetNearTitle": {
+    "placeholders": {
+      "category": {}
+    }
+  },
+  "reminderBudgetMessage": "Spesi {spent} su {limit} questo mese",
+  "@reminderBudgetMessage": {
+    "placeholders": {
+      "spent": {},
+      "limit": {}
+    }
+  },
+  "budgetsSectionTitle": "Soglie mensili",
+  "budgetsAdd": "Aggiungi soglia",
+  "budgetsEdit": "Modifica soglia",
+  "budgetsEmptyTitle": "Nessuna soglia impostata",
+  "budgetsEmptyMessage": "Imposta un tetto mensile per le spese che vuoi tenere d'occhio, come Alimentari o Ristoranti.",
+  "budgetsMonthlyLimit": "Soglia mensile",
+  "budgetsScopeCouple": "Soglia di coppia",
+  "budgetsScopePersonal": "Soglia personale",
+  "budgetsPrivateTitle": "Visibile solo a te",
+  "budgetsPrivateSubtitle": "Il partner non vedrà questa soglia personale",
+  "budgetsRemaining": "Restano {amount}",
+  "@budgetsRemaining": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "budgetsOver": "Oltre di {amount}",
+  "@budgetsOver": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "budgetsOfLimit": "{spent} su {limit}",
+  "@budgetsOfLimit": {
+    "placeholders": {
+      "spent": {},
+      "limit": {}
+    }
+  },
+  "budgetsSaved": "Soglia salvata",
+  "budgetsDeleted": "Soglia rimossa",
+  "budgetsAllUsed": "Hai già impostato una soglia per tutte le categorie.",
+  "budgetsSummaryOver": "{count, plural, =1{1 soglia superata} other{{count} soglie superate}}",
+  "@budgetsSummaryOver": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "budgetsSummaryOnTrack": "Tutte le soglie in linea",
+  "insightsSectionTitle": "In evidenza",
+  "insightVsPrevMonth": "{delta} vs mese prec.",
+  "@insightVsPrevMonth": {
+    "placeholders": {
+      "delta": {}
+    }
+  },
+  "insightCategorySpikeTitle": "{category} sopra la media",
+  "@insightCategorySpikeTitle": {
+    "placeholders": {
+      "category": {}
+    }
+  },
+  "insightCategorySpikeBody": "+{delta} rispetto alla media 3 mesi ({avg})",
+  "@insightCategorySpikeBody": {
+    "placeholders": {
+      "delta": {},
+      "avg": {}
+    }
+  },
+  "insightCategorySavedTitle": "Risparmio su {category}",
+  "@insightCategorySavedTitle": {
+    "placeholders": {
+      "category": {}
+    }
+  },
+  "insightCategorySavedBody": "−{delta} rispetto alla media 3 mesi ({avg})",
+  "@insightCategorySavedBody": {
+    "placeholders": {
+      "delta": {},
+      "avg": {}
+    }
+  },
+  "insightSavingsUpTitle": "Tasso di risparmio in crescita",
+  "insightSavingsUpBody": "+{points} punti percentuali rispetto al mese scorso",
+  "@insightSavingsUpBody": {
+    "placeholders": {
+      "points": {}
+    }
+  },
+  "insightSavingsDownTitle": "Risparmio in calo",
+  "insightSavingsDownBody": "−{points} punti percentuali rispetto al mese scorso",
+  "@insightSavingsDownBody": {
+    "placeholders": {
+      "points": {}
+    }
+  },
+  "analyticsTapCategoryHint": "Tocca una categoria per vedere i movimenti",
+  "analyticsTotalSpent": "Totale spese",
+  "jointFundingTitle": "Ricarica conto cointestato",
+  "jointFundingSubtitle": "Spese fisse mensili su {account}",
+  "@jointFundingSubtitle": {
+    "placeholders": {
+      "account": {}
+    }
+  },
+  "jointFundingMonthlyNeed": "Fabbisogno mensile",
+  "jointFundingOfTarget": "{paid} / {target}",
+  "@jointFundingOfTarget": {
+    "placeholders": {
+      "paid": {},
+      "target": {}
+    }
+  },
+  "jointFundingDone": "Quota coperta",
+  "jointFundingRemaining": "Mancano {amount}",
+  "@jointFundingRemaining": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "jointFundingTransferCta": "Versa {amount}",
+  "@jointFundingTransferCta": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "jointFundingAllCovered": "Conto cointestato coperto per questo mese",
+  "portfolioAllocationTitle": "Allocazione portafoglio",
+  "portfolioCashSlice": "Liquidità",
+  "portfolioCurrencyExposure": "Esposizione valutaria",
+  "portfolioMetricToday": "Oggi",
+  "portfolioMetricTotal": "Totale",
+  "portfolioWeight": "{percent} del portafoglio",
+  "@portfolioWeight": {
+    "placeholders": {
+      "percent": {}
+    }
+  },
+  "monthCloseRecapTitle": "Riepilogo di {month}",
+  "@monthCloseRecapTitle": {
+    "placeholders": {
+      "month": {}
+    }
+  },
+  "monthCloseChecklistTitle": "Controlli di fine mese",
+  "monthCloseCheckSalariesOk": "Stipendi del mese confermati",
+  "monthCloseCheckSalariesPending": "{count, plural, =1{1 stipendio da confermare} other{{count} stipendi da confermare}}",
+  "@monthCloseCheckSalariesPending": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "monthCloseCheckLedgerEven": "Conti tra partner in pari",
+  "monthCloseCheckLedgerOpen": "Pareggio aperto di {amount}",
+  "@monthCloseCheckLedgerOpen": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "monthCloseOpenAnalytics": "Apri analisi completa",
+  "monthCloseExportPdf": "Condividi report PDF",
+  "recurringSummaryTitle": "Impegni mensili attivi",
+  "recurringAnnualTotal": "{amount} / anno",
+  "@recurringAnnualTotal": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "recurringFixedBills": "Spese fisse",
+  "recurringSubscriptions": "Abbonamenti",
+  "recurringAutoPac": "Risparmio e PAC",
+  "recurringIncomeShare": "{percent} delle entrate mensili",
+  "@recurringIncomeShare": {
+    "placeholders": {
+      "percent": {}
+    }
+  },
+  "txYourShare": "Tua quota {amount}",
+  "@txYourShare": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "txPartnerShare": "Quota {name} {amount}",
+  "@txPartnerShare": {
+    "placeholders": {
+      "name": {},
+      "amount": {}
+    }
+  },
+  "txDuplicate": "Duplica",
+  "txSwapAccounts": "Inverti conti",
+  "txResetFilters": "Azzera filtri",
+  "txPickAnyMonth": "Scegli un mese…",
+  "whatIfApplyToGoal": "Applica all'obiettivo",
+  "whatIfApplied": "Quota mensile aggiornata a {amount}",
+  "@whatIfApplied": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "goalWithdrawAll": "Preleva tutto",
+  "goalRemaining": "Restante",
+  "goalPlannedMonthly": "Quota mensile",
+  "shoppingItemRemoved": "Voce rimossa",
+  "shoppingCleared": "{count, plural, =1{1 voce completata rimossa} other{{count} voci completate rimosse}}",
+  "@shoppingCleared": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "themePreviewMerchant": "Supermercato",
+  "settingsTooltip": "Impostazioni",
+  "calendarPrevMonth": "Mese precedente",
+  "calendarNextMonth": "Mese successivo",
+  "calendarPrudentialSeries": "Prudenziale",
+  "calendarOptimisticSeries": "Ottimistico",
+  "holdingMoreActions": "Azioni strumento",
+  "cloudShowPassword": "Mostra password",
+  "cloudHidePassword": "Nascondi password",
+  "securityNotifDenied": "Consenti le notifiche nelle impostazioni del dispositivo"
 }

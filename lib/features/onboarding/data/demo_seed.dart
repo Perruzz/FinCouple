@@ -10,6 +10,7 @@ import '../../../core/domain/portfolio.dart';
 import '../../../core/domain/split_calculator.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/utils/dates.dart';
+import '../../../core/utils/working_days.dart';
 
 /// Risultato della generazione dei dati demo.
 class DemoSeedResult {
@@ -736,10 +737,29 @@ class DemoSeed {
         receipts: _receipts,
         wishlist: _wishlist(),
         holdings: [_vwce, ..._otherHoldings],
+        categoryBudgets: _categoryBudgets(),
         quotes: _quotes,
       ),
     );
   }
+
+  List<CategoryBudget> _categoryBudgets() => [
+    for (final (category, limitCents) in const [
+      (Macroarea.alimentari, 52000),
+      (Macroarea.ristoranti, 26000),
+      (Macroarea.trasporti, 30000),
+      (Macroarea.shopping, 16000),
+    ])
+      CategoryBudget(
+        id: Ids.categoryBudget(coupleId, category.name),
+        coupleId: coupleId,
+        category: category.name,
+        monthlyLimitCents: limitCents,
+        isPrivate: false,
+        createdAt: created,
+        updatedAt: created,
+      ),
+  ];
 
   int _between(int min, int max) => min + _random.nextInt(max - min + 1);
 
@@ -874,15 +894,19 @@ class DemoSeed {
   }
 
   void _generateIncomes() {
+    final monthLimit = DateTime(now.year, now.month + 1);
     for (final income in incomes) {
       var month = DateTime(start.year, start.month);
-      while (!month.isAfter(now)) {
+      while (!month.isAfter(monthLimit)) {
         final payDate = Dates.clampedDay(
           month.year,
           month.month,
           income.payDay,
         );
-        if (!payDate.isAfter(now) && income.isValidOn(payDate)) {
+        final creditDate = income.kind == IncomeKind.salary
+            ? WorkingDays.onOrBefore(payDate)
+            : payDate;
+        if (!creditDate.isAfter(now) && income.isValidOn(payDate)) {
           if (income.autoPost) {
             _add(
               _tx(
@@ -891,7 +915,7 @@ class DemoSeed {
                 amount: income.amountCents,
                 account: income.accountId!,
                 partner: income.partnerId,
-                date: payDate,
+                date: creditDate,
                 merchant: income.label,
                 fixed: true,
               ),
@@ -915,7 +939,7 @@ class DemoSeed {
                   amount: income.amountCents,
                   account: income.accountId!,
                   partner: income.partnerId,
-                  date: payDate,
+                  date: creditDate,
                   merchant: label,
                   fixed: true,
                 ),
@@ -929,7 +953,7 @@ class DemoSeed {
                 amount: _between(9000, 22000),
                 account: income.accountId!,
                 partner: income.partnerId,
-                date: payDate,
+                date: creditDate,
                 merchant: income.label,
               ),
             );
@@ -1175,7 +1199,7 @@ class DemoSeed {
         _goalDeposit(photoGoal, 6000, gMain, day);
         _goalDeposit(bikeGoal, 8000, mMain, day);
         if (Dates.monthDiff(start, day) >= 2) {
-          _goalDeposit(surpriseGoal, 5000, mMain, day);
+          _goalDeposit(surpriseGoal, 5000, mSavings, day);
         }
       }
 

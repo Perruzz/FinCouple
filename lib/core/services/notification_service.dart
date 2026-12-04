@@ -142,10 +142,12 @@ class NotificationService {
   }
 
   /// Riprogramma tutte le notifiche (idempotente: evita lavoro inutile se
-  /// l'elenco non è cambiato).
+  /// l'elenco non è cambiato). Con [clearDelivered] rimuove anche le
+  /// notifiche già visualizzate nel centro notifiche (es. Privacy Occhio).
   Future<void> reschedule(
     List<PlannedNotification> notifications, {
     required bool enabled,
+    bool clearDelivered = false,
   }) async {
     if (!_ready) return;
     final signature = enabled
@@ -156,10 +158,14 @@ class NotificationService {
               )
               .join('|')
         : 'disabled';
-    if (signature == _lastSignature) return;
+    if (!clearDelivered && signature == _lastSignature) return;
     _lastSignature = signature;
     try {
-      await _plugin.cancelAllPendingNotifications();
+      if (clearDelivered) {
+        await _plugin.cancelAll();
+      } else {
+        await _plugin.cancelAllPendingNotifications();
+      }
       if (!enabled) return;
       final l10n = L10n.current;
       final details = NotificationDetails(
@@ -217,8 +223,8 @@ class NotificationService {
     var hash = 0x811c9dc5;
     for (final unit in key.codeUnits) {
       hash ^= unit;
-      hash = (hash * 0x01000193) & 0x7fffffff;
+      hash = (hash * 0x01000193) & 0xffffffff;
     }
-    return hash;
+    return hash & 0x7fffffff;
   }
 }

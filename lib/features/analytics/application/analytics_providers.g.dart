@@ -338,6 +338,346 @@ final class NetWorthHistoryFamily extends $Family
   String toString() => r'netWorthHistoryProvider';
 }
 
+@ProviderFor(categoryBudgetStatuses)
+final categoryBudgetStatusesProvider = CategoryBudgetStatusesFamily._();
+
+final class CategoryBudgetStatusesProvider
+    extends
+        $FunctionalProvider<
+          List<CategoryBudgetStatus>,
+          List<CategoryBudgetStatus>,
+          List<CategoryBudgetStatus>
+        >
+    with $Provider<List<CategoryBudgetStatus>> {
+  CategoryBudgetStatusesProvider._({
+    required CategoryBudgetStatusesFamily super.from,
+    required (DateTime, BudgetScope) super.argument,
+  }) : super(
+         retry: null,
+         name: r'categoryBudgetStatusesProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$categoryBudgetStatusesHash();
+
+  @override
+  String toString() {
+    return r'categoryBudgetStatusesProvider'
+        ''
+        '$argument';
+  }
+
+  @$internal
+  @override
+  $ProviderElement<List<CategoryBudgetStatus>> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  List<CategoryBudgetStatus> create(Ref ref) {
+    final argument = this.argument as (DateTime, BudgetScope);
+    return categoryBudgetStatuses(ref, argument.$1, argument.$2);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(List<CategoryBudgetStatus> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<List<CategoryBudgetStatus>>(value),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is CategoryBudgetStatusesProvider &&
+        other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$categoryBudgetStatusesHash() =>
+    r'c5a1edee070720298bb5b0c5da1f4e28c47732a7';
+
+final class CategoryBudgetStatusesFamily extends $Family
+    with
+        $FunctionalFamilyOverride<
+          List<CategoryBudgetStatus>,
+          (DateTime, BudgetScope)
+        > {
+  CategoryBudgetStatusesFamily._()
+    : super(
+        retry: null,
+        name: r'categoryBudgetStatusesProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  CategoryBudgetStatusesProvider call(DateTime month, BudgetScope scope) =>
+      CategoryBudgetStatusesProvider._(argument: (month, scope), from: this);
+
+  @override
+  String toString() => r'categoryBudgetStatusesProvider';
+}
+
+@ProviderFor(monthlyComparison)
+final monthlyComparisonProvider = MonthlyComparisonFamily._();
+
+final class MonthlyComparisonProvider
+    extends
+        $FunctionalProvider<
+          MonthlyComparison?,
+          MonthlyComparison?,
+          MonthlyComparison?
+        >
+    with $Provider<MonthlyComparison?> {
+  MonthlyComparisonProvider._({
+    required MonthlyComparisonFamily super.from,
+    required (DateTime, BudgetScope) super.argument,
+  }) : super(
+         retry: null,
+         name: r'monthlyComparisonProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$monthlyComparisonHash();
+
+  @override
+  String toString() {
+    return r'monthlyComparisonProvider'
+        ''
+        '$argument';
+  }
+
+  @$internal
+  @override
+  $ProviderElement<MonthlyComparison?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  MonthlyComparison? create(Ref ref) {
+    final argument = this.argument as (DateTime, BudgetScope);
+    return monthlyComparison(ref, argument.$1, argument.$2);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(MonthlyComparison? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<MonthlyComparison?>(value),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is MonthlyComparisonProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$monthlyComparisonHash() => r'165384f10b18ddbf82ad5a27b032df3b8de9a68e';
+
+final class MonthlyComparisonFamily extends $Family
+    with
+        $FunctionalFamilyOverride<MonthlyComparison?, (DateTime, BudgetScope)> {
+  MonthlyComparisonFamily._()
+    : super(
+        retry: null,
+        name: r'monthlyComparisonProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  MonthlyComparisonProvider call(DateTime month, BudgetScope scope) =>
+      MonthlyComparisonProvider._(argument: (month, scope), from: this);
+
+  @override
+  String toString() => r'monthlyComparisonProvider';
+}
+
+@ProviderFor(monthlyInsights)
+final monthlyInsightsProvider = MonthlyInsightsFamily._();
+
+final class MonthlyInsightsProvider
+    extends
+        $FunctionalProvider<
+          List<SmartInsight>,
+          List<SmartInsight>,
+          List<SmartInsight>
+        >
+    with $Provider<List<SmartInsight>> {
+  MonthlyInsightsProvider._({
+    required MonthlyInsightsFamily super.from,
+    required (DateTime, BudgetScope) super.argument,
+  }) : super(
+         retry: null,
+         name: r'monthlyInsightsProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$monthlyInsightsHash();
+
+  @override
+  String toString() {
+    return r'monthlyInsightsProvider'
+        ''
+        '$argument';
+  }
+
+  @$internal
+  @override
+  $ProviderElement<List<SmartInsight>> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  List<SmartInsight> create(Ref ref) {
+    final argument = this.argument as (DateTime, BudgetScope);
+    return monthlyInsights(ref, argument.$1, argument.$2);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(List<SmartInsight> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<List<SmartInsight>>(value),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is MonthlyInsightsProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$monthlyInsightsHash() => r'cced16d4cc6eeab2c3b96a07e5e043860f03b93c';
+
+final class MonthlyInsightsFamily extends $Family
+    with
+        $FunctionalFamilyOverride<List<SmartInsight>, (DateTime, BudgetScope)> {
+  MonthlyInsightsFamily._()
+    : super(
+        retry: null,
+        name: r'monthlyInsightsProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  MonthlyInsightsProvider call(DateTime month, BudgetScope scope) =>
+      MonthlyInsightsProvider._(argument: (month, scope), from: this);
+
+  @override
+  String toString() => r'monthlyInsightsProvider';
+}
+
+@ProviderFor(recurringSummary)
+final recurringSummaryProvider = RecurringSummaryFamily._();
+
+final class RecurringSummaryProvider
+    extends
+        $FunctionalProvider<
+          RecurringSummary?,
+          RecurringSummary?,
+          RecurringSummary?
+        >
+    with $Provider<RecurringSummary?> {
+  RecurringSummaryProvider._({
+    required RecurringSummaryFamily super.from,
+    required BudgetScope super.argument,
+  }) : super(
+         retry: null,
+         name: r'recurringSummaryProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$recurringSummaryHash();
+
+  @override
+  String toString() {
+    return r'recurringSummaryProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $ProviderElement<RecurringSummary?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  RecurringSummary? create(Ref ref) {
+    final argument = this.argument as BudgetScope;
+    return recurringSummary(ref, argument);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(RecurringSummary? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<RecurringSummary?>(value),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is RecurringSummaryProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$recurringSummaryHash() => r'd097346bb42836c32522ac3e5e057ce5e5cb4b65';
+
+final class RecurringSummaryFamily extends $Family
+    with $FunctionalFamilyOverride<RecurringSummary?, BudgetScope> {
+  RecurringSummaryFamily._()
+    : super(
+        retry: null,
+        name: r'recurringSummaryProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  RecurringSummaryProvider call(BudgetScope scope) =>
+      RecurringSummaryProvider._(argument: scope, from: this);
+
+  @override
+  String toString() => r'recurringSummaryProvider';
+}
+
 /// Mese selezionato nella schermata Analisi.
 
 @ProviderFor(AnalyticsMonth)
@@ -374,7 +714,7 @@ final class AnalyticsMonthProvider
   }
 }
 
-String _$analyticsMonthHash() => r'752fa8a4c7b70512ca5362789a284495bbd62c43';
+String _$analyticsMonthHash() => r'ee69b4bbb876226c7fc11576a78ba087fa3396c0';
 
 /// Mese selezionato nella schermata Analisi.
 

@@ -11,10 +11,10 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
-import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
+import '../../../core/widgets/icon_badge.dart';
 import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/sheets.dart';
 import '../../goals_pac/presentation/goal_form_sheet.dart';
@@ -51,7 +51,11 @@ class WishlistTab extends ConsumerWidget {
               MutedBox(
                 child: Row(
                   children: [
-                    const Icon(AppIcons.duoHeart),
+                    AppIcon(
+                      AppIcons.duoHeart,
+                      size: 22,
+                      color: context.colors.primary,
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -104,32 +108,19 @@ class _WishCard extends ConsumerWidget {
     final forPartner = data.partnerById(item.forPartnerId);
     final addedBy = data.partnerById(item.addedBy);
     final done = item.isDone || item.isConverted;
+    final tint = item.listType == WishlistType.gift
+        ? context.fin.partnerB
+        : context.colors.primary;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: AppCard(
+        onTap: () => showWishlistForm(context, data, item: item),
         padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
         child: Opacity(
           opacity: done ? 0.55 : 1,
           child: Row(
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color:
-                      (item.listType == WishlistType.gift
-                              ? context.fin.partnerB
-                              : context.colors.primary)
-                          .withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(
-                  item.listType.icon,
-                  color: item.listType == WishlistType.gift
-                      ? context.fin.partnerB
-                      : context.colors.primary,
-                ),
-              ),
+              IconBadge(icon: item.listType.icon, tint: tint, size: 44),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -288,7 +279,8 @@ class _WishlistFormState extends ConsumerState<_WishlistForm> {
 
   Future<void> _save() async {
     if (_title.text.trim().isEmpty) {
-      showSnack(context, context.l10n.wishlistNameRequired);
+      await Haptics.error();
+      if (mounted) showSnack(context, context.l10n.wishlistNameRequired);
       return;
     }
     final data = widget.data;
@@ -330,32 +322,35 @@ class _WishlistFormState extends ConsumerState<_WishlistForm> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              widget.item == null
+            SheetHeader(
+              title: widget.item == null
                   ? context.l10n.wishlistNew
                   : context.l10n.wishlistEdit,
-              style: context.text.titleLarge,
             ),
-            const SizedBox(height: 14),
             SegmentedButton<WishlistType>(
               segments: [
                 ButtonSegment(
                   value: WishlistType.wishlist,
                   label: Text(context.l10n.wishlistForUs),
-                  icon: const Icon(AppIcons.duoHouse),
+                  icon: const AppIcon(AppIcons.duoHouse, size: 18),
                 ),
                 if (widget.data.other != null)
                   ButtonSegment(
                     value: WishlistType.gift,
                     label: Text(
-                      context.l10n.wishlistGiftFor(widget.data.other!.displayName),
+                      context.l10n.wishlistGiftFor(
+                        widget.data.other!.displayName,
+                      ),
                     ),
-                    icon: const Icon(AppIcons.duoGift),
+                    icon: const AppIcon(AppIcons.duoGift, size: 18),
                   ),
               ],
               selected: {_type},
               showSelectedIcon: false,
-              onSelectionChanged: (s) => setState(() => _type = s.first),
+              onSelectionChanged: (s) {
+                Haptics.selection();
+                setState(() => _type = s.first);
+              },
             ),
             if (_type == WishlistType.gift) ...[
               const SizedBox(height: 8),
@@ -392,7 +387,7 @@ class _WishlistFormState extends ConsumerState<_WishlistForm> {
             EuroField(
               label: context.l10n.wishlistEstimate,
               initialCents: _estimate,
-              onChanged: (c) => _estimate = c,
+              onChanged: (c) => setState(() => _estimate = c),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -421,7 +416,10 @@ class _WishlistFormState extends ConsumerState<_WishlistForm> {
               ],
               selected: {_priority},
               showSelectedIcon: false,
-              onSelectionChanged: (s) => setState(() => _priority = s.first),
+              onSelectionChanged: (s) {
+                Haptics.selection();
+                setState(() => _priority = s.first);
+              },
             ),
             const SizedBox(height: 20),
             SizedBox(
@@ -435,7 +433,9 @@ class _WishlistFormState extends ConsumerState<_WishlistForm> {
               const SizedBox(height: 8),
               Center(
                 child: Text(
-                  context.l10n.wishlistEstimateValue(Money.format(_estimate!)),
+                  context.l10n.wishlistEstimateValue(
+                    context.money(_estimate!),
+                  ),
                   style: context.text.bodySmall,
                 ),
               ),

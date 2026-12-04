@@ -64,7 +64,7 @@ final class AppLockProvider extends $NotifierProvider<AppLock, LockState> {
   }
 }
 
-String _$appLockHash() => r'75b4223e7633742239ea622a795e0811ae066a92';
+String _$appLockHash() => r'd8318faee50b37c0d26b298a3571edad270f59c0';
 
 /// Blocco biometrico: scatta all'apertura a freddo e ogni volta che l'app
 /// torna in primo piano dopo essere andata in background per almeno il

@@ -65,7 +65,7 @@ class _EuroFieldState extends State<EuroField> {
       decoration: InputDecoration(
         labelText: widget.label,
         helperText: widget.helper,
-        prefixText: '€ ',
+        prefixText: L10n.isEnglish ? '€' : '€ ',
       ),
       onChanged: (v) => widget.onChanged(Money.parse(v)),
     );
@@ -401,7 +401,7 @@ class AccountTypeSelector extends StatelessWidget {
       children: [
         for (final t in allowed)
           ChoiceChip(
-            avatar: Icon(t.icon, size: 18),
+            avatar: AppIcon(t.icon, size: 18),
             label: Text(t.label),
             selected: t == value,
             onSelected: (_) {

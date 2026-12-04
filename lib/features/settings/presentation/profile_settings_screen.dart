@@ -9,9 +9,11 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
+import '../../../core/widgets/icon_badge.dart';
 import '../../../core/widgets/sheets.dart';
 
 /// Profili dei partner e nome dello spazio di coppia.
@@ -83,7 +85,10 @@ class _CoupleNameCardState extends ConsumerState<_CoupleNameCard> {
             controller: _name,
             decoration: InputDecoration(
               labelText: context.l10n.commonName,
-              prefixIcon: const Icon(AppIcons.duoHouse),
+              prefixIcon: const Padding(
+                padding: EdgeInsets.all(12),
+                child: AppIcon(AppIcons.duoHouse, size: 20),
+              ),
             ),
           ),
           const SizedBox(height: 10),
@@ -97,6 +102,7 @@ class _CoupleNameCardState extends ConsumerState<_CoupleNameCard> {
                     .saveCouple(
                       widget.data.couple.copyWith(name: _name.text.trim()),
                     );
+                await Haptics.success();
                 if (context.mounted) {
                   showSnack(context, context.l10n.profileNameUpdated);
                 }

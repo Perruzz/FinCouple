@@ -16,6 +16,7 @@ import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
+import '../../../core/widgets/icon_badge.dart';
 import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/sheets.dart';
 import '../../salary/domain/salary_engine.dart';
@@ -28,7 +29,10 @@ class IncomesSettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.settingsIncomes)),
+      appBar: AppBar(
+        title: Text(context.l10n.settingsIncomes),
+        actions: const [PrivacyEyeButton()],
+      ),
       body: FinanceDataBuilder(
         builder: (context, data) {
           return ListView(
@@ -279,7 +283,8 @@ class _IncomeFormState extends ConsumerState<_IncomeForm> {
 
   Future<void> _save(FinanceData data) async {
     if (_amount <= 0) {
-      showSnack(context, context.l10n.incomesAmountRequired);
+      await Haptics.error();
+      if (mounted) showSnack(context, context.l10n.incomesAmountRequired);
       return;
     }
     final repo = ref.read(financeRepositoryProvider);
@@ -347,7 +352,10 @@ class _IncomeFormState extends ConsumerState<_IncomeForm> {
                     ],
                     selected: {_kind},
                     showSelectedIcon: false,
-                    onSelectionChanged: (s) => setState(() => _kind = s.first),
+                    onSelectionChanged: (s) {
+                      Haptics.selection();
+                      setState(() => _kind = s.first);
+                    },
                   ),
                   const SizedBox(height: 12),
                   TextField(
@@ -404,31 +412,37 @@ class _IncomeFormState extends ConsumerState<_IncomeForm> {
                     runSpacing: 8,
                     children: [
                       for (final a in accounts)
-                        ChoiceChip(
-                          label: Text(a.name),
-                          selected: _accountId == a.id,
-                          onSelected: (_) => setState(() => _accountId = a.id),
-                        ),
-                    ],
-                  ),
-                  if (_isEdit) ...[
-                    const SizedBox(height: 16),
-                    MutedBox(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n.incomesEffectiveTitle,
-                            style: context.text.titleSmall,
+                          ChoiceChip(
+                            label: Text(a.name),
+                            selected: _accountId == a.id,
+                            onSelected: (_) {
+                              Haptics.selection();
+                              setState(() => _accountId = a.id);
+                            },
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            l10n.incomesEffectiveHint,
-                            style: context.text.bodySmall,
-                          ),
-                          const SizedBox(height: 8),
-                          ActionChip(
-                            avatar: const Icon(AppIcons.duoCalendar, size: 18),
+                      ],
+                    ),
+                    if (_isEdit) ...[
+                      const SizedBox(height: 16),
+                      MutedBox(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.incomesEffectiveTitle,
+                              style: context.text.titleSmall,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              l10n.incomesEffectiveHint,
+                              style: context.text.bodySmall,
+                            ),
+                            const SizedBox(height: 8),
+                            ActionChip(
+                              avatar: const AppIcon(
+                                AppIcons.duoCalendar,
+                                size: 18,
+                              ),
                             label: Text(Dates.month(_effective)),
                             onPressed: () async {
                               final picked = await pickMonth(

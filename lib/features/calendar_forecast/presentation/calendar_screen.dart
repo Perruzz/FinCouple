@@ -1,11 +1,13 @@
 import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:table_calendar/table_calendar.dart';
 
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/sync/sync_providers.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
@@ -14,6 +16,7 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/charts.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/money_text.dart';
+import '../../../core/widgets/sheets.dart';
 import '../../transactions/presentation/transaction_tile.dart';
 import '../application/forecast_providers.dart';
 import '../domain/forecast_engine.dart';
@@ -58,136 +61,167 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           final events = ref.watch(
             calendarEventsProvider(Dates.startOfMonth(_focused)),
           );
-          return CustomScrollView(
-            slivers: [
-              SliverAppBar(
-                pinned: true,
-                title: Text(context.l10n.navCalendar),
-                actions: [
-                  IconButton(
-                    tooltip: context.l10n.dateToday,
-                    icon: const Icon(AppIcons.today),
-                    onPressed: () => setState(() {
-                      _focused = Dates.today();
-                      _selected = Dates.today();
-                    }),
-                  ),
-                  IconButton(
-                    tooltip: _format == CalendarFormat.month
-                        ? context.l10n.calendarWeekView
-                        : context.l10n.calendarMonthView,
-                    icon: Icon(
-                      _format == CalendarFormat.month
-                          ? AppIcons.viewWeek
-                          : AppIcons.viewMonth,
+          return RefreshIndicator(
+            onRefresh: () =>
+                ref.read(syncControllerProvider.notifier).syncNow(),
+            edgeOffset: 72,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverAppBar(
+                  pinned: true,
+                  title: Text(context.l10n.navCalendar),
+                  actions: [
+                    const PrivacyEyeButton(),
+                    IconButton(
+                      tooltip: context.l10n.dateToday,
+                      icon: const Icon(AppIcons.today),
+                      onPressed: () {
+                        Haptics.selection();
+                        setState(() {
+                          _focused = Dates.today();
+                          _selected = Dates.today();
+                        });
+                      },
                     ),
-                    onPressed: () => setState(() {
-                      _format = _format == CalendarFormat.month
-                          ? CalendarFormat.week
-                          : CalendarFormat.month;
-                    }),
+                    IconButton(
+                      tooltip: _format == CalendarFormat.month
+                          ? context.l10n.calendarWeekView
+                          : context.l10n.calendarMonthView,
+                      icon: Icon(
+                        _format == CalendarFormat.month
+                            ? AppIcons.viewWeek
+                            : AppIcons.viewMonth,
+                      ),
+                      onPressed: () {
+                        Haptics.selection();
+                        setState(() {
+                          _format = _format == CalendarFormat.month
+                              ? CalendarFormat.week
+                              : CalendarFormat.month;
+                        });
+                      },
+                    ),
+                  ],
+                ),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: AppCard(
+                      padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
+                      child: Column(
+                        children: [
+                          _MonthHeader(
+                            month: _focused,
+                            onPickMonth: () async {
+                              final picked = await pickMonth(
+                                context,
+                                initial: _focused,
+                              );
+                              if (picked != null && mounted) {
+                                setState(() => _focused = picked);
+                              }
+                            },
+                            onPrevious: () {
+                              Haptics.selection();
+                              setState(
+                                () => _focused = Dates.addMonths(
+                                  _focused,
+                                  -1,
+                                  preferredDay: 1,
+                                ),
+                              );
+                            },
+                            onNext: () {
+                              Haptics.selection();
+                              setState(
+                                () => _focused = Dates.addMonths(
+                                  _focused,
+                                  1,
+                                  preferredDay: 1,
+                                ),
+                              );
+                            },
+                          ),
+                          _Calendar(
+                            focused: _focused,
+                            selected: _selected,
+                            format: _format,
+                            events: events,
+                            onSelected: (day) => setState(() {
+                              _selected = day;
+                              _view = _View.day;
+                            }),
+                            onPageChanged: (day) =>
+                                setState(() => _focused = day),
+                            onFormatChanged: (f) => setState(() => _format = f),
+                          ),
+                          const SizedBox(height: 6),
+                          const _Legend(),
+                        ],
+                      ),
+                    ),
                   ),
-                ],
-              ),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: AppCard(
-                    padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
-                    child: Column(
-                      children: [
-                        _MonthHeader(
-                          month: _focused,
-                          onPrevious: () => setState(
-                            () => _focused = Dates.addMonths(
-                              _focused,
-                              -1,
-                              preferredDay: 1,
-                            ),
-                          ),
-                          onNext: () => setState(
-                            () => _focused = Dates.addMonths(
-                              _focused,
-                              1,
-                              preferredDay: 1,
-                            ),
-                          ),
+                ),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                    child: SegmentedButton<_View>(
+                      segments: [
+                        ButtonSegment(
+                          value: _View.day,
+                          label: Text(context.l10n.calendarDay),
                         ),
-                        _Calendar(
-                          focused: _focused,
-                          selected: _selected,
-                          format: _format,
-                          events: events,
-                          onSelected: (day) => setState(() {
-                            _selected = day;
-                            _view = _View.day;
-                          }),
-                          onPageChanged: (day) =>
-                              setState(() => _focused = day),
-                          onFormatChanged: (f) => setState(() => _format = f),
+                        ButtonSegment(
+                          value: _View.timeline,
+                          label: Text(context.l10n.calendarUpcoming),
                         ),
-                        const SizedBox(height: 6),
-                        const _Legend(),
+                        ButtonSegment(
+                          value: _View.forecast,
+                          label: Text(context.l10n.calendarForecast),
+                        ),
                       ],
+                      selected: {_view},
+                      showSelectedIcon: false,
+                      onSelectionChanged: (s) {
+                        Haptics.selection();
+                        setState(() => _view = s.first);
+                      },
                     ),
                   ),
                 ),
-              ),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                  child: SegmentedButton<_View>(
-                    segments: [
-                      ButtonSegment(
-                        value: _View.day,
-                        label: Text(context.l10n.calendarDay),
-                      ),
-                      ButtonSegment(
-                        value: _View.timeline,
-                        label: Text(context.l10n.calendarUpcoming),
-                      ),
-                      ButtonSegment(
-                        value: _View.forecast,
-                        label: Text(context.l10n.calendarForecast),
-                      ),
-                    ],
-                    selected: {_view},
-                    showSelectedIcon: false,
-                    onSelectionChanged: (s) => setState(() => _view = s.first),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
+                  sliver: SliverToBoxAdapter(
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 260),
+                      child: switch (_view) {
+                        _View.day => _DayView(
+                          key: ValueKey(_selected),
+                          day: _selected,
+                          events: events[_selected] ?? const [],
+                          data: data,
+                        ),
+                        _View.timeline => _TimelineView(
+                          key: const ValueKey('timeline'),
+                          data: data,
+                        ),
+                        _View.forecast => _ForecastView(
+                          key: const ValueKey('forecast'),
+                          data: data,
+                          scope:
+                              data.jointAccounts.isEmpty &&
+                                  _projectionScope == LiquidityScopeKind.joint
+                              ? LiquidityScopeKind.me
+                              : _projectionScope,
+                          onScope: (s) => setState(() => _projectionScope = s),
+                        ),
+                      },
+                    ),
                   ),
                 ),
-              ),
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
-                sliver: SliverToBoxAdapter(
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 260),
-                    child: switch (_view) {
-                      _View.day => _DayView(
-                        key: ValueKey(_selected),
-                        day: _selected,
-                        events: events[_selected] ?? const [],
-                        data: data,
-                      ),
-                      _View.timeline => _TimelineView(
-                        key: const ValueKey('timeline'),
-                        data: data,
-                      ),
-                      _View.forecast => _ForecastView(
-                        key: const ValueKey('forecast'),
-                        data: data,
-                        scope:
-                            data.jointAccounts.isEmpty &&
-                                _projectionScope == LiquidityScopeKind.joint
-                            ? LiquidityScopeKind.me
-                            : _projectionScope,
-                        onScope: (s) => setState(() => _projectionScope = s),
-                      ),
-                    },
-                  ),
-                ),
-              ),
-            ],
+              ],
+            ),
           );
         },
       ),
@@ -200,28 +234,43 @@ class _MonthHeader extends StatelessWidget {
     required this.month,
     required this.onPrevious,
     required this.onNext,
+    required this.onPickMonth,
   });
 
   final DateTime month;
   final VoidCallback onPrevious;
   final VoidCallback onNext;
+  final VoidCallback onPickMonth;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Row(
       children: [
         IconButton(
+          tooltip: l10n.calendarPrevMonth,
           onPressed: onPrevious,
           icon: const Icon(AppIcons.chevronLeft),
         ),
         Expanded(
-          child: Text(
-            Dates.month(month),
-            style: context.text.titleMedium,
-            textAlign: TextAlign.center,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: onPickMonth,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Text(
+                Dates.month(month),
+                style: context.text.titleMedium,
+                textAlign: TextAlign.center,
+              ),
+            ),
           ),
         ),
-        IconButton(onPressed: onNext, icon: const Icon(AppIcons.chevronRight)),
+        IconButton(
+          tooltip: l10n.calendarNextMonth,
+          onPressed: onNext,
+          icon: const Icon(AppIcons.chevronRight),
+        ),
       ],
     );
   }
@@ -262,14 +311,14 @@ class _Calendar extends StatelessWidget {
       final hasSalary = dayEvents.any((e) => e.type.isIncome);
       return AnimatedContainer(
         duration: const Duration(milliseconds: 220),
-        margin: const EdgeInsets.all(4),
+        margin: const EdgeInsets.fromLTRB(4, 2, 4, 11),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: isSelected
               ? colors.primary
               : (isToday ? colors.primaryContainer : null),
-          borderRadius: BorderRadius.circular(14),
-          border: hasSalary && !isSelected
+          borderRadius: BorderRadius.circular(12),
+          border: hasSalary && !isSelected && !outside
               ? Border.all(color: fin.positive, width: 1.6)
               : null,
         ),
@@ -302,7 +351,7 @@ class _Calendar extends StatelessWidget {
       },
       headerVisible: false,
       startingDayOfWeek: StartingDayOfWeek.monday,
-      rowHeight: 50,
+      rowHeight: 54,
       daysOfWeekHeight: 22,
       selectedDayPredicate: (d) => Dates.isSameDay(d, selected),
       eventLoader: (d) => events[_CalendarScreenState._local(d)] ?? const [],
@@ -348,7 +397,7 @@ class _Calendar extends StatelessWidget {
           if (dayEvents.isEmpty) return null;
           final types = dayEvents.map((e) => e.type).toSet().take(4).toList();
           return Positioned(
-            bottom: 5,
+            bottom: 3,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -459,7 +508,12 @@ class _DayView extends StatelessWidget {
             child: Column(
               children: [
                 for (final t in transactions)
-                  TransactionTile(tx: t, data: data, showDate: false),
+                  TransactionTile(
+                    tx: t,
+                    data: data,
+                    showDate: false,
+                    onTap: () => context.push('/transactions/${t.id}'),
+                  ),
               ],
             ),
           ),
@@ -567,12 +621,16 @@ class _ForecastView extends ConsumerWidget {
       children: [
         Wrap(
           spacing: 8,
+          runSpacing: 8,
           children: [
             for (final k in scopes)
               ChoiceChip(
                 label: Text(label(k)),
                 selected: k == scope,
-                onSelected: (_) => onScope(k),
+                onSelected: (_) {
+                  Haptics.selection();
+                  onScope(k);
+                },
               ),
           ],
         ),
@@ -590,7 +648,36 @@ class _ForecastView extends ConsumerWidget {
                 context.l10n.calendarProjectedHint,
                 style: context.text.bodySmall,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 14,
+                runSpacing: 4,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      LegendDot(color: context.colors.primary, size: 8),
+                      const SizedBox(width: 5),
+                      Text(
+                        context.l10n.calendarPrudentialSeries,
+                        style: context.text.labelSmall,
+                      ),
+                    ],
+                  ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      LegendDot(color: context.fin.positive, size: 8),
+                      const SizedBox(width: 5),
+                      Text(
+                        context.l10n.calendarOptimisticSeries,
+                        style: context.text.labelSmall,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
               if (points.isEmpty)
                 SizedBox(
                   height: 120,
@@ -604,6 +691,8 @@ class _ForecastView extends ConsumerWidget {
                   secondary: [
                     for (final p in points) SeriesPoint(p.date, p.optimistic),
                   ],
+                  primaryLabel: context.l10n.calendarPrudentialSeries,
+                  secondaryLabel: context.l10n.calendarOptimisticSeries,
                   monthlyLabels: false,
                   showZeroLine: true,
                 ),
@@ -619,6 +708,9 @@ class _ForecastView extends ConsumerWidget {
                         lowest.prudential < 0
                             ? AppIcons.warning
                             : AppIcons.arrowDown,
+                        color: lowest.prudential < 0
+                            ? context.colors.onErrorContainer
+                            : null,
                       ),
                       const SizedBox(width: 10),
                       Expanded(
@@ -627,7 +719,11 @@ class _ForecastView extends ConsumerWidget {
                             context.money(lowest.prudential),
                             Dates.day(lowest.date),
                           ),
-                          style: context.text.bodySmall,
+                          style: context.text.bodySmall?.copyWith(
+                            color: lowest.prudential < 0
+                                ? context.colors.onErrorContainer
+                                : null,
+                          ),
                         ),
                       ),
                     ],

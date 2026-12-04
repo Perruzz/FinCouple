@@ -7,6 +7,8 @@ import '../../../../core/providers/core_providers.dart';
 import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/dates.dart';
+import '../../../../core/utils/haptics.dart';
+import '../../../../core/utils/money.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/common.dart';
 import '../../../../core/widgets/money_text.dart';
@@ -75,8 +77,10 @@ class _HorizonChip extends ConsumerWidget {
     return PopupMenuButton<int>(
       tooltip: context.l10n.liquidityHorizon,
       initialValue: days,
-      onSelected: (d) =>
-          ref.read(settingsControllerProvider.notifier).setLiquidityHorizon(d),
+      onSelected: (d) {
+        Haptics.selection();
+        ref.read(settingsControllerProvider.notifier).setLiquidityHorizon(d);
+      },
       itemBuilder: (_) => [
         for (final d in const [7, 14, 30, 60, 90])
           PopupMenuItem(
@@ -84,10 +88,15 @@ class _HorizonChip extends ConsumerWidget {
             child: Text(context.l10n.liquidityNextDays(d)),
           ),
       ],
-      child: StatusPill(
-        context.l10n.liquidityDays(days),
-        color: context.colors.primary,
-        icon: AppIcons.clock,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 36),
+        child: Center(
+          child: StatusPill(
+            context.l10n.liquidityDays(days),
+            color: context.colors.primary,
+            icon: AppIcons.clock,
+          ),
+        ),
       ),
     );
   }
@@ -141,6 +150,7 @@ class _IndicatorRow extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(width: 8),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -149,7 +159,10 @@ class _IndicatorRow extends StatelessWidget {
                     decimals: false,
                     countUp: true,
                     style: context.text.titleMedium?.copyWith(
-                      color: indicator.available < 0 ? fin.negative : null,
+                      color:
+                          !context.amountsHidden && indicator.available < 0
+                          ? fin.negative
+                          : null,
                     ),
                   ),
                   StatusPill(levelLabel, color: color),
@@ -208,7 +221,9 @@ class _IndicatorRow extends StatelessWidget {
                       subtitle: Text(Dates.relative(e.date)),
                       trailing: Text(
                         e.isUncertain
-                            ? '${context.moneyRounded(e.optimisticCents)}–${context.moneyRounded(e.amountCents)}'
+                            ? (context.amountsHidden
+                                  ? Money.maskedShort
+                                  : '${context.moneyRounded(e.optimisticCents)}–${context.moneyRounded(e.amountCents)}')
                             : context.money(e.amountCents),
                         style: context.text.titleSmall,
                       ),

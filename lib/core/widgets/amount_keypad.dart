@@ -80,12 +80,16 @@ class AmountKeypad extends StatelessWidget {
   const AmountKeypad({
     super.key,
     required this.onKey,
+    this.onClear,
     this.onSubmit,
     this.submitEnabled = true,
     this.keyHeight = 50,
   });
 
   final ValueChanged<String> onKey;
+
+  /// Azzeramento diretto tenendo premuto il tasto cancella.
+  final VoidCallback? onClear;
   final VoidCallback? onSubmit;
   final bool submitEnabled;
 
@@ -125,6 +129,7 @@ class AmountKeypad extends StatelessWidget {
                       child: _Key(
                         label: _rows[r][c],
                         onTap: () => onKey(_rows[r][c]),
+                        onClear: onClear,
                       ),
                     ),
                   ),
@@ -172,10 +177,11 @@ class AmountKeypad extends StatelessWidget {
 }
 
 class _Key extends StatelessWidget {
-  const _Key({required this.label, required this.onTap});
+  const _Key({required this.label, required this.onTap, this.onClear});
 
   final String label;
   final VoidCallback onTap;
+  final VoidCallback? onClear;
 
   @override
   Widget build(BuildContext context) {
@@ -197,8 +203,12 @@ class _Key extends StatelessWidget {
               ? () {
                   // Tieni premuto "cancella" per azzerare l'importo.
                   Haptics.medium();
-                  for (var i = 0; i < 12; i++) {
-                    onTap();
+                  if (onClear != null) {
+                    onClear!();
+                  } else {
+                    for (var i = 0; i < 12; i++) {
+                      onTap();
+                    }
                   }
                 }
               : null,

@@ -13,10 +13,11 @@ import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/haptics.dart';
-import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
+import '../../../core/widgets/icon_badge.dart';
+import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/sheets.dart';
 
 /// Pianifica una spesa futura certa o "Da Definire" (range min–max).
@@ -179,80 +180,100 @@ class _ScheduledFormState extends ConsumerState<_ScheduledForm> {
                     ],
                     selected: {_uncertain},
                     showSelectedIcon: false,
-                    onSelectionChanged: (s) =>
-                        setState(() => _uncertain = s.first),
+                    onSelectionChanged: (s) {
+                      Haptics.selection();
+                      setState(() => _uncertain = s.first);
+                    },
                   ),
                   const SizedBox(height: 14),
                   AnimatedSize(
                     duration: const Duration(milliseconds: 250),
                     child: _uncertain
-                        ? Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                context.l10n.scheduledFormRange(
-                                  Money.formatRounded(
-                                    (_range.start * 100).round(),
-                                  ),
-                                  Money.formatRounded((_range.end * 100).round()),
-                                ),
-                                style: context.text.titleMedium,
-                              ),
-                              RangeSlider(
-                                values: _range,
-                                min: 0,
-                                max: _rangeMax,
-                                divisions: (_rangeMax / 10).round(),
-                                labels: RangeLabels(
-                                  Money.formatRounded(
-                                    (_range.start * 100).round(),
-                                  ),
-                                  Money.formatRounded(
-                                    (_range.end * 100).round(),
-                                  ),
-                                ),
-                                onChanged: (v) => setState(
-                                  () => _range = RangeValues(
-                                    (v.start / 10).round() * 10,
-                                    (v.end / 10).round() * 10,
-                                  ),
-                                ),
-                              ),
-                              Row(
-                                children: [
-                                  Text(
-                                    context.l10n.scheduledFormScale(
-                                      Money.formatRounded(
-                                        (_rangeMax * 100).round(),
-                                      ),
+                        ? () {
+                            final step = _rangeMax <= 1000
+                                ? 10.0
+                                : (_rangeMax <= 5000 ? 50.0 : 100.0);
+                            final divisions = (_rangeMax / step).round().clamp(
+                              10,
+                              100,
+                            );
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  context.l10n.scheduledFormRange(
+                                    context.moneyRounded(
+                                      (_range.start * 100).round(),
                                     ),
-                                    style: context.text.labelSmall,
-                                  ),
-                                  const Spacer(),
-                                  TextButton(
-                                    onPressed: () => setState(
-                                      () => _rangeMax = (_rangeMax * 2)
-                                          .clamp(500, 50000)
-                                          .toDouble(),
-                                    ),
-                                    child: Text(
-                                      context.l10n.scheduledFormIncreaseScale,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              MutedBox(
-                                child: Text(
-                                  context.l10n.scheduledFormEngineHint(
-                                    Money.formatRounded(
+                                    context.moneyRounded(
                                       (_range.end * 100).round(),
                                     ),
                                   ),
-                                  style: context.text.bodySmall,
+                                  style: context.text.titleMedium,
                                 ),
-                              ),
-                            ],
-                          )
+                                RangeSlider(
+                                  values: _range,
+                                  min: 0,
+                                  max: _rangeMax,
+                                  divisions: divisions,
+                                  labels: RangeLabels(
+                                    context.moneyRounded(
+                                      (_range.start * 100).round(),
+                                    ),
+                                    context.moneyRounded(
+                                      (_range.end * 100).round(),
+                                    ),
+                                  ),
+                                  onChanged: (v) => setState(
+                                    () => _range = RangeValues(
+                                      (v.start / step).round() * step,
+                                      (v.end / step).round() * step,
+                                    ),
+                                  ),
+                                ),
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        context.l10n.scheduledFormScale(
+                                          context.moneyRounded(
+                                            (_rangeMax * 100).round(),
+                                          ),
+                                        ),
+                                        style: context.text.labelSmall,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    TextButton(
+                                      onPressed: () {
+                                        Haptics.selection();
+                                        setState(
+                                          () => _rangeMax = (_rangeMax * 2)
+                                              .clamp(500, 50000)
+                                              .toDouble(),
+                                        );
+                                      },
+                                      child: Text(
+                                        context
+                                            .l10n
+                                            .scheduledFormIncreaseScale,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                MutedBox(
+                                  child: Text(
+                                    context.l10n.scheduledFormEngineHint(
+                                      context.moneyRounded(
+                                        (_range.end * 100).round(),
+                                      ),
+                                    ),
+                                    style: context.text.bodySmall,
+                                  ),
+                                ),
+                              ],
+                            );
+                          }()
                         : EuroField(
                             label: context.l10n.commonAmount,
                             initialCents: _amount,
@@ -262,7 +283,7 @@ class _ScheduledFormState extends ConsumerState<_ScheduledForm> {
                   const SizedBox(height: 14),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(AppIcons.duoCalendar),
+                    leading: const AppIcon(AppIcons.duoCalendar),
                     title: Text(
                       _wholeMonth
                           ? context.l10n.scheduledInMonth(Dates.month(_date))
@@ -300,11 +321,13 @@ class _ScheduledFormState extends ConsumerState<_ScheduledForm> {
                     children: [
                       for (final m in Macroarea.values)
                         ChoiceChip(
-                          avatar: Icon(m.icon, size: 16),
+                          avatar: AppIcon(m.icon, size: 16),
                           label: Text(m.shortLabel),
                           selected: _category == m,
-                          onSelected: (v) =>
-                              setState(() => _category = v ? m : null),
+                          onSelected: (v) {
+                            Haptics.selection();
+                            setState(() => _category = v ? m : null);
+                          },
                         ),
                     ],
                   ),

@@ -14,11 +14,11 @@ abstract final class Dates {
   static int daysInMonth(int year, int month) =>
       DateTime(year, month + 1, 0).day;
 
-  /// Giorno del mese limitato all'ultimo giorno valido (es. 31 → 28 febbraio).
+  /// Giorno del mese limitato all'intervallo valido (es. 31 → 28 febbraio).
   static DateTime clampedDay(int year, int month, int day) {
     final normalized = DateTime(year, month);
     final last = daysInMonth(normalized.year, normalized.month);
-    return DateTime(normalized.year, normalized.month, math.min(day, last));
+    return DateTime(normalized.year, normalized.month, day.clamp(1, last));
   }
 
   static DateTime addDays(DateTime d, int days) =>
@@ -53,7 +53,9 @@ abstract final class Dates {
   static int monthsLeftUntil(DateTime target, {DateTime? from}) {
     final now = dateOnly(from ?? DateTime.now());
     final diff = monthDiff(now, target);
-    return math.max(1, diff + (target.day >= now.day ? 1 : 0));
+    final targetLast = daysInMonth(target.year, target.month);
+    final clampedNowDay = math.min(now.day, targetLast);
+    return math.max(1, diff + (target.day >= clampedNowDay ? 1 : 0));
   }
 
   static int daysBetween(DateTime from, DateTime to) => DateTime.utc(

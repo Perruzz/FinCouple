@@ -1,9 +1,12 @@
 import '../../../core/domain/entities/entities.dart';
+import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
+import '../../../core/domain/ids.dart';
 import '../../../core/domain/planned_notification.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/money.dart';
+import '../../analytics/domain/analytics_engine.dart';
 import '../../calendar_forecast/domain/forecast_engine.dart';
 import '../../couple_sync/domain/ledger_engine.dart';
 import '../../goals_pac/domain/goal_math.dart';
@@ -18,6 +21,7 @@ enum ReminderKind {
   goalBehind,
   lowLiquidity,
   salary,
+  budgetAlert,
 }
 
 enum ReminderSeverity { info, warning, critical }
@@ -102,7 +106,7 @@ class ReminderEngine {
         );
       } else if (!s.isUncertain &&
           days >= 0 &&
-          days <= s.reminderDaysBefore.clamp(1, 14)) {
+          days <= s.reminderDaysBefore.clamp(0, 14)) {
         list.add(
           SmartReminder(
             id: 'scheduled-${s.id}',
@@ -136,11 +140,21 @@ class ReminderEngine {
       }
     }
 
-    // Addebiti ricorrenti nei prossimi giorni.
+    // Addebiti ricorrenti nei prossimi giorni (solo propri o di coppia, non
+    // già registrati e non su conti archiviati).
+    final postedIds = {for (final t in data.allTransactions) t.id};
     for (final rule in data.recurring) {
-      if (rule.isPaused) continue;
+      if (rule.isPaused || rule.reminderDaysBefore <= 0) continue;
+      if (rule.ownerId != null &&
+          rule.ownerId != data.me.id &&
+          !rule.isShared) {
+        continue;
+      }
+      final source = data.visibleAccountById[rule.accountId];
+      if (source != null && source.isArchived) continue;
       final next = rule.nextOccurrence(_today);
       if (next == null) continue;
+      if (postedIds.contains(Ids.recurringOccurrence(rule.id, next))) continue;
       final days = Dates.daysBetween(_today, next);
       if (days < 0 || days > rule.reminderDaysBefore) continue;
       list.add(
@@ -203,8 +217,9 @@ class ReminderEngine {
       );
     }
 
-    // Obiettivi in ritardo.
+    // Obiettivi propri o di coppia in ritardo.
     for (final g in data.goals) {
+      if (g.ownerId != null && g.ownerId != data.me.id) continue;
       final saved = data.savedFor(g);
       final health = GoalMath.health(g, saved, now: _today);
       if (health != GoalHealth.behind && health != GoalHealth.overdue) continue;
@@ -227,11 +242,43 @@ class ReminderEngine {
       );
     }
 
-    // Liquidità insufficiente per le spese programmate.
+    // Soglie mensili per macroarea (di coppia o personali dell'utente) vicine
+    // al limite (≥85%) o superate.
+    final analytics = AnalyticsEngine(data);
+    final month = Dates.startOfMonth(_today);
+    for (final scope in const [BudgetScope.couple, BudgetScope.me]) {
+      for (final status in analytics.categoryBudgets(month, scope)) {
+        if (!status.isExceeded && !status.isWarning) continue;
+        list.add(
+          SmartReminder(
+            id: 'budget-${status.budget.id}-${Dates.iso(month)}',
+            kind: ReminderKind.budgetAlert,
+            title: status.isExceeded
+                ? l10n.reminderBudgetExceededTitle(status.macroarea.shortLabel)
+                : l10n.reminderBudgetNearTitle(status.macroarea.shortLabel),
+            message: l10n.reminderBudgetMessage(
+              _rounded(status.spentCents),
+              _rounded(status.limitCents),
+            ),
+            date: _today,
+            severity: status.isExceeded
+                ? ReminderSeverity.critical
+                : ReminderSeverity.warning,
+            refId: status.budget.id,
+            route: '/analytics',
+          ),
+        );
+      }
+    }
+
+    // Liquidità insufficiente per le spese programmate (non allerta sul
+    // partner se i suoi conti sono parzialmente privati).
     for (final indicator in forecast.liquidityIndicators(
       horizonDays: liquidityHorizon,
     )) {
-      if (indicator.level != LiquidityLevel.danger || !indicator.hasAccounts) {
+      if (indicator.level != LiquidityLevel.danger ||
+          !indicator.hasAccounts ||
+          indicator.partial) {
         continue;
       }
       list.add(
@@ -252,6 +299,7 @@ class ReminderEngine {
 
     // Stipendio in arrivo (dal giorno dell'accredito c'è la card di conferma).
     for (final p in data.partners) {
+      if (p.id != data.me.id) continue;
       final next = forecast.nextSalary(p.id);
       if (next == null) continue;
       final days = Dates.daysBetween(_today, next.date);
@@ -290,7 +338,11 @@ class ReminderEngine {
 
     for (final s in data.scheduled) {
       if (!s.isPlanned || s.dueDate.isBefore(_today)) continue;
-      final when = s.reminderDate.isBefore(_today) ? _today : s.reminderDate;
+      if (s.ownerId != null && s.ownerId != data.me.id && !s.isShared) {
+        continue;
+      }
+      final clamped = s.reminderDate.isBefore(_today);
+      final when = clamped ? _today : s.reminderDate;
       if (when.isAfter(limit)) continue;
       list.add(
         PlannedNotification(
@@ -308,6 +360,9 @@ class ReminderEngine {
                   _money(s.amountCents),
                   Dates.day(s.dueDate),
                 ),
+          // Se il promemoria è già passato e siamo oltre le 9:00, non ripete
+          // la notifica a ogni riapertura dell'app.
+          allowLate: !clamped,
         ),
       );
     }
@@ -327,12 +382,23 @@ class ReminderEngine {
       );
     }
 
+    final postedIds = {for (final t in data.allTransactions) t.id};
     for (final rule in data.recurring) {
       if (rule.isPaused || rule.reminderDaysBefore <= 0) continue;
+      if (rule.ownerId != null &&
+          rule.ownerId != data.me.id &&
+          !rule.isShared) {
+        continue;
+      }
+      final source = data.visibleAccountById[rule.accountId];
+      if (source != null && source.isArchived) continue;
       for (final date in rule.occurrencesBetween(
         _today,
         Dates.addDays(_today, 45),
       )) {
+        if (postedIds.contains(Ids.recurringOccurrence(rule.id, date))) {
+          continue;
+        }
         final when = Dates.addDays(date, -rule.reminderDaysBefore);
         if (when.isBefore(_today)) continue;
         list.add(
@@ -351,6 +417,7 @@ class ReminderEngine {
 
     for (final g in data.goals) {
       if (g.isCompleted) continue;
+      if (g.ownerId != null && g.ownerId != data.me.id) continue;
       final when = Dates.addDays(g.targetDate, -30);
       if (when.isBefore(_today) || when.isAfter(limit)) continue;
       list.add(

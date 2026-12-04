@@ -7,6 +7,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
+import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/money_text.dart';
 
@@ -47,11 +48,15 @@ class TransactionTile extends StatelessWidget {
       ? tx.effectOn(perspectiveAccountId!)
       : _coupleSignedAmount;
 
+  bool get _isGlobalNeutralMove =>
+      perspectiveAccountId == null &&
+      (tx.kind == TxKind.transfer || tx.kind == TxKind.settlement);
+
   int get _coupleSignedAmount => switch (tx.kind) {
     TxKind.income || TxKind.goalWithdrawal => tx.amountCents,
     TxKind.adjustment => tx.amountCents,
     TxKind.expense || TxKind.goalDeposit => -tx.amountCents,
-    TxKind.transfer || TxKind.settlement => -tx.amountCents,
+    TxKind.transfer || TxKind.settlement => tx.amountCents.abs(),
   };
 
   @override
@@ -68,12 +73,21 @@ class TransactionTile extends StatelessWidget {
         data.accountLabel(tx.accountId),
     ];
     final myShare = tx.isShared ? data.shareOf(tx, data.me.id) : null;
-    // Giroconti, obiettivi e compravendite spostano denaro senza essere
-    // entrate o uscite: importo neutro.
-    final neutral = tx.kind == TxKind.transfer || tx.kind.isGoal || tx.isTrade;
+    // Giroconti, pareggi globali, obiettivi e compravendite spostano denaro
+    // senza essere entrate o uscite: importo neutro.
+    final neutral =
+        _isGlobalNeutralMove ||
+        tx.kind.isGoal ||
+        tx.isTrade ||
+        (perspectiveAccountId == null && tx.kind == TxKind.transfer);
 
     return InkWell(
-      onTap: onTap,
+      onTap: onTap == null
+          ? null
+          : () {
+              Haptics.light();
+              onTap!();
+            },
       borderRadius: BorderRadius.circular(16),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
@@ -140,7 +154,7 @@ class TransactionTile extends StatelessWidget {
               children: [
                 MoneyText(
                   _signedAmount,
-                  showSign: true,
+                  showSign: !_isGlobalNeutralMove,
                   animate: false,
                   color: neutral
                       ? context.colors.onSurface
@@ -150,9 +164,8 @@ class TransactionTile extends StatelessWidget {
                   style: context.text.titleSmall,
                 ),
                 if (myShare != null && myShare != tx.amountCents)
-                  MoneyText(
-                    myShare,
-                    animate: false,
+                  Text(
+                    context.l10n.txYourShare(context.money(myShare)),
                     style: context.text.labelSmall?.copyWith(
                       color: fin.textSecondary,
                     ),

@@ -1,5 +1,6 @@
 import 'package:fincouple/core/theme/app_theme.dart';
 import 'package:fincouple/core/theme/pastel_palette.dart';
+import 'package:fincouple/core/widgets/icon_badge.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -63,20 +64,53 @@ void main() {
           expectReadable('onSecondaryContainer', p.onSecondaryContainer, {
             'secondaryContainer': p.secondaryContainer,
           });
+          expectReadable('onSecondary', theme.colorScheme.onSecondary, {
+            'secondary': theme.colorScheme.secondary,
+          });
+          expectReadable('onTertiary', theme.colorScheme.onTertiary, {
+            'tertiary': theme.colorScheme.tertiary,
+          });
           expectReadable('onError', theme.colorScheme.onError, {
             'error': theme.colorScheme.error,
           });
         });
 
-        if (brightness == Brightness.dark) {
-          test('Soft Dark: testi leggibili anche sul gradiente hero', () {
-            final hero = {
-              for (final (i, c) in p.heroGradient.indexed) 'hero[$i]': c,
-            };
-            expectReadable('textPrimary', p.textPrimary, hero);
-            expectReadable('textSecondary', p.textSecondary, hero);
-          });
-        }
+        test('testi primari e secondari leggibili anche sul gradiente hero', () {
+          final hero = {
+            for (final (i, c) in p.heroGradient.indexed) 'hero[$i]': c,
+          };
+          expectReadable('textPrimary', p.textPrimary, hero);
+          expectReadable('textSecondary', p.textSecondary, hero);
+        });
+
+        test('BadgeTint: contrasto testo/sfondo su tinte semantiche e partner', () {
+          final swatches = {
+            'primary': p.primary,
+            'positive': fin.positive,
+            'negative': fin.negative,
+            'warning': fin.warning,
+            'info': fin.info,
+            'partnerA': fin.partnerA,
+            'partnerB': fin.partnerB,
+            'joint': fin.joint,
+          };
+          final dark = brightness == Brightness.dark;
+          for (final MapEntry(key: name, value: tint) in swatches.entries) {
+            final bg = BadgeTint.backgroundFor(
+              tint,
+              surface: p.surface,
+              dark: dark,
+            );
+            final fg = BadgeTint.foregroundFor(tint, dark: dark);
+            final ratio = contrast(fg, bg);
+            expect(
+              ratio,
+              greaterThanOrEqualTo(aa),
+              reason:
+                  'BadgeTint($name) su surface: ${ratio.toStringAsFixed(2)}:1',
+            );
+          }
+        });
       });
     }
   }

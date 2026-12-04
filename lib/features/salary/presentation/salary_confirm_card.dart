@@ -37,6 +37,7 @@ class SalaryConfirmCard extends ConsumerWidget {
         : l10n.salaryDayTitleOf(o.partner.displayName);
 
     return AppCard(
+      padding: const EdgeInsets.all(14),
       border: Border.all(
         color: fin.positive.withValues(alpha: 0.45),
         width: 1.4,
@@ -45,7 +46,7 @@ class SalaryConfirmCard extends ConsumerWidget {
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: [
-          fin.positive.withValues(alpha: 0.16),
+          fin.positive.withValues(alpha: 0.14),
           context.colors.surface.withValues(alpha: 0),
         ],
       ),
@@ -53,30 +54,29 @@ class SalaryConfirmCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               if (o.partner.id == data.me.id)
-                IconBadge(icon: AppIcons.duoCash, tint: fin.positive, size: 40)
+                IconBadge(icon: AppIcons.duoCash, tint: fin.positive, size: 36)
               else
-                PartnerAvatar(partner: o.partner, size: 40),
-              const SizedBox(width: 12),
+                PartnerAvatar(partner: o.partner, size: 36),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: context.text.titleMedium),
                     Text(
-                      '${o.income.label} · ${Dates.monthName(o.month)}',
-                      style: context.text.bodySmall,
+                      title,
+                      style: context.text.titleSmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    if (waiting > 0) ...[
-                      const SizedBox(height: 4),
-                      StatusPill(
-                        l10n.salaryWaiting(waiting),
-                        color: fin.warning,
-                        icon: AppIcons.pending,
-                      ),
-                    ],
+                    Text(
+                      '${o.income.label} · ${data.accountLabel(o.income.accountId)}',
+                      style: context.text.bodySmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ],
                 ),
               ),
@@ -93,28 +93,28 @@ class SalaryConfirmCard extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Text(
-            l10n.salaryConfirmPrompt(data.accountLabel(o.income.accountId)),
-            style: context.text.bodyMedium,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            l10n.salaryExpected,
-            style: context.text.labelMedium?.copyWith(color: fin.textSecondary),
-          ),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: MoneyText(
-              o.expectedCents,
-              style: context.text.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w800,
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              MoneyText(
+                o.expectedCents,
+                style: context.text.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
               ),
-            ),
+              if (waiting > 0)
+                StatusPill(
+                  l10n.salaryWaiting(waiting),
+                  color: fin.warning,
+                  icon: AppIcons.pending,
+                ),
+            ],
           ),
           if (o.extras.isNotEmpty || o.isAnticipated) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: 4),
             Text(
               [
                 if (o.extras.isNotEmpty)
@@ -127,7 +127,7 @@ class SalaryConfirmCard extends ConsumerWidget {
               style: context.text.bodySmall,
             ),
           ],
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
           Row(
             children: [
               Expanded(
@@ -141,6 +141,7 @@ class SalaryConfirmCard extends ConsumerWidget {
                     amountCents: o.expectedCents,
                   ),
                   style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 44),
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                   ),
                   // L'etichetta si riduce sugli schermi stretti (320 pt).
@@ -167,6 +168,7 @@ class SalaryConfirmCard extends ConsumerWidget {
                 child: OutlinedButton(
                   onPressed: () => showSalaryConfirmSheet(context, o),
                   style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 44),
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                   ),
                   child: FittedBox(
@@ -319,11 +321,17 @@ class _SalaryConfirmSheetState extends ConsumerState<_SalaryConfirmSheet> {
                     color: context.fin.textSecondary,
                   ),
                 ),
-                Text(
-                  '${L10n.isEnglish ? '€' : '€ '}${_amount.display}',
-                  style: context.text.displaySmall?.copyWith(
-                    color: context.fin.positive,
-                    fontWeight: FontWeight.w700,
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '${L10n.isEnglish ? '€' : '€ '}${_amount.display}',
+                      style: context.text.displaySmall?.copyWith(
+                        color: context.fin.positive,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                 ),
                 if (delta != 0)
@@ -368,8 +376,8 @@ class _SalaryConfirmSheetState extends ConsumerState<_SalaryConfirmSheet> {
                     children: [
                       for (final a in accounts)
                         ChoiceChip(
-                          avatar: Icon(a.type.icon, size: 18),
-                          label: Text(a.name),
+                          avatar: AppIcon(a.type.icon, size: 18),
+                          label: Text(data.accountLabel(a.id)),
                           selected: _accountId == a.id,
                           onSelected: (_) {
                             Haptics.selection();
@@ -402,6 +410,10 @@ class _SalaryConfirmSheetState extends ConsumerState<_SalaryConfirmSheet> {
                   )
                 : AmountKeypad(
                     onKey: _press,
+                    onClear: () => setState(() {
+                      _touched = true;
+                      _amount = AmountInput.empty;
+                    }),
                     submitEnabled: _amount.cents > 0,
                     onSubmit: () => _confirm(data),
                     keyHeight: compact ? 40 : 48,

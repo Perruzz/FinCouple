@@ -15,8 +15,8 @@ rules_version = '2';
 //        transactions/{txId}              movimenti del conto
 //        holdings/{holdingId}             posizioni del Conto Titoli
 //      shared_transactions/{txId}         movimenti visibili a entrambi
-//      incomes | income_confirmations | goals | recurring_rules
-//      scheduled_expenses | receipts | wishlist_items
+//      incomes | income_confirmations | goals | category_budgets
+//      recurring_rules | scheduled_expenses | receipts | wishlist_items
 //
 //  Privacy "Mio, Tuo, Nostro" (campo visibility del conto)
 //    * private       → il partner non legge né il conto né i suoi movimenti;
@@ -75,9 +75,12 @@ service cloud.firestore {
     }
 
     // Movimento modificabile: registrato da me oppure su un conto mio/cointestato.
+    // Usa `get('account_id', null)` per tollerare eventuali revoche v1.1/v1.2
+    // prive di `account_id`.
     function canWriteTx(coupleId, tx) {
       return tx.partner_id == me(coupleId)
-        || canWriteAccount(coupleId, tx.account_id);
+        || (tx.get('account_id', null) != null
+            && canWriteAccount(coupleId, tx.get('account_id', null)));
     }
 
     function hasMembership() {
@@ -289,7 +292,8 @@ service cloud.firestore {
           && ((txBodyOk(request.resource.data, coupleId, txId)
                && request.resource.data.account_id == accountId
                && canWriteTx(coupleId, request.resource.data))
-              || txTombstoneOk(request.resource.data, coupleId, accountId, txId));
+              || (txTombstoneOk(request.resource.data, coupleId, accountId, txId)
+                  && canWriteAccount(coupleId, accountId)));
         allow update: if isMember(coupleId)
           && canWriteTx(coupleId, resource.data)
           && ((txBodyOk(request.resource.data, coupleId, txId)
@@ -342,6 +346,7 @@ service cloud.firestore {
         && optStr(d.merchant, 500) && optStr(d.note, 5000)
         && d.is_shared is bool && d.is_fixed is bool
         && d.share_a_cents is int && d.share_b_cents is int
+        && d.share_a_cents >= 0 && d.share_b_cents >= 0
         && (d.is_shared == false || d.share_a_cents + d.share_b_cents == d.amount_cents)
         && splitModeOk(d.split_mode)
         && optStr(d.receipt_id, 64) && optStr(d.recurring_id, 64)
@@ -371,10 +376,13 @@ service cloud.firestore {
     }
 
     // Copia condivisa revocata (il movimento non è più visibile al partner).
+    // `account_id` è opzionale per compatibilità con le versioni precedenti e
+    // consente al partner su conto cointestato di ricondividere il movimento.
     function sharedRevocationOk(d, coupleId, txId) {
-      return d.keys().hasOnly(['id', 'couple_id', 'partner_id', 'updated_by', 'updated_at', 'revoked'])
+      return d.keys().hasOnly(['id', 'couple_id', 'account_id', 'partner_id', 'updated_by', 'updated_at', 'revoked'])
         && d.id == txId
         && d.couple_id == coupleId
+        && optStr(d.get('account_id', null), 64)
         && d.revoked == true
         && d.partner_id == me(coupleId)
         && d.updated_by == me(coupleId)
@@ -387,7 +395,9 @@ service cloud.firestore {
       allow create: if isMember(coupleId)
         && ((txBodyOk(request.resource.data, coupleId, txId)
              && canWriteTx(coupleId, request.resource.data))
-            || sharedRevocationOk(request.resource.data, coupleId, txId));
+            || (sharedRevocationOk(request.resource.data, coupleId, txId)
+                && (request.resource.data.get('account_id', null) == null
+                    || canWriteAccount(coupleId, request.resource.data.get('account_id', null)))));
       allow update: if isMember(coupleId)
         && canWriteTx(coupleId, resource.data)
         && ((txBodyOk(request.resource.data, coupleId, txId)
@@ -465,6 +475,7 @@ service cloud.firestore {
         && optInt(d.monthly_plan_cents)
         && d.priority is int && d.priority >= 1 && d.priority <= 3
         && d.is_private is bool
+        && (d.owner_id != null || d.is_private == false)
         && optTs(d.completed_at);
     }
 
@@ -478,7 +489,33 @@ service cloud.firestore {
         && goalOk(request.resource.data, coupleId, goalId);
       allow update: if isMember(coupleId)
         && (resource.data.owner_id == null || resource.data.owner_id == me(coupleId))
+        && request.resource.data.owner_id == resource.data.owner_id
         && goalOk(request.resource.data, coupleId, goalId);
+      allow delete: if false;
+    }
+
+    // ------------------------------------- soglie mensili per macroarea (v1.3)
+    function categoryBudgetOk(d, coupleId, budgetId) {
+      return entityOk(d, coupleId, budgetId)
+        && (d.owner_id == null || d.owner_id == me(coupleId))
+        && nonEmpty(d.category, 60)
+        && d.monthly_limit_cents is int && d.monthly_limit_cents > 0
+        && d.is_private is bool
+        && (d.owner_id != null || d.is_private == false);
+    }
+
+    match /couples/{coupleId}/category_budgets/{budgetId} {
+      // I budget personali privati restano nascosti al partner.
+      allow read: if isMember(coupleId)
+        && (resource.data.owner_id == null
+            || resource.data.owner_id == me(coupleId)
+            || resource.data.is_private == false);
+      allow create: if isMember(coupleId)
+        && categoryBudgetOk(request.resource.data, coupleId, budgetId);
+      allow update: if isMember(coupleId)
+        && (resource.data.owner_id == null || resource.data.owner_id == me(coupleId))
+        && request.resource.data.owner_id == resource.data.owner_id
+        && categoryBudgetOk(request.resource.data, coupleId, budgetId);
       allow delete: if false;
     }
 
@@ -488,15 +525,17 @@ service cloud.firestore {
         && (d.owner_id == null || d.owner_id == me(coupleId))
         && str(d.account_id, 64) && optStr(d.to_account_id, 64)
         && d.kind in ['expense', 'transfer']
-        && (d.kind == 'expense' || d.to_account_id != null)
+        && (d.kind == 'expense' || (d.to_account_id != null && d.to_account_id != d.account_id))
         && nonEmpty(d.title, 80)
         && d.amount_cents is int && d.amount_cents > 0
         && optStr(d.category, 100) && optStr(d.subcategory, 100)
         && d.frequency in ['weekly', 'monthly', 'bimonthly', 'quarterly', 'semiannual', 'yearly']
-        && d.day_of_month is int
+        && d.day_of_month is int && d.day_of_month >= 1 && d.day_of_month <= 31
         && isDate(d.start_date) && optDate(d.end_date)
         && d.is_shared is bool
-        && splitModeOk(d.split_mode) && optInt(d.split_ratio_a_bp)
+        && splitModeOk(d.split_mode)
+        && (d.split_ratio_a_bp == null
+            || (d.split_ratio_a_bp is int && d.split_ratio_a_bp >= 0 && d.split_ratio_a_bp <= 10000))
         && d.is_fixed is bool && d.auto_post is bool && d.is_paused is bool
         && d.reminder_days_before is int;
     }
@@ -509,8 +548,12 @@ service cloud.firestore {
             || canViewDetails(coupleId, resource.data.account_id));
       allow create: if isMember(coupleId)
         && recurringOk(request.resource.data, coupleId, ruleId);
+      // owner_id può passare tra personale (me) e di coppia (null) quando si
+      // sposta la ricorrenza tra conto personale e conto cointestato; resta
+      // vietato modificare voci altrui o riassegnarle all'altro partner.
       allow update: if isMember(coupleId)
         && (resource.data.owner_id == null || resource.data.owner_id == me(coupleId))
+        && (request.resource.data.owner_id == null || request.resource.data.owner_id == me(coupleId))
         && recurringOk(request.resource.data, coupleId, ruleId);
       allow delete: if false;
     }
@@ -545,8 +588,12 @@ service cloud.firestore {
                 && canViewDetails(coupleId, resource.data.account_id)));
       allow create: if isMember(coupleId)
         && scheduledOk(request.resource.data, coupleId, expenseId);
+      // owner_id può passare tra personale (me) e di coppia (null) quando si
+      // cambia la condivisione o il conto della spesa programmata; resta
+      // vietato modificare voci altrui o riassegnarle all'altro partner.
       allow update: if isMember(coupleId)
         && (resource.data.owner_id == null || resource.data.owner_id == me(coupleId))
+        && (request.resource.data.owner_id == null || request.resource.data.owner_id == me(coupleId))
         && scheduledOk(request.resource.data, coupleId, expenseId);
       allow delete: if false;
     }

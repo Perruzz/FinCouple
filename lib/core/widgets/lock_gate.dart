@@ -21,14 +21,27 @@ class LockGate extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lock = ref.watch(appLockProvider);
-    return Stack(
-      children: [
-        child,
-        if (lock.locked)
-          const Positioned.fill(child: _LockScreen())
-        else if (lock.covered)
-          const Positioned.fill(child: _PrivacyCover()),
-      ],
+    final obscured = lock.locked || lock.covered;
+    return PopScope(
+      canPop: !lock.locked,
+      child: Stack(
+        children: [
+          ExcludeSemantics(
+            excluding: obscured,
+            child: AbsorbPointer(
+              absorbing: obscured,
+              child: FocusScope(
+                canRequestFocus: !obscured,
+                child: child,
+              ),
+            ),
+          ),
+          if (lock.locked)
+            const Positioned.fill(child: _LockScreen())
+          else if (lock.covered)
+            const Positioned.fill(child: _PrivacyCover()),
+        ],
+      ),
     );
   }
 }
@@ -42,7 +55,7 @@ class _PrivacyCover extends StatelessWidget {
     return BackdropFilter(
       filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
       child: ColoredBox(
-        color: context.colors.surface.withValues(alpha: 0.9),
+        color: context.colors.surface.withValues(alpha: 0.98),
         child: Center(
           child: Icon(AppIcons.lock, size: 48, color: context.colors.primary),
         ),
@@ -87,38 +100,37 @@ class _LockScreenState extends ConsumerState<_LockScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    final badge = Container(
+      width: 96,
+      height: 96,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(colors: context.fin.heroGradient),
+      ),
+      child: Icon(AppIcons.lock, size: 44, color: context.colors.primary),
+    );
     return Material(
       color: Colors.transparent,
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+        filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
         child: Container(
-          color: context.colors.surface.withValues(alpha: 0.82),
+          color: context.colors.surface.withValues(alpha: 0.96),
           child: SafeArea(
             child: Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                        width: 96,
-                        height: 96,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: LinearGradient(
-                            colors: context.fin.heroGradient,
-                          ),
+                  if (reducedMotion)
+                    badge
+                  else
+                    badge
+                        .animate(onPlay: (c) => c.repeat(reverse: true))
+                        .scaleXY(
+                          end: 1.05,
+                          duration: 1400.ms,
+                          curve: Curves.easeInOut,
                         ),
-                        child: Icon(
-                          AppIcons.lock,
-                          size: 44,
-                          color: context.colors.primary,
-                        ),
-                      )
-                      .animate(onPlay: (c) => c.repeat(reverse: true))
-                      .scaleXY(
-                        end: 1.05,
-                        duration: 1400.ms,
-                        curve: Curves.easeInOut,
-                      ),
                   const SizedBox(height: 24),
                   Text(
                     context.l10n.lockTitle,

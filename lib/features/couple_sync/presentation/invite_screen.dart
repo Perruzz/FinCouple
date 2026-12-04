@@ -8,6 +8,7 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/services/cloud_service.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/sheets.dart';
@@ -55,9 +56,11 @@ class InviteScreen extends ConsumerWidget {
                     const SizedBox(height: 12),
                     Wrap(
                       spacing: 10,
+                      runSpacing: 8,
                       children: [
                         OutlinedButton.icon(
                           onPressed: () {
+                            Haptics.selection();
                             Clipboard.setData(ClipboardData(text: code));
                             showSnack(context, context.l10n.inviteCopied);
                           },

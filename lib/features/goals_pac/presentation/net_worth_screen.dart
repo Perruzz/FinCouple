@@ -11,6 +11,7 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/charts.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/finance_badges.dart';
+import '../../../core/widgets/icon_badge.dart';
 import '../../../core/widgets/money_text.dart';
 import '../../analytics/application/analytics_providers.dart';
 import '../../analytics/domain/analytics_engine.dart';
@@ -30,7 +31,10 @@ class _NetWorthScreenState extends ConsumerState<NetWorthScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.netWorthTitle)),
+      appBar: AppBar(
+        title: Text(context.l10n.netWorthTitle),
+        actions: const [PrivacyEyeButton()],
+      ),
       body: FinanceDataBuilder(
         builder: (context, data) {
           final history = ref.watch(netWorthHistoryProvider(_scope));
@@ -65,16 +69,21 @@ class _NetWorthScreenState extends ConsumerState<NetWorthScreen> {
                         style: context.text.titleSmall,
                       ),
                       const SizedBox(height: 6),
-                      MoneyText(
-                        current.netWorth,
-                        countUp: true,
-                        style: context.text.displaySmall?.copyWith(
-                          fontWeight: FontWeight.w800,
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: MoneyText(
+                          current.netWorth,
+                          countUp: true,
+                          style: context.text.displaySmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 6),
                       Wrap(
                         spacing: 10,
+                        runSpacing: 6,
                         children: [
                           StatusPill(
                             context.l10n.netWorthVsLastMonth(
@@ -180,7 +189,7 @@ class _Breakdown extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(item.$3, color: item.$4),
+                IconBadge(icon: item.$3, tint: item.$4, size: 36),
                 const Spacer(),
                 Text(
                   item.$1,
@@ -219,6 +228,15 @@ class _AccountsList extends StatelessWidget {
     final accounts = partner == null
         ? data.activeAccounts
         : data.accountsOf(partner.id);
+    if (accounts.isEmpty) {
+      return AppCard(
+        child: EmptyState(
+          icon: AppIcons.duoBank,
+          title: context.l10n.txNoAccounts,
+          compact: true,
+        ),
+      );
+    }
     return AppCard(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Column(
@@ -226,7 +244,11 @@ class _AccountsList extends StatelessWidget {
           for (final a in accounts)
             ListTile(
               onTap: () => context.push('/accounts/${a.id}'),
-              leading: Icon(a.type.icon, color: accountColor(context, a, data)),
+              leading: IconBadge(
+                icon: a.type.icon,
+                tint: accountColor(context, a, data),
+                size: 38,
+              ),
               title: Text(a.name),
               subtitle: Padding(
                 padding: const EdgeInsets.only(top: 4),

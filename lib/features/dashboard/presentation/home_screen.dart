@@ -121,13 +121,13 @@ class _HomeBody extends ConsumerWidget {
 
     return RefreshIndicator(
       onRefresh: () => refreshEverything(ref),
-      edgeOffset: 76,
+      edgeOffset: 72,
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverAppBar(
-            floating: true,
-            toolbarHeight: 76,
+            pinned: true,
+            toolbarHeight: 72,
             titleSpacing: 20,
             title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -144,12 +144,19 @@ class _HomeBody extends ConsumerWidget {
             actions: [
               const PrivacyEyeButton(),
               Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: BouncyTap(
-                  pressedScale: 0.9,
-                  haptic: TapHaptic.selection,
-                  onTap: () => context.push('/settings'),
-                  child: PartnerAvatar(partner: data.me, size: 40),
+                padding: const EdgeInsets.only(right: 14),
+                child: Tooltip(
+                  message: l10n.settingsTooltip,
+                  child: Semantics(
+                    button: true,
+                    label: l10n.settingsTooltip,
+                    child: BouncyTap(
+                      pressedScale: 0.9,
+                      haptic: TapHaptic.selection,
+                      onTap: () => context.push('/settings'),
+                      child: PartnerAvatar(partner: data.me, size: 40),
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -162,10 +169,7 @@ class _HomeBody extends ConsumerWidget {
                   if (w is SizedBox)
                     w
                   else
-                    Padding(
-                      padding: EdgeInsets.zero,
-                      child: w.entrance(i, baseDelayMs: 30),
-                    ),
+                    w.entrance(i, baseDelayMs: 30),
               ],
             ),
           ),

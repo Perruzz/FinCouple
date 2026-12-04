@@ -6,6 +6,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/money.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/common.dart';
+import '../../../../core/widgets/icon_badge.dart';
 import '../../../../core/widgets/money_text.dart';
 import '../../../../core/widgets/progress.dart';
 import '../../domain/budget_engine.dart';
@@ -55,7 +56,6 @@ class BudgetBreakdownCard extends StatelessWidget {
             label: context.l10n.budgetIncome,
             cents: budget.income,
             color: fin.positive,
-            sign: '',
             lines: budget.incomeLines,
           ),
           _Line(
@@ -113,7 +113,7 @@ class BudgetBreakdownCard extends StatelessWidget {
             color: context.colors.primaryContainer,
             child: Row(
               children: [
-                Icon(
+                AppIcon(
                   AppIcons.duoInvestment,
                   color: context.colors.onPrimaryContainer,
                 ),
@@ -172,14 +172,12 @@ class _Line extends StatelessWidget {
     required this.color,
     required this.lines,
     this.ratio,
-    this.sign = '−',
   });
 
   final String label;
   final int cents;
   final Color color;
   final double? ratio;
-  final String sign;
   final List<BudgetLine> lines;
 
   @override
@@ -198,7 +196,18 @@ class _Line extends StatelessWidget {
                 context.l10n.budgetOfIncome(Money.percent(ratio!.clamp(0.0, 9.99))),
                 style: context.text.labelSmall,
               ),
-        trailing: MoneyText(cents, style: context.text.titleSmall),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            MoneyText(cents, style: context.text.titleSmall),
+            const SizedBox(width: 4),
+            Icon(
+              AppIcons.expand,
+              size: 16,
+              color: context.fin.textSecondary,
+            ),
+          ],
+        ),
         children: [
           if (lines.isEmpty)
             Align(

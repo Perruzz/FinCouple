@@ -17,6 +17,7 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/finance_badges.dart';
 import '../../../core/widgets/form_fields.dart';
+import '../../../core/widgets/icon_badge.dart';
 import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/sheets.dart';
 import '../../transactions/application/transaction_service.dart';
@@ -27,16 +28,20 @@ class AccountsSettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final fabData = ref.watch(financeDataOrNullProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.settingsAccounts)),
-      floatingActionButton: FinanceDataBuilder(
-        builder: (context, data) => FloatingActionButton.extended(
-          heroTag: 'fab-accounts',
-          onPressed: () => showAccountForm(context, data),
-          icon: const Icon(AppIcons.add),
-          label: Text(context.l10n.accountsNew),
-        ),
+      appBar: AppBar(
+        title: Text(context.l10n.settingsAccounts),
+        actions: const [PrivacyEyeButton()],
       ),
+      floatingActionButton: fabData == null
+          ? null
+          : FloatingActionButton.extended(
+              heroTag: 'fab-accounts',
+              onPressed: () => showAccountForm(context, fabData),
+              icon: const Icon(AppIcons.add),
+              label: Text(context.l10n.accountsNew),
+            ),
       body: FinanceDataBuilder(
         builder: (context, data) {
           final l10n = context.l10n;
@@ -81,8 +86,11 @@ class AccountsSettingsScreen extends ConsumerWidget {
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Column(
                       children: [
-                        for (final a in accounts)
+                        for (final (i, a) in accounts.indexed) ...[
+                          if (i > 0)
+                            const Divider(height: 1, indent: 68, endIndent: 16),
                           _AccountRow(account: a, data: data),
+                        ],
                       ],
                     ),
                   ),
@@ -110,33 +118,47 @@ class _AccountRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final access = data.accessFor(account);
+    final tint = accountColor(context, account, data);
     return Opacity(
       opacity: account.isArchived ? 0.5 : 1,
       child: ListTile(
-        onTap: _editable
-            ? () => showAccountForm(context, data, account: account)
-            : null,
-        leading: Icon(
-          account.type.icon,
-          color: accountColor(context, account, data),
-        ),
-        title: Row(
-          children: [
-            Expanded(
-              child: Text(
-                account.isArchived
-                    ? l10n.accountsClosedName(account.name)
-                    : account.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+        contentPadding: const EdgeInsets.only(left: 14, right: 6),
+        horizontalTitleGap: 10,
+        onTap: access == AccountAccess.hidden
+            ? null
+            : () {
+                Haptics.light();
+                context.push('/accounts/${account.id}');
+              },
+        leading: IconBadge(icon: account.type.icon, tint: tint, size: 38),
+        title: LayoutBuilder(
+          builder: (context, constraints) => Row(
+            children: [
+              Expanded(
+                child: Text(
+                  account.isArchived
+                      ? l10n.accountsClosedName(account.name)
+                      : account.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            MoneyText(
-              data.balanceOf(account.id),
-              style: context.text.titleSmall,
-            ),
-          ],
+              const SizedBox(width: 6),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: constraints.maxWidth * 0.55,
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: MoneyText(
+                    data.balanceOf(account.id),
+                    style: context.text.titleSmall,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 4),
@@ -150,15 +172,19 @@ class _AccountRow extends StatelessWidget {
             ],
           ),
         ),
-        // Dettaglio del conto (movimenti e, per i Conti Titoli, portafoglio).
-        trailing: access == AccountAccess.hidden
-            ? null
-            : IconButton(
-                tooltip: l10n.accountRecent,
+        trailing: _editable
+            ? IconButton(
+                tooltip: l10n.commonEdit,
                 visualDensity: VisualDensity.compact,
-                icon: const Icon(AppIcons.chevronRight),
-                onPressed: () => context.push('/accounts/${account.id}'),
-              ),
+                icon: const Icon(AppIcons.edit, size: 19),
+                onPressed: () {
+                  Haptics.light();
+                  showAccountForm(context, data, account: account);
+                },
+              )
+            : (access == AccountAccess.hidden
+                  ? null
+                  : const Icon(AppIcons.chevronRight)),
       ),
     );
   }
@@ -208,7 +234,8 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
 
   Future<void> _save(FinanceData data) async {
     if (_name.text.trim().isEmpty) {
-      showSnack(context, context.l10n.accountsNameRequired);
+      await Haptics.error();
+      if (mounted) showSnack(context, context.l10n.accountsNameRequired);
       return;
     }
     final repo = ref.read(financeRepositoryProvider);
@@ -323,13 +350,16 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
                       ],
                       selected: {_joint},
                       showSelectedIcon: false,
-                      onSelectionChanged: (s) =>
-                          setState(() => _joint = s.first),
+                      onSelectionChanged: (s) {
+                        Haptics.selection();
+                        setState(() => _joint = s.first);
+                      },
                     ),
                   if (canChooseOwner) ...[
                     const SizedBox(height: 12),
                     Wrap(
                       spacing: 8,
+                      runSpacing: 8,
                       children: [
                         for (final p in data.partners)
                           ChoiceChip(
@@ -340,7 +370,10 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
                             ),
                             label: Text(p.displayName),
                             selected: (_ownerId ?? data.me.id) == p.id,
-                            onSelected: (_) => setState(() => _ownerId = p.id),
+                            onSelected: (_) {
+                              Haptics.selection();
+                              setState(() => _ownerId = p.id);
+                            },
                           ),
                       ],
                     ),

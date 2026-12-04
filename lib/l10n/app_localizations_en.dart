@@ -2666,7 +2666,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get goalDeadline => 'Deadline';
 
   @override
-  String get goalPlannedMonthly => 'Planned monthly amount';
+  String get goalPlannedMonthly => 'Monthly plan';
 
   @override
   String get goalRequiredMonthly => 'Required monthly amount';
@@ -4665,4 +4665,353 @@ class AppLocalizationsEn extends AppLocalizations {
   String monthCloseAwaiting(Object amount) {
     return 'Expected income still to come: $amount';
   }
+
+  @override
+  String get errorAccountNotFound => 'Account not found';
+
+  @override
+  String marketErrorNoPrice(Object symbol) {
+    return 'No price for $symbol';
+  }
+
+  @override
+  String get marketErrorInvalidResponse => 'Invalid market response';
+
+  @override
+  String get marketErrorUnreachable => 'Market source unreachable';
+
+  @override
+  String get marketErrorRateLimit =>
+      'Too many requests, try again in a few minutes';
+
+  @override
+  String get marketErrorTimeout => 'Request timed out';
+
+  @override
+  String get marketErrorOffline => 'Network unavailable';
+
+  @override
+  String reminderBudgetExceededTitle(Object category) {
+    return '$category budget exceeded';
+  }
+
+  @override
+  String reminderBudgetNearTitle(Object category) {
+    return '$category budget almost full';
+  }
+
+  @override
+  String reminderBudgetMessage(Object spent, Object limit) {
+    return 'Spent $spent of $limit this month';
+  }
+
+  @override
+  String get budgetsSectionTitle => 'Monthly budgets';
+
+  @override
+  String get budgetsAdd => 'Add budget';
+
+  @override
+  String get budgetsEdit => 'Edit budget';
+
+  @override
+  String get budgetsEmptyTitle => 'No monthly limits set';
+
+  @override
+  String get budgetsEmptyMessage =>
+      'Set a monthly cap for categories you want to keep in check, like Groceries or Dining.';
+
+  @override
+  String get budgetsMonthlyLimit => 'Monthly limit';
+
+  @override
+  String get budgetsScopeCouple => 'Couple budget';
+
+  @override
+  String get budgetsScopePersonal => 'Personal budget';
+
+  @override
+  String get budgetsPrivateTitle => 'Only visible to you';
+
+  @override
+  String get budgetsPrivateSubtitle =>
+      'Your partner won\'t see this personal budget';
+
+  @override
+  String budgetsRemaining(Object amount) {
+    return '$amount left';
+  }
+
+  @override
+  String budgetsOver(Object amount) {
+    return 'Over by $amount';
+  }
+
+  @override
+  String budgetsOfLimit(Object spent, Object limit) {
+    return '$spent of $limit';
+  }
+
+  @override
+  String get budgetsSaved => 'Budget saved';
+
+  @override
+  String get budgetsDeleted => 'Budget removed';
+
+  @override
+  String get budgetsAllUsed => 'You already have a budget for every category.';
+
+  @override
+  String budgetsSummaryOver(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count budgets exceeded',
+      one: '1 budget exceeded',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get budgetsSummaryOnTrack => 'All budgets on track';
+
+  @override
+  String get insightsSectionTitle => 'Highlights';
+
+  @override
+  String insightVsPrevMonth(Object delta) {
+    return '$delta vs last mo.';
+  }
+
+  @override
+  String insightCategorySpikeTitle(Object category) {
+    return '$category above average';
+  }
+
+  @override
+  String insightCategorySpikeBody(Object delta, Object avg) {
+    return '+$delta vs your 3-month average ($avg)';
+  }
+
+  @override
+  String insightCategorySavedTitle(Object category) {
+    return 'Saved on $category';
+  }
+
+  @override
+  String insightCategorySavedBody(Object delta, Object avg) {
+    return '−$delta vs your 3-month average ($avg)';
+  }
+
+  @override
+  String get insightSavingsUpTitle => 'Savings rate climbing';
+
+  @override
+  String insightSavingsUpBody(Object points) {
+    return '+$points percentage points vs last month';
+  }
+
+  @override
+  String get insightSavingsDownTitle => 'Savings rate lower';
+
+  @override
+  String insightSavingsDownBody(Object points) {
+    return '−$points percentage points vs last month';
+  }
+
+  @override
+  String get analyticsTapCategoryHint => 'Tap a category to inspect activity';
+
+  @override
+  String get analyticsTotalSpent => 'Total spent';
+
+  @override
+  String get jointFundingTitle => 'Joint account funding';
+
+  @override
+  String jointFundingSubtitle(Object account) {
+    return 'Monthly fixed bills on $account';
+  }
+
+  @override
+  String get jointFundingMonthlyNeed => 'Monthly need';
+
+  @override
+  String jointFundingOfTarget(Object paid, Object target) {
+    return '$paid / $target';
+  }
+
+  @override
+  String get jointFundingDone => 'Share covered';
+
+  @override
+  String jointFundingRemaining(Object amount) {
+    return '$amount left';
+  }
+
+  @override
+  String jointFundingTransferCta(Object amount) {
+    return 'Transfer $amount';
+  }
+
+  @override
+  String get jointFundingAllCovered => 'Joint account funded for this month';
+
+  @override
+  String get portfolioAllocationTitle => 'Portfolio allocation';
+
+  @override
+  String get portfolioCashSlice => 'Cash';
+
+  @override
+  String get portfolioCurrencyExposure => 'Currency exposure';
+
+  @override
+  String get portfolioMetricToday => 'Today';
+
+  @override
+  String get portfolioMetricTotal => 'Total P&L';
+
+  @override
+  String portfolioWeight(Object percent) {
+    return '$percent of portfolio';
+  }
+
+  @override
+  String monthCloseRecapTitle(Object month) {
+    return '$month recap';
+  }
+
+  @override
+  String get monthCloseChecklistTitle => 'Month-end checklist';
+
+  @override
+  String get monthCloseCheckSalariesOk => 'Monthly salaries confirmed';
+
+  @override
+  String monthCloseCheckSalariesPending(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count salaries to confirm',
+      one: '1 salary to confirm',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get monthCloseCheckLedgerEven => 'Couple balance settled';
+
+  @override
+  String monthCloseCheckLedgerOpen(Object amount) {
+    return 'Open couple balance of $amount';
+  }
+
+  @override
+  String get monthCloseOpenAnalytics => 'Open full analytics';
+
+  @override
+  String get monthCloseExportPdf => 'Share PDF report';
+
+  @override
+  String get recurringSummaryTitle => 'Active monthly commitments';
+
+  @override
+  String recurringAnnualTotal(Object amount) {
+    return '$amount / year';
+  }
+
+  @override
+  String get recurringFixedBills => 'Fixed bills';
+
+  @override
+  String get recurringSubscriptions => 'Subscriptions';
+
+  @override
+  String get recurringAutoPac => 'Savings & PAC';
+
+  @override
+  String recurringIncomeShare(Object percent) {
+    return '$percent of monthly income';
+  }
+
+  @override
+  String txYourShare(Object amount) {
+    return 'Your share $amount';
+  }
+
+  @override
+  String txPartnerShare(Object name, Object amount) {
+    return '$name\'s share $amount';
+  }
+
+  @override
+  String get txDuplicate => 'Duplicate';
+
+  @override
+  String get txSwapAccounts => 'Swap accounts';
+
+  @override
+  String get txResetFilters => 'Reset filters';
+
+  @override
+  String get txPickAnyMonth => 'Choose month…';
+
+  @override
+  String get whatIfApplyToGoal => 'Apply to goal';
+
+  @override
+  String whatIfApplied(Object amount) {
+    return 'Monthly plan updated to $amount';
+  }
+
+  @override
+  String get goalWithdrawAll => 'Withdraw all';
+
+  @override
+  String get goalRemaining => 'Remaining';
+
+  @override
+  String get shoppingItemRemoved => 'Item removed';
+
+  @override
+  String shoppingCleared(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count completed items removed',
+      one: '1 completed item removed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get themePreviewMerchant => 'Grocery store';
+
+  @override
+  String get settingsTooltip => 'Settings';
+
+  @override
+  String get calendarPrevMonth => 'Previous month';
+
+  @override
+  String get calendarNextMonth => 'Next month';
+
+  @override
+  String get calendarPrudentialSeries => 'Prudential';
+
+  @override
+  String get calendarOptimisticSeries => 'Optimistic';
+
+  @override
+  String get holdingMoreActions => 'Instrument actions';
+
+  @override
+  String get cloudShowPassword => 'Show password';
+
+  @override
+  String get cloudHidePassword => 'Hide password';
+
+  @override
+  String get securityNotifDenied => 'Allow notifications in device settings';
 }

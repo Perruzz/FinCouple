@@ -10,9 +10,11 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/celebration.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/icon_badge.dart';
 import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/sheets.dart';
 import '../../transactions/application/transaction_service.dart';
@@ -28,7 +30,10 @@ class ScheduledDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.eventScheduled)),
+      appBar: AppBar(
+        title: Text(context.l10n.eventScheduled),
+        actions: const [PrivacyEyeButton()],
+      ),
       body: FinanceDataBuilder(
         builder: (context, data) {
           final s = data.scheduled
@@ -87,12 +92,17 @@ class _Body extends ConsumerWidget {
                 style: context.text.bodyMedium,
               ),
               const SizedBox(height: 12),
-              Text(
-                s.isUncertain
-                    ? '${context.moneyRounded(s.optimisticCents)} – ${context.moneyRounded(s.prudentialCents)}'
-                    : context.money(s.amountCents),
-                style: context.text.displaySmall?.copyWith(
-                  fontWeight: FontWeight.w700,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  s.isUncertain
+                      ? (context.amountsHidden
+                            ? Money.masked
+                            : '${context.moneyRounded(s.optimisticCents)} – ${context.moneyRounded(s.prudentialCents)}')
+                      : context.money(s.amountCents),
+                  style: context.text.displaySmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
               const SizedBox(height: 8),
@@ -206,16 +216,18 @@ class _Body extends ConsumerWidget {
           Row(
             children: [
               Expanded(
-                child: OutlinedButton.icon(
+                child: OutlinedButton(
                   onPressed: () =>
                       showScheduledExpenseSheet(context, expense: s),
-                  icon: const Icon(AppIcons.edit),
-                  label: Text(context.l10n.commonEdit),
+                  child: FittedIconLabel(
+                    icon: AppIcons.edit,
+                    label: context.l10n.commonEdit,
+                  ),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: OutlinedButton.icon(
+                child: OutlinedButton(
                   onPressed: () async {
                     final ok = await confirmAction(
                       context,
@@ -228,8 +240,10 @@ class _Body extends ConsumerWidget {
                     );
                     if (context.mounted) context.pop();
                   },
-                  icon: const Icon(AppIcons.eventCancelled),
-                  label: Text(context.l10n.scheduledCancel),
+                  child: FittedIconLabel(
+                    icon: AppIcons.eventCancelled,
+                    label: context.l10n.scheduledCancel,
+                  ),
                 ),
               ),
             ],
@@ -248,7 +262,7 @@ class _Body extends ConsumerWidget {
             onTap: () => context.push('/transactions/${converted.id}'),
             child: Row(
               children: [
-                const Icon(AppIcons.duoReceipt),
+                const AppIcon(AppIcons.duoReceipt),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(

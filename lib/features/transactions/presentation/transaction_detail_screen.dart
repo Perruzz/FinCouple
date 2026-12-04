@@ -29,7 +29,10 @@ class TransactionDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.txDetailTitle)),
+      appBar: AppBar(
+        title: Text(context.l10n.txDetailTitle),
+        actions: const [PrivacyEyeButton()],
+      ),
       body: FinanceDataBuilder(
         builder: (context, data) {
           final tx = data.transactions
@@ -93,8 +96,14 @@ class _Body extends ConsumerWidget {
         : data.allRecurring.where((r) => r.id == tx.recurringId).firstOrNull;
     final goal = data.goalById(tx.goalId);
     final holding = data.holdingById(tx.holdingId);
+    final isNeutralMove =
+        tx.kind == TxKind.transfer || tx.kind == TxKind.settlement;
     final sign = switch (tx.kind) {
-      TxKind.income || TxKind.goalWithdrawal || TxKind.adjustment => 1,
+      TxKind.income ||
+      TxKind.goalWithdrawal ||
+      TxKind.adjustment ||
+      TxKind.transfer ||
+      TxKind.settlement => 1,
       _ => -1,
     };
 
@@ -133,11 +142,14 @@ class _Body extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 14),
-              MoneyText(
-                sign * tx.amountCents,
-                showSign: true,
-                style: context.text.displaySmall,
-                countUp: true,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: MoneyText(
+                  isNeutralMove ? tx.amountCents.abs() : sign * tx.amountCents,
+                  showSign: !isNeutralMove,
+                  style: context.text.displaySmall,
+                  countUp: true,
+                ),
               ),
             ],
           ),
@@ -178,7 +190,13 @@ class _Body extends ConsumerWidget {
                   children: [
                     PartnerAvatar(partner: payer, size: 22, ring: false),
                     const SizedBox(width: 6),
-                    Text(payer?.displayName ?? '—'),
+                    Flexible(
+                      child: Text(
+                        payer?.displayName ?? '—',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -251,7 +269,7 @@ class _Body extends ConsumerWidget {
               children: [
                 if (receipt != null)
                   ListTile(
-                    leading: const Icon(AppIcons.duoReceipt),
+                    leading: const AppIcon(AppIcons.duoReceipt),
                     title: Text(context.l10n.txReceiptAttached),
                     subtitle: Text(
                       receipt.warrantyExpiresOn == null
@@ -265,7 +283,7 @@ class _Body extends ConsumerWidget {
                   ),
                 if (rule != null)
                   ListTile(
-                    leading: const Icon(AppIcons.duoRecurring),
+                    leading: const AppIcon(AppIcons.duoRecurring),
                     title: Text(context.l10n.txFromRecurring),
                     subtitle: Text('${rule.title} · ${rule.frequency.label}'),
                     trailing: const Icon(AppIcons.chevronRight),
@@ -297,7 +315,9 @@ class _Body extends ConsumerWidget {
                     title: Text(holding.name),
                     subtitle: Text(
                       context.l10n.tradeNote(
-                        Money.quantity((tx.quantity ?? 0).abs()),
+                        context.amountsHidden
+                            ? Money.maskedShort
+                            : Money.quantity((tx.quantity ?? 0).abs()),
                         context.unitPrice(
                           (tx.quantity ?? 0) == 0
                               ? 0
@@ -321,47 +341,68 @@ class _Body extends ConsumerWidget {
           children: [
             if (_editable)
               Expanded(
-                child: FilledButton.tonalIcon(
+                child: FilledButton.tonal(
                   onPressed: () => showQuickAdd(
                     context,
                     initial: TransactionDraft.fromTransaction(tx),
                   ),
-                  icon: const Icon(AppIcons.edit),
-                  label: Text(context.l10n.commonEdit),
-                ),
-              ),
-            if (_editable && _deletable) const SizedBox(width: 12),
-            if (_deletable)
-              Expanded(
-                child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: context.colors.error,
+                  child: FittedIconLabel(
+                    icon: AppIcons.edit,
+                    label: context.l10n.commonEdit,
                   ),
-                  onPressed: () async {
-                    final ok = await confirmAction(
-                      context,
-                      title: context.l10n.txDeleteConfirm,
-                      message: tx.scheduledId != null
-                          ? context.l10n.txDeleteScheduledMessage
-                          : context.l10n.txDeleteMessage,
-                      confirmLabel: context.l10n.commonDelete,
-                      destructive: true,
-                    );
-                    if (!ok || !context.mounted) return;
-                    await ref
-                        .read(transactionServiceProvider)
-                        .delete(tx, data: data);
-                    if (context.mounted) {
-                      context.pop();
-                      showSnack(context, context.l10n.txDeleted);
-                    }
-                  },
-                  icon: const Icon(AppIcons.delete),
-                  label: Text(context.l10n.commonDelete),
                 ),
               ),
+            if (_editable && !tx.isTrade) ...[
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => showQuickAdd(
+                    context,
+                    initial: TransactionDraft.duplicateOf(tx),
+                  ),
+                  child: FittedIconLabel(
+                    icon: AppIcons.copy,
+                    label: context.l10n.txDuplicate,
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
+        if (_deletable) ...[
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: context.colors.error,
+              ),
+              onPressed: () async {
+                final ok = await confirmAction(
+                  context,
+                  title: context.l10n.txDeleteConfirm,
+                  message: tx.scheduledId != null
+                      ? context.l10n.txDeleteScheduledMessage
+                      : context.l10n.txDeleteMessage,
+                  confirmLabel: context.l10n.commonDelete,
+                  destructive: true,
+                );
+                if (!ok || !context.mounted) return;
+                await ref
+                    .read(transactionServiceProvider)
+                    .delete(tx, data: data);
+                if (context.mounted) {
+                  context.pop();
+                  showSnack(context, context.l10n.txDeleted);
+                }
+              },
+              child: FittedIconLabel(
+                icon: AppIcons.delete,
+                label: context.l10n.commonDelete,
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }

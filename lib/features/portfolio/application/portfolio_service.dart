@@ -99,6 +99,7 @@ class PortfolioService {
       createdAt: now,
       updatedAt: now,
     );
+    final quantity = PortfolioMath.roundQuantity(draft.quantity);
     final unitPrice =
         draft.avgCost ??
         draft.manualPrice ??
@@ -108,20 +109,21 @@ class PortfolioService {
                   (PortfolioMath.fxToEur(quote.currency, data.quotes) ?? 0));
     final cost = unitPrice == null || unitPrice <= 0
         ? 0
-        : (draft.quantity * unitPrice * draft.type.priceFactor * 100).round();
-    final quantity = PortfolioMath.roundQuantity(draft.quantity);
+        : (quantity * unitPrice * draft.type.priceFactor * 100).round();
 
     if (!draft.deductCash || cost <= 0) {
       final holding = base.copyWith(quantity: quantity);
       await _repo.saveHolding(holding);
       return holding;
     }
-    final holding = PortfolioMath.applyBuy(
-      base.copyWith(avgCost: null),
-      quantity,
-      cost,
-      now: now,
-    );
+    final holding = draft.avgCost != null
+        ? base.copyWith(quantity: quantity, avgCost: draft.avgCost)
+        : PortfolioMath.applyBuy(
+            base.copyWith(avgCost: null),
+            quantity,
+            cost,
+            now: now,
+          );
     await _repo.inTransaction(() async {
       await _repo.saveHolding(holding);
       await _repo.saveTransaction(
@@ -131,7 +133,6 @@ class PortfolioService {
           holding: holding,
           cashEffect: -cost,
           quantity: quantity,
-          unitPrice: unitPrice!,
           date: Dates.dateOnly(now),
         ),
       );
@@ -159,13 +160,19 @@ class PortfolioService {
     String? fundingAccountId,
   }) async {
     final qty = PortfolioMath.roundQuantity(quantity);
-    final total =
-        (qty * unitPrice * holding.type.priceFactor * 100).round() + feesCents;
-    if (qty <= PortfolioMath.epsilon || total <= 0) {
+    if (qty <= PortfolioMath.epsilon) {
       throw ArgumentError(L10n.current.tradeErrorQuantity);
     }
+    if (unitPrice <= 0 || feesCents < 0) {
+      throw ArgumentError(L10n.current.tradeErrorPrice);
+    }
+    final total =
+        (qty * unitPrice * holding.type.priceFactor * 100).round() + feesCents;
+    if (total <= 0) {
+      throw ArgumentError(L10n.current.tradeErrorPrice);
+    }
     final account = data.accountById[holding.accountId];
-    if (account == null) throw StateError('Conto non trovato');
+    if (account == null) throw StateError(L10n.current.errorAccountNotFound);
     final day = Dates.dateOnly(date ?? DateTime.now());
     final trade = _trade(
       data: data,
@@ -173,7 +180,6 @@ class PortfolioService {
       holding: holding,
       cashEffect: -total,
       quantity: qty,
-      unitPrice: unitPrice,
       date: day,
     );
     final updated = PortfolioMath.applyBuy(holding, qty, total);
@@ -226,24 +232,27 @@ class PortfolioService {
         L10n.current.tradeErrorTooMany(Money.quantity(holding.quantity)),
       );
     }
+    if (unitPrice <= 0 || feesCents < 0) {
+      throw ArgumentError(L10n.current.tradeErrorPrice);
+    }
+    // Vendita totale: si azzera la quantità esatta (niente residui decimali).
+    final sellQty = (holding.quantity - qty).abs() <= PortfolioMath.epsilon
+        ? holding.quantity
+        : qty;
     final proceeds =
-        (qty * unitPrice * holding.type.priceFactor * 100).round() - feesCents;
-    if (proceeds <= 0) throw ArgumentError(L10n.current.tradeErrorPrice);
+        (sellQty * unitPrice * holding.type.priceFactor * 100).round() -
+        feesCents;
+    if (proceeds < 0) throw ArgumentError(L10n.current.tradeErrorPrice);
     final account = data.accountById[holding.accountId];
-    if (account == null) throw StateError('Conto non trovato');
+    if (account == null) throw StateError(L10n.current.errorAccountNotFound);
     final trade = _trade(
       data: data,
       account: account,
       holding: holding,
       cashEffect: proceeds,
-      quantity: -qty,
-      unitPrice: unitPrice,
+      quantity: -sellQty,
       date: Dates.dateOnly(date ?? DateTime.now()),
     );
-    // Vendita totale: si azzera la quantità esatta (niente residui decimali).
-    final sellQty = (holding.quantity - qty).abs() < 1e-6
-        ? holding.quantity
-        : qty;
     final updated = PortfolioMath.applySell(holding, sellQty);
     await _repo.inTransaction(() async {
       await _repo.saveTransaction(trade);
@@ -258,7 +267,6 @@ class PortfolioService {
     required Holding holding,
     required int cashEffect,
     required double quantity,
-    required double unitPrice,
     required DateTime date,
   }) {
     final now = DateTime.now();

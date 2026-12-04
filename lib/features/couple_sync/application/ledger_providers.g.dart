@@ -53,3 +53,55 @@ final class LedgerProvider
 }
 
 String _$ledgerHash() => r'88a59392dfcb77028c3a616583f236aae84bf367';
+
+/// Piano mensile di alimentazione del conto cointestato.
+
+@ProviderFor(jointFunding)
+final jointFundingProvider = JointFundingProvider._();
+
+/// Piano mensile di alimentazione del conto cointestato.
+
+final class JointFundingProvider
+    extends
+        $FunctionalProvider<
+          JointFundingPlan?,
+          JointFundingPlan?,
+          JointFundingPlan?
+        >
+    with $Provider<JointFundingPlan?> {
+  /// Piano mensile di alimentazione del conto cointestato.
+  JointFundingProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'jointFundingProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$jointFundingHash();
+
+  @$internal
+  @override
+  $ProviderElement<JointFundingPlan?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  JointFundingPlan? create(Ref ref) {
+    return jointFunding(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(JointFundingPlan? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<JointFundingPlan?>(value),
+    );
+  }
+}
+
+String _$jointFundingHash() => r'770f1eadc6272141adce6ba8628ea15a776be734';

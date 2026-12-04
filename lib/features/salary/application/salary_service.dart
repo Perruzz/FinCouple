@@ -6,6 +6,7 @@ import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
 import '../../../core/domain/ids.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/providers/data_providers.dart';
 import '../../../core/utils/dates.dart';
@@ -58,7 +59,7 @@ class SalaryService {
     if (amountCents < 0) throw ArgumentError.value(amountCents);
     final account = accountId ?? occurrence.income.accountId;
     if (amountCents > 0 && account == null) {
-      throw ArgumentError('Conto di accredito mancante');
+      throw ArgumentError(L10n.current.salaryErrorAccount);
     }
     final now = DateTime.now();
     final income = occurrence.income;
@@ -162,24 +163,32 @@ class SalarySnooze extends _$SalarySnooze {
   SharedPreferences get _prefs => ref.read(sharedPreferencesProvider);
 
   @override
-  Set<String> build() {
-    final today = Dates.iso(Dates.today());
-    final entries = ref.watch(sharedPreferencesProvider).getStringList(_key);
+  Set<String> build() => forDay(Dates.today());
+
+  /// Chiavi rimandate nella giornata [day] (gestisce il cambio di mezzanotte).
+  Set<String> forDay(DateTime day) {
+    final iso = Dates.iso(day);
+    final entries = _prefs.getStringList(_key);
     return {
       for (final e in entries ?? const <String>[])
-        if (e.endsWith('@$today')) e.substring(0, e.length - today.length - 1),
+        if (e.endsWith('@$iso')) e.substring(0, e.length - iso.length - 1),
     };
   }
 
-  Future<void> snooze(String occurrenceKey) async {
-    final today = Dates.iso(Dates.today());
+  Future<void> snooze(String occurrenceKey, {DateTime? onDay}) async {
+    final iso = Dates.iso(onDay ?? Dates.today());
     final kept = [
       for (final e in _prefs.getStringList(_key) ?? const <String>[])
-        if (e.endsWith('@$today')) e,
-      '$occurrenceKey@$today',
+        if (e.endsWith('@$iso')) e,
+      '$occurrenceKey@$iso',
     ];
     await _prefs.setStringList(_key, kept);
-    state = {...state, occurrenceKey};
+    state = forDay(onDay ?? Dates.today());
+  }
+
+  Future<void> clear() async {
+    await _prefs.remove(_key);
+    state = const {};
   }
 }
 
@@ -188,5 +197,7 @@ class SalarySnooze extends _$SalarySnooze {
 List<SalaryOccurrence> pendingSalaries(Ref ref) {
   final data = ref.watch(financeDataOrNullProvider);
   if (data == null) return const [];
-  return SalaryEngine(data, snoozed: ref.watch(salarySnoozeProvider)).pending();
+  ref.watch(salarySnoozeProvider);
+  final snoozed = ref.read(salarySnoozeProvider.notifier).forDay(data.today);
+  return SalaryEngine(data, snoozed: snoozed).pending();
 }

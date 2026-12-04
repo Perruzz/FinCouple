@@ -109,6 +109,7 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
           appBar: AppBar(
             title: Text(account.name),
             actions: [
+              const PrivacyEyeButton(),
               if (editable)
                 IconButton(
                   tooltip: context.l10n.accountsEdit,
@@ -192,11 +193,15 @@ class _Body extends StatelessWidget {
                   color: context.fin.textSecondary,
                 ),
               ),
-              MoneyText(
-                data.balanceOf(account.id),
-                countUp: true,
-                style: context.text.displaySmall?.copyWith(
-                  fontWeight: FontWeight.w800,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: MoneyText(
+                  data.balanceOf(account.id),
+                  countUp: true,
+                  style: context.text.displaySmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
               if (holdingsValue != 0) ...[
@@ -281,12 +286,10 @@ class _Body extends StatelessWidget {
           AppCard(
             padding: const EdgeInsets.all(8),
             child: recent.isEmpty
-                ? Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Text(
-                      l10n.accountNoActivity,
-                      style: context.text.bodySmall,
-                    ),
+                ? EmptyState(
+                    icon: AppIcons.duoReceipt,
+                    title: l10n.accountNoActivity,
+                    compact: true,
                   )
                 : Column(
                     children: [

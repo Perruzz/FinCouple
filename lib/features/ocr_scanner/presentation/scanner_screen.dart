@@ -63,7 +63,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
           IconButton(
             tooltip: context.l10n.scanArchive,
             onPressed: () => context.push('/receipts'),
-            icon: const Icon(AppIcons.duoArchive),
+            icon: const AppIcon(AppIcons.duoArchive, size: 22),
           ),
         ],
       ),
@@ -84,6 +84,12 @@ class _Choice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final scanLine = Container(
+      height: 3,
+      margin: const EdgeInsets.symmetric(horizontal: 60),
+      color: context.colors.primary,
+    );
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
@@ -97,24 +103,20 @@ class _Choice extends StatelessWidget {
             alignment: Alignment.center,
             children: [
               const IconBadge(icon: AppIcons.duoReceipt, size: 108, radius: 30),
-              Positioned.fill(
-                child: Align(
-                  alignment: Alignment.topCenter,
-                  child:
-                      Container(
-                            height: 3,
-                            margin: const EdgeInsets.symmetric(horizontal: 60),
-                            color: context.colors.primary,
-                          )
-                          .animate(onPlay: (c) => c.repeat(reverse: true))
-                          .moveY(
-                            begin: 30,
-                            end: 170,
-                            duration: 1600.ms,
-                            curve: Curves.easeInOut,
-                          ),
+              if (!reduceMotion)
+                Positioned.fill(
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: scanLine
+                        .animate(onPlay: (c) => c.repeat(reverse: true))
+                        .moveY(
+                          begin: 30,
+                          end: 170,
+                          duration: 1600.ms,
+                          curve: Curves.easeInOut,
+                        ),
+                  ),
                 ),
-              ),
             ],
           ),
         ),
@@ -190,20 +192,25 @@ class _Processing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    const badge = IconBadge(icon: AppIcons.duoSearch, size: 84, radius: 24);
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const IconBadge(icon: AppIcons.duoSearch, size: 84, radius: 24)
-              .animate(onPlay: (c) => c.repeat())
-              .rotate(
-                begin: -0.03,
-                end: 0.03,
-                duration: 500.ms,
-                curve: Curves.easeInOut,
-              )
-              .then()
-              .rotate(begin: 0.03, end: -0.03, duration: 500.ms),
+          if (reduceMotion)
+            badge
+          else
+            badge
+                .animate(onPlay: (c) => c.repeat())
+                .rotate(
+                  begin: -0.03,
+                  end: 0.03,
+                  duration: 500.ms,
+                  curve: Curves.easeInOut,
+                )
+                .then()
+                .rotate(begin: 0.03, end: -0.03, duration: 500.ms),
           const SizedBox(height: 16),
           Text(context.l10n.scanReading, style: context.text.titleMedium),
           const SizedBox(height: 6),

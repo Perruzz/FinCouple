@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:material_ui/material_ui.dart' show immutable;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -56,6 +57,9 @@ class AppLock extends _$AppLock {
   bool get _enabled => ref.read(settingsControllerProvider).biometricLock;
 
   bool get _ignoringLifecycle => _authenticating || _suspended > 0;
+
+  /// Vero mentre è aperto il prompt biometrico o un flusso esterno sospeso.
+  bool get isLifecycleSuspended => _ignoringLifecycle;
 
   /// L'app perde il primo piano (selettore app, centro notifiche, chiamata).
   void onInactive() {
@@ -124,5 +128,6 @@ class AppLock extends _$AppLock {
     }
   }
 
+  @visibleForTesting
   void unlockWithoutAuth() => state = const LockState(locked: false);
 }

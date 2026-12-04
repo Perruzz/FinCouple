@@ -26,6 +26,7 @@ abstract final class FirestorePaths {
   static const holdings = 'holdings';
   static const sharedTransactions = 'shared_transactions';
   static const incomeConfirmations = 'income_confirmations';
+  static const categoryBudgets = 'category_budgets';
 
   static String couple(String coupleId) => '$couples/$coupleId';
 
@@ -114,13 +115,17 @@ abstract final class FirestoreCodec {
   };
 
   /// Copia condivisa revocata: il movimento non è più visibile al partner.
+  /// Mantiene [accountId] (opzionale) così un altro membro su conto
+  /// cointestato può ricondividerlo senza errori di permesso.
   static Map<String, Object?> sharedRevocation({
     required String txId,
     required String coupleId,
     required String updatedByPartner,
+    String? accountId,
   }) => {
     'id': txId,
     'couple_id': coupleId,
+    'account_id': ?accountId,
     'partner_id': updatedByPartner,
     updatedBy: updatedByPartner,
     updatedAt: FieldValue.serverTimestamp(),

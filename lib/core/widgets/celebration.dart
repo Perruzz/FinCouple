@@ -136,122 +136,132 @@ class _CelebrationViewState extends State<_CelebrationView>
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    return GestureDetector(
-      onTap: () => Navigator.of(context).maybePop(),
-      child: Stack(
-        children: [
-          if (!reduceMotion)
-            Positioned.fill(
-              child: IgnorePointer(
-                child: RepaintBoundary(
-                  child: CustomPaint(
-                    painter: _ConfettiPainter(
-                      particles: _system ?? const [],
-                      progress: _particles,
-                      seconds: _duration.inMilliseconds / 1000,
+    if (reduceMotion && _halo.isAnimating) {
+      _halo.stop();
+    }
+    Widget badge = IconBadge(
+      icon: widget.icon,
+      tint: widget.tint,
+      size: 76,
+      radius: 24,
+    );
+    if (!reduceMotion) {
+      badge = badge
+          .animate()
+          .scale(
+            begin: const Offset(0.3, 0.3),
+            duration: 650.ms,
+            curve: Curves.elasticOut,
+          )
+          .then()
+          .shake(hz: 3, rotation: 0.04, duration: 500.ms);
+    }
+    Widget card = DecoratedBox(
+      decoration: ShapeDecoration(
+        color: context.colors.surface,
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(30),
+        ),
+        shadows: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.18),
+            blurRadius: 40,
+            offset: const Offset(0, 18),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(28, 26, 28, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox.square(
+              dimension: 120,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  if (!reduceMotion)
+                    Positioned.fill(
+                      child: CustomPaint(
+                        painter: _HaloPainter(
+                          progress: _halo,
+                          color: widget.tint,
+                        ),
+                      ),
+                    ),
+                  badge,
+                ],
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              widget.title,
+              style: context.text.titleLarge,
+              textAlign: TextAlign.center,
+            ),
+            if (widget.message != null) ...[
+              const SizedBox(height: 6),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 280),
+                child: Text(
+                  widget.message!,
+                  style: context.text.bodyMedium?.copyWith(
+                    color: context.fin.textSecondary,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            TextButton(
+              onPressed: () => Navigator.of(context).maybePop(),
+              child: Text(context.l10n.celebrationHooray),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!reduceMotion) {
+      card = card
+          .animate()
+          .scale(
+            begin: const Offset(0.86, 0.86),
+            duration: 420.ms,
+            curve: Curves.easeOutBack,
+          )
+          .fadeIn(duration: 220.ms);
+    }
+    return Material(
+      type: MaterialType.transparency,
+      child: GestureDetector(
+        onTap: () => Navigator.of(context).maybePop(),
+        child: Stack(
+          children: [
+            if (!reduceMotion)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: RepaintBoundary(
+                    child: CustomPaint(
+                      painter: _ConfettiPainter(
+                        particles: _system ?? const [],
+                        progress: _particles,
+                        seconds: _duration.inMilliseconds / 1000,
+                      ),
                     ),
                   ),
                 ),
               ),
+            Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 32,
+                  vertical: 24,
+                ),
+                child: card,
+              ),
             ),
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 32),
-              child:
-                  DecoratedBox(
-                        decoration: ShapeDecoration(
-                          color: context.colors.surface,
-                          shape: RoundedSuperellipseBorder(
-                            borderRadius: BorderRadius.circular(30),
-                          ),
-                          shadows: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.18),
-                              blurRadius: 40,
-                              offset: const Offset(0, 18),
-                            ),
-                          ],
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(28, 26, 28, 16),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              SizedBox.square(
-                                dimension: 120,
-                                child: Stack(
-                                  alignment: Alignment.center,
-                                  children: [
-                                    Positioned.fill(
-                                      child: CustomPaint(
-                                        painter: _HaloPainter(
-                                          progress: _halo,
-                                          color: widget.tint,
-                                        ),
-                                      ),
-                                    ),
-                                    IconBadge(
-                                          icon: widget.icon,
-                                          tint: widget.tint,
-                                          size: 76,
-                                          radius: 24,
-                                        )
-                                        .animate()
-                                        .scale(
-                                          begin: const Offset(0.3, 0.3),
-                                          duration: 650.ms,
-                                          curve: Curves.elasticOut,
-                                        )
-                                        .then()
-                                        .shake(
-                                          hz: 3,
-                                          rotation: 0.04,
-                                          duration: 500.ms,
-                                        ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                widget.title,
-                                style: context.text.titleLarge,
-                                textAlign: TextAlign.center,
-                              ),
-                              if (widget.message != null) ...[
-                                const SizedBox(height: 6),
-                                ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    maxWidth: 280,
-                                  ),
-                                  child: Text(
-                                    widget.message!,
-                                    style: context.text.bodyMedium?.copyWith(
-                                      color: context.fin.textSecondary,
-                                    ),
-                                    textAlign: TextAlign.center,
-                                  ),
-                                ),
-                              ],
-                              const SizedBox(height: 12),
-                              TextButton(
-                                onPressed: () =>
-                                    Navigator.of(context).maybePop(),
-                                child: Text(context.l10n.celebrationHooray),
-                              ),
-                            ],
-                          ),
-                        ),
-                      )
-                      .animate()
-                      .scale(
-                        begin: const Offset(0.86, 0.86),
-                        duration: 420.ms,
-                        curve: Curves.easeOutBack,
-                      )
-                      .fadeIn(duration: 220.ms),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

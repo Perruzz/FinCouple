@@ -135,7 +135,7 @@ final class UpdateControllerProvider
   }
 }
 
-String _$updateControllerHash() => r'302f419c8d375038446d18067d8a971b27d7df48';
+String _$updateControllerHash() => r'04fe5f017ccc17a85d74295de623e82a76cb46da';
 
 /// Orchestra i controlli: manuale (Impostazioni), all'avvio e al ritorno in
 /// primo piano se sono passate 24 ore, con notifica una sola volta per tag.
