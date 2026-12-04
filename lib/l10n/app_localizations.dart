@@ -6871,6 +6871,1086 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'I dati di esempio sono stati creati in un\'altra lingua: possono essere rigenerati nella lingua appena scelta.'**
   String get languageDemoMessage;
+
+  /// No description provided for @instrumentEtf.
+  ///
+  /// In it, this message translates to:
+  /// **'ETF'**
+  String get instrumentEtf;
+
+  /// No description provided for @instrumentStock.
+  ///
+  /// In it, this message translates to:
+  /// **'Azione'**
+  String get instrumentStock;
+
+  /// No description provided for @instrumentBond.
+  ///
+  /// In it, this message translates to:
+  /// **'Obbligazione'**
+  String get instrumentBond;
+
+  /// No description provided for @instrumentCrypto.
+  ///
+  /// In it, this message translates to:
+  /// **'Crypto / ETC'**
+  String get instrumentCrypto;
+
+  /// No description provided for @instrumentFund.
+  ///
+  /// In it, this message translates to:
+  /// **'Fondo'**
+  String get instrumentFund;
+
+  /// No description provided for @instrumentOther.
+  ///
+  /// In it, this message translates to:
+  /// **'Altro'**
+  String get instrumentOther;
+
+  /// No description provided for @marketOpen.
+  ///
+  /// In it, this message translates to:
+  /// **'Mercato aperto'**
+  String get marketOpen;
+
+  /// No description provided for @marketPre.
+  ///
+  /// In it, this message translates to:
+  /// **'Pre-mercato'**
+  String get marketPre;
+
+  /// No description provided for @marketAfterHours.
+  ///
+  /// In it, this message translates to:
+  /// **'After-hours'**
+  String get marketAfterHours;
+
+  /// No description provided for @marketClosed.
+  ///
+  /// In it, this message translates to:
+  /// **'Mercato chiuso'**
+  String get marketClosed;
+
+  /// No description provided for @marketUnknown.
+  ///
+  /// In it, this message translates to:
+  /// **'Quotazione non disponibile'**
+  String get marketUnknown;
+
+  /// No description provided for @portfolioTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Portafoglio titoli'**
+  String get portfolioTitle;
+
+  /// No description provided for @portfolioHoldingsValue.
+  ///
+  /// In it, this message translates to:
+  /// **'Controvalore titoli'**
+  String get portfolioHoldingsValue;
+
+  /// No description provided for @portfolioCash.
+  ///
+  /// In it, this message translates to:
+  /// **'Liquidità non investita'**
+  String get portfolioCash;
+
+  /// No description provided for @portfolioCashAdjust.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiorna liquidità'**
+  String get portfolioCashAdjust;
+
+  /// No description provided for @portfolioCashAdjustHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Inserisci la liquidità disponibile sul conto: la differenza viene registrata come rettifica.'**
+  String get portfolioCashAdjustHint;
+
+  /// No description provided for @portfolioCashUpdated.
+  ///
+  /// In it, this message translates to:
+  /// **'Liquidità aggiornata'**
+  String get portfolioCashUpdated;
+
+  /// No description provided for @portfolioTotal.
+  ///
+  /// In it, this message translates to:
+  /// **'Valore totale del conto'**
+  String get portfolioTotal;
+
+  /// No description provided for @portfolioToday.
+  ///
+  /// In it, this message translates to:
+  /// **'Oggi'**
+  String get portfolioToday;
+
+  /// No description provided for @portfolioGain.
+  ///
+  /// In it, this message translates to:
+  /// **'Plus/minus latente'**
+  String get portfolioGain;
+
+  /// No description provided for @portfolioCostBasis.
+  ///
+  /// In it, this message translates to:
+  /// **'Costo di carico'**
+  String get portfolioCostBasis;
+
+  /// No description provided for @portfolioEmptyTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuno strumento'**
+  String get portfolioEmptyTitle;
+
+  /// No description provided for @portfolioEmptyMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi ETF, azioni, obbligazioni o crypto: il valore del conto seguirà le quotazioni di mercato.'**
+  String get portfolioEmptyMessage;
+
+  /// No description provided for @portfolioAdd.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi strumento'**
+  String get portfolioAdd;
+
+  /// No description provided for @portfolioUpdatedAt.
+  ///
+  /// In it, this message translates to:
+  /// **'Prezzi delle {time}'**
+  String portfolioUpdatedAt(Object time);
+
+  /// No description provided for @portfolioRefreshing.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiornamento quotazioni…'**
+  String get portfolioRefreshing;
+
+  /// No description provided for @portfolioStale.
+  ///
+  /// In it, this message translates to:
+  /// **'Quotazioni non aggiornate: uso l\'ultimo prezzo salvato.'**
+  String get portfolioStale;
+
+  /// No description provided for @portfolioRateLimited.
+  ///
+  /// In it, this message translates to:
+  /// **'Troppe richieste alle fonti di mercato: riprovo tra qualche minuto.'**
+  String get portfolioRateLimited;
+
+  /// No description provided for @portfolioBalanceOnlyNote.
+  ///
+  /// In it, this message translates to:
+  /// **'Conto \"Solo saldo\" di {name}: vedi il valore totale, non gli strumenti.'**
+  String portfolioBalanceOnlyNote(Object name);
+
+  /// No description provided for @portfolioPositions.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 strumento} other{{count} strumenti}}'**
+  String portfolioPositions(num count);
+
+  /// No description provided for @portfolioSourceManual.
+  ///
+  /// In it, this message translates to:
+  /// **'Prezzo manuale'**
+  String get portfolioSourceManual;
+
+  /// No description provided for @portfolioSourceCost.
+  ///
+  /// In it, this message translates to:
+  /// **'Al prezzo di carico'**
+  String get portfolioSourceCost;
+
+  /// No description provided for @portfolioSourceNone.
+  ///
+  /// In it, this message translates to:
+  /// **'Senza prezzo'**
+  String get portfolioSourceNone;
+
+  /// No description provided for @portfolioFxMissing.
+  ///
+  /// In it, this message translates to:
+  /// **'Cambio non disponibile'**
+  String get portfolioFxMissing;
+
+  /// No description provided for @portfolioLiveData.
+  ///
+  /// In it, this message translates to:
+  /// **'Quotazioni: Yahoo Finance, BCE, CoinGecko'**
+  String get portfolioLiveData;
+
+  /// No description provided for @portfolioQuantity.
+  ///
+  /// In it, this message translates to:
+  /// **'Quantità'**
+  String get portfolioQuantity;
+
+  /// No description provided for @portfolioQuantityBondHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Obbligazioni: valore nominale (es. 10.000)'**
+  String get portfolioQuantityBondHint;
+
+  /// No description provided for @portfolioAvgCost.
+  ///
+  /// In it, this message translates to:
+  /// **'Prezzo medio di carico (PMC)'**
+  String get portfolioAvgCost;
+
+  /// No description provided for @portfolioAvgCostShort.
+  ///
+  /// In it, this message translates to:
+  /// **'PMC'**
+  String get portfolioAvgCostShort;
+
+  /// No description provided for @portfolioAvgCostHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Facoltativo, in euro per quota (commissioni incluse): serve per la plusvalenza.'**
+  String get portfolioAvgCostHint;
+
+  /// No description provided for @portfolioBondPriceHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Obbligazioni: prezzo in % del nominale (es. 98,45)'**
+  String get portfolioBondPriceHint;
+
+  /// No description provided for @portfolioPrice.
+  ///
+  /// In it, this message translates to:
+  /// **'Prezzo'**
+  String get portfolioPrice;
+
+  /// No description provided for @portfolioPriceInEur.
+  ///
+  /// In it, this message translates to:
+  /// **'≈ {price} in euro'**
+  String portfolioPriceInEur(Object price);
+
+  /// No description provided for @portfolioMarketValue.
+  ///
+  /// In it, this message translates to:
+  /// **'Controvalore'**
+  String get portfolioMarketValue;
+
+  /// No description provided for @portfolioQuantityValue.
+  ///
+  /// In it, this message translates to:
+  /// **'{quantity} quote'**
+  String portfolioQuantityValue(Object quantity);
+
+  /// No description provided for @holdingSearchHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Cerca per nome, ticker o ISIN'**
+  String get holdingSearchHint;
+
+  /// No description provided for @holdingSearchEmpty.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun risultato: puoi inserire lo strumento a mano.'**
+  String get holdingSearchEmpty;
+
+  /// No description provided for @holdingSearchError.
+  ///
+  /// In it, this message translates to:
+  /// **'Ricerca non disponibile: controlla la connessione o inserisci il ticker a mano.'**
+  String get holdingSearchError;
+
+  /// No description provided for @holdingSearchSearching.
+  ///
+  /// In it, this message translates to:
+  /// **'Ricerca in corso…'**
+  String get holdingSearchSearching;
+
+  /// No description provided for @holdingManualEntry.
+  ///
+  /// In it, this message translates to:
+  /// **'Inserisci a mano'**
+  String get holdingManualEntry;
+
+  /// No description provided for @holdingSymbol.
+  ///
+  /// In it, this message translates to:
+  /// **'Ticker / Simbolo'**
+  String get holdingSymbol;
+
+  /// No description provided for @holdingSymbolHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Es. VWCE.DE, SWDA.MI, AAPL, BTC-EUR (vuoto se non quotato online)'**
+  String get holdingSymbolHint;
+
+  /// No description provided for @holdingName.
+  ///
+  /// In it, this message translates to:
+  /// **'Nome dello strumento'**
+  String get holdingName;
+
+  /// No description provided for @holdingType.
+  ///
+  /// In it, this message translates to:
+  /// **'Tipologia'**
+  String get holdingType;
+
+  /// No description provided for @holdingCurrency.
+  ///
+  /// In it, this message translates to:
+  /// **'Valuta di quotazione'**
+  String get holdingCurrency;
+
+  /// No description provided for @holdingManualPrice.
+  ///
+  /// In it, this message translates to:
+  /// **'Prezzo attuale (manuale)'**
+  String get holdingManualPrice;
+
+  /// No description provided for @holdingManualPriceHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Usato se lo strumento non ha una quotazione online'**
+  String get holdingManualPriceHint;
+
+  /// No description provided for @holdingDeductCash.
+  ///
+  /// In it, this message translates to:
+  /// **'Scala il costo dalla liquidità del conto'**
+  String get holdingDeductCash;
+
+  /// No description provided for @holdingDeductCashHint.
+  ///
+  /// In it, this message translates to:
+  /// **'La liquidità scende del costo (quantità × PMC) e il totale del conto non cambia. Disattiva se la posizione non era compresa nel saldo.'**
+  String get holdingDeductCashHint;
+
+  /// No description provided for @holdingNew.
+  ///
+  /// In it, this message translates to:
+  /// **'Nuovo strumento'**
+  String get holdingNew;
+
+  /// No description provided for @holdingEdit.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifica strumento'**
+  String get holdingEdit;
+
+  /// No description provided for @holdingSaved.
+  ///
+  /// In it, this message translates to:
+  /// **'{name} aggiunto al portafoglio'**
+  String holdingSaved(Object name);
+
+  /// No description provided for @holdingUpdated.
+  ///
+  /// In it, this message translates to:
+  /// **'Strumento aggiornato'**
+  String get holdingUpdated;
+
+  /// No description provided for @holdingDeleteConfirm.
+  ///
+  /// In it, this message translates to:
+  /// **'Eliminare {name}?'**
+  String holdingDeleteConfirm(Object name);
+
+  /// No description provided for @holdingDeleteMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'La posizione esce dal portafoglio. Le compravendite registrate restano tra i movimenti del conto.'**
+  String get holdingDeleteMessage;
+
+  /// No description provided for @holdingDeleted.
+  ///
+  /// In it, this message translates to:
+  /// **'Strumento eliminato'**
+  String get holdingDeleted;
+
+  /// No description provided for @holdingErrorName.
+  ///
+  /// In it, this message translates to:
+  /// **'Inserisci il nome o il ticker dello strumento'**
+  String get holdingErrorName;
+
+  /// No description provided for @holdingErrorQuantity.
+  ///
+  /// In it, this message translates to:
+  /// **'Inserisci una quantità maggiore di zero'**
+  String get holdingErrorQuantity;
+
+  /// No description provided for @holdingErrorCurrency.
+  ///
+  /// In it, this message translates to:
+  /// **'Valuta non valida (es. EUR, USD)'**
+  String get holdingErrorCurrency;
+
+  /// No description provided for @holdingErrorDuplicate.
+  ///
+  /// In it, this message translates to:
+  /// **'{symbol} è già nel portafoglio: usa \"Acquista\" per aumentare la posizione.'**
+  String holdingErrorDuplicate(Object symbol);
+
+  /// No description provided for @holdingBuy.
+  ///
+  /// In it, this message translates to:
+  /// **'Acquista'**
+  String get holdingBuy;
+
+  /// No description provided for @holdingSell.
+  ///
+  /// In it, this message translates to:
+  /// **'Vendi'**
+  String get holdingSell;
+
+  /// No description provided for @holdingPosition.
+  ///
+  /// In it, this message translates to:
+  /// **'La tua posizione'**
+  String get holdingPosition;
+
+  /// No description provided for @holdingTrades.
+  ///
+  /// In it, this message translates to:
+  /// **'Operazioni'**
+  String get holdingTrades;
+
+  /// No description provided for @holdingNoTrades.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuna compravendita registrata'**
+  String get holdingNoTrades;
+
+  /// No description provided for @holdingLastPrice.
+  ///
+  /// In it, this message translates to:
+  /// **'Ultimo prezzo'**
+  String get holdingLastPrice;
+
+  /// No description provided for @tradeBuyTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Acquisto · {name}'**
+  String tradeBuyTitle(Object name);
+
+  /// No description provided for @tradeSellTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Vendita · {name}'**
+  String tradeSellTitle(Object name);
+
+  /// No description provided for @tradeQuantity.
+  ///
+  /// In it, this message translates to:
+  /// **'Quote'**
+  String get tradeQuantity;
+
+  /// No description provided for @tradeAvailable.
+  ///
+  /// In it, this message translates to:
+  /// **'Disponibili: {quantity}'**
+  String tradeAvailable(Object quantity);
+
+  /// No description provided for @tradeSellAll.
+  ///
+  /// In it, this message translates to:
+  /// **'Vendi tutto'**
+  String get tradeSellAll;
+
+  /// No description provided for @tradePrice.
+  ///
+  /// In it, this message translates to:
+  /// **'Prezzo per quota (€)'**
+  String get tradePrice;
+
+  /// No description provided for @tradeFees.
+  ///
+  /// In it, this message translates to:
+  /// **'Commissioni (€)'**
+  String get tradeFees;
+
+  /// No description provided for @tradeTotalBuy.
+  ///
+  /// In it, this message translates to:
+  /// **'Totale da pagare'**
+  String get tradeTotalBuy;
+
+  /// No description provided for @tradeTotalSell.
+  ///
+  /// In it, this message translates to:
+  /// **'Incasso netto'**
+  String get tradeTotalSell;
+
+  /// No description provided for @tradeFunding.
+  ///
+  /// In it, this message translates to:
+  /// **'Fondi da'**
+  String get tradeFunding;
+
+  /// No description provided for @tradeFundingCash.
+  ///
+  /// In it, this message translates to:
+  /// **'Liquidità del conto'**
+  String get tradeFundingCash;
+
+  /// No description provided for @tradeFundingTransferHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Viene registrato anche il giroconto da {account}'**
+  String tradeFundingTransferHint(Object account);
+
+  /// No description provided for @tradeErrorQuantity.
+  ///
+  /// In it, this message translates to:
+  /// **'Quantità non valida'**
+  String get tradeErrorQuantity;
+
+  /// No description provided for @tradeErrorTooMany.
+  ///
+  /// In it, this message translates to:
+  /// **'Puoi vendere al massimo {quantity} quote'**
+  String tradeErrorTooMany(Object quantity);
+
+  /// No description provided for @tradeErrorPrice.
+  ///
+  /// In it, this message translates to:
+  /// **'Inserisci il prezzo per quota'**
+  String get tradeErrorPrice;
+
+  /// No description provided for @tradeSavedBuy.
+  ///
+  /// In it, this message translates to:
+  /// **'Acquisto registrato: {quantity} quote di {name}'**
+  String tradeSavedBuy(Object quantity, Object name);
+
+  /// No description provided for @tradeSavedSell.
+  ///
+  /// In it, this message translates to:
+  /// **'Vendita registrata: {quantity} quote di {name}'**
+  String tradeSavedSell(Object quantity, Object name);
+
+  /// No description provided for @tradeRealizedGain.
+  ///
+  /// In it, this message translates to:
+  /// **'Plusvalenza realizzata: {amount}'**
+  String tradeRealizedGain(Object amount);
+
+  /// No description provided for @tradeMarketPrice.
+  ///
+  /// In it, this message translates to:
+  /// **'Prezzo di mercato: {price}'**
+  String tradeMarketPrice(Object price);
+
+  /// No description provided for @tradeBuyMerchant.
+  ///
+  /// In it, this message translates to:
+  /// **'Acquisto {name}'**
+  String tradeBuyMerchant(Object name);
+
+  /// No description provided for @tradeSellMerchant.
+  ///
+  /// In it, this message translates to:
+  /// **'Vendita {name}'**
+  String tradeSellMerchant(Object name);
+
+  /// No description provided for @tradeNote.
+  ///
+  /// In it, this message translates to:
+  /// **'{quantity} quote × {price}'**
+  String tradeNote(Object quantity, Object price);
+
+  /// No description provided for @tradeTransferMerchant.
+  ///
+  /// In it, this message translates to:
+  /// **'Giroconto per acquisto {name}'**
+  String tradeTransferMerchant(Object name);
+
+  /// No description provided for @txKindBuy.
+  ///
+  /// In it, this message translates to:
+  /// **'Acquisto quote'**
+  String get txKindBuy;
+
+  /// No description provided for @txKindSell.
+  ///
+  /// In it, this message translates to:
+  /// **'Vendita quote'**
+  String get txKindSell;
+
+  /// No description provided for @accountBalanceNow.
+  ///
+  /// In it, this message translates to:
+  /// **'Saldo attuale'**
+  String get accountBalanceNow;
+
+  /// No description provided for @accountRecent.
+  ///
+  /// In it, this message translates to:
+  /// **'Ultimi movimenti del conto'**
+  String get accountRecent;
+
+  /// No description provided for @accountNoActivity.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun movimento su questo conto'**
+  String get accountNoActivity;
+
+  /// No description provided for @accountNotFound.
+  ///
+  /// In it, this message translates to:
+  /// **'Conto non disponibile'**
+  String get accountNotFound;
+
+  /// No description provided for @accountsOverviewTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'I vostri conti'**
+  String get accountsOverviewTitle;
+
+  /// No description provided for @accountsOverviewMine.
+  ///
+  /// In it, this message translates to:
+  /// **'I miei conti'**
+  String get accountsOverviewMine;
+
+  /// No description provided for @privacyOnlyYou.
+  ///
+  /// In it, this message translates to:
+  /// **'Visibile solo a te'**
+  String get privacyOnlyYou;
+
+  /// No description provided for @privacyPartnerSeesTotal.
+  ///
+  /// In it, this message translates to:
+  /// **'{name} vede solo il saldo'**
+  String privacyPartnerSeesTotal(Object name);
+
+  /// No description provided for @privacyPartnerSeesAll.
+  ///
+  /// In it, this message translates to:
+  /// **'Visibile anche a {name}'**
+  String privacyPartnerSeesAll(Object name);
+
+  /// No description provided for @privacyJoint.
+  ///
+  /// In it, this message translates to:
+  /// **'Conto di coppia'**
+  String get privacyJoint;
+
+  /// No description provided for @privacyYouSeeTotal.
+  ///
+  /// In it, this message translates to:
+  /// **'Vedi solo il saldo'**
+  String get privacyYouSeeTotal;
+
+  /// No description provided for @privacySharedWithYou.
+  ///
+  /// In it, this message translates to:
+  /// **'Condiviso con te'**
+  String get privacySharedWithYou;
+
+  /// No description provided for @salaryDayTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Giorno di stipendio!'**
+  String get salaryDayTitle;
+
+  /// No description provided for @salaryDayTitleOf.
+  ///
+  /// In it, this message translates to:
+  /// **'Giorno di stipendio di {name}!'**
+  String salaryDayTitleOf(Object name);
+
+  /// No description provided for @salaryConfirmPrompt.
+  ///
+  /// In it, this message translates to:
+  /// **'Conferma l\'importo netto accreditato su {account}.'**
+  String salaryConfirmPrompt(Object account);
+
+  /// No description provided for @salaryExpected.
+  ///
+  /// In it, this message translates to:
+  /// **'Netto atteso'**
+  String get salaryExpected;
+
+  /// No description provided for @salaryConfirmAmount.
+  ///
+  /// In it, this message translates to:
+  /// **'Conferma {amount}'**
+  String salaryConfirmAmount(Object amount);
+
+  /// No description provided for @salaryLater.
+  ///
+  /// In it, this message translates to:
+  /// **'Più tardi'**
+  String get salaryLater;
+
+  /// No description provided for @salaryAnticipated.
+  ///
+  /// In it, this message translates to:
+  /// **'Accredito anticipato a {day}: il giorno di paga cade nel weekend o in un festivo.'**
+  String salaryAnticipated(Object day);
+
+  /// No description provided for @salaryWaiting.
+  ///
+  /// In it, this message translates to:
+  /// **'{days, plural, =1{Da confermare da 1 giorno} other{Da confermare da {days} giorni}}'**
+  String salaryWaiting(num days);
+
+  /// No description provided for @salarySheetTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Stipendio di {month}'**
+  String salarySheetTitle(Object month);
+
+  /// No description provided for @salaryAmountLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Netto accreditato'**
+  String get salaryAmountLabel;
+
+  /// No description provided for @salaryAccountLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Accreditato su'**
+  String get salaryAccountLabel;
+
+  /// No description provided for @salaryCreditDate.
+  ///
+  /// In it, this message translates to:
+  /// **'Accredito del {day}'**
+  String salaryCreditDate(Object day);
+
+  /// No description provided for @salaryExtrasIncluded.
+  ///
+  /// In it, this message translates to:
+  /// **'Comprende {extras}'**
+  String salaryExtrasIncluded(Object extras);
+
+  /// No description provided for @salaryDelta.
+  ///
+  /// In it, this message translates to:
+  /// **'{delta} rispetto all\'atteso'**
+  String salaryDelta(Object delta);
+
+  /// No description provided for @salaryDeltaHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Straordinari, bonus, rimborsi o trattenute? Modifica pure l\'importo.'**
+  String get salaryDeltaHint;
+
+  /// No description provided for @salaryNotReceived.
+  ///
+  /// In it, this message translates to:
+  /// **'Non è arrivato'**
+  String get salaryNotReceived;
+
+  /// No description provided for @salaryNotReceivedConfirm.
+  ///
+  /// In it, this message translates to:
+  /// **'Segnare lo stipendio come non arrivato?'**
+  String get salaryNotReceivedConfirm;
+
+  /// No description provided for @salaryNotReceivedMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'Questo mese lo stipendio conterà zero e l\'eventuale accredito registrato in automatico viene eliminato.'**
+  String get salaryNotReceivedMessage;
+
+  /// No description provided for @salaryConfirmed.
+  ///
+  /// In it, this message translates to:
+  /// **'Stipendio confermato: Budget libero e Capacità PAC aggiornati'**
+  String get salaryConfirmed;
+
+  /// No description provided for @salaryMarkedMissing.
+  ///
+  /// In it, this message translates to:
+  /// **'Stipendio segnato come non arrivato'**
+  String get salaryMarkedMissing;
+
+  /// No description provided for @salaryConfirmedBadge.
+  ///
+  /// In it, this message translates to:
+  /// **'Confermato'**
+  String get salaryConfirmedBadge;
+
+  /// No description provided for @salaryMissingBadge.
+  ///
+  /// In it, this message translates to:
+  /// **'Non arrivato'**
+  String get salaryMissingBadge;
+
+  /// No description provided for @salaryPendingBadge.
+  ///
+  /// In it, this message translates to:
+  /// **'Da confermare'**
+  String get salaryPendingBadge;
+
+  /// No description provided for @salaryBudgetDetail.
+  ///
+  /// In it, this message translates to:
+  /// **'Confermato · accreditato il {day}'**
+  String salaryBudgetDetail(Object day);
+
+  /// No description provided for @salaryBudgetMissing.
+  ///
+  /// In it, this message translates to:
+  /// **'Non arrivato questo mese'**
+  String get salaryBudgetMissing;
+
+  /// No description provided for @salaryMerchantWithExtras.
+  ///
+  /// In it, this message translates to:
+  /// **'{label} + {extras}'**
+  String salaryMerchantWithExtras(Object label, Object extras);
+
+  /// No description provided for @salaryErrorAccount.
+  ///
+  /// In it, this message translates to:
+  /// **'Scegli il conto di accredito'**
+  String get salaryErrorAccount;
+
+  /// No description provided for @salaryMonthStatus.
+  ///
+  /// In it, this message translates to:
+  /// **'{month}: {status}'**
+  String salaryMonthStatus(Object month, Object status);
+
+  /// No description provided for @notifSalaryBody.
+  ///
+  /// In it, this message translates to:
+  /// **'Conferma l\'importo netto accreditato (atteso {amount}).'**
+  String notifSalaryBody(Object amount);
+
+  /// No description provided for @notifSalaryReminderTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Stipendio da confermare'**
+  String get notifSalaryReminderTitle;
+
+  /// No description provided for @notifSalaryReminderBody.
+  ///
+  /// In it, this message translates to:
+  /// **'{label} di {month}: tocca per confermare l\'importo reale.'**
+  String notifSalaryReminderBody(Object label, Object month);
+
+  /// No description provided for @homeSectionActions.
+  ///
+  /// In it, this message translates to:
+  /// **'Da fare'**
+  String get homeSectionActions;
+
+  /// No description provided for @homeSectionAccounts.
+  ///
+  /// In it, this message translates to:
+  /// **'Conti e coppia'**
+  String get homeSectionAccounts;
+
+  /// No description provided for @homeShortcuts.
+  ///
+  /// In it, this message translates to:
+  /// **'Scorciatoie'**
+  String get homeShortcuts;
+
+  /// No description provided for @homeRefreshed.
+  ///
+  /// In it, this message translates to:
+  /// **'Dati aggiornati'**
+  String get homeRefreshed;
+
+  /// No description provided for @homeQuotesFailed.
+  ///
+  /// In it, this message translates to:
+  /// **'Dati aggiornati, quotazioni non disponibili'**
+  String get homeQuotesFailed;
+
+  /// No description provided for @monthCloseTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Chiusura di {month}'**
+  String monthCloseTitle(Object month);
+
+  /// No description provided for @monthCloseInProgress.
+  ///
+  /// In it, this message translates to:
+  /// **'{days, plural, =0{Ultimo giorno del mese} =1{Manca 1 giorno} other{Mancano {days} giorni}}'**
+  String monthCloseInProgress(num days);
+
+  /// No description provided for @monthCloseIncome.
+  ///
+  /// In it, this message translates to:
+  /// **'Entrate reali'**
+  String get monthCloseIncome;
+
+  /// No description provided for @monthCloseExpenses.
+  ///
+  /// In it, this message translates to:
+  /// **'Spese'**
+  String get monthCloseExpenses;
+
+  /// No description provided for @monthCloseSaved.
+  ///
+  /// In it, this message translates to:
+  /// **'Risparmiato'**
+  String get monthCloseSaved;
+
+  /// No description provided for @monthCloseSavingsRate.
+  ///
+  /// In it, this message translates to:
+  /// **'Tasso di risparmio {rate}'**
+  String monthCloseSavingsRate(Object rate);
+
+  /// No description provided for @monthCloseOverspent.
+  ///
+  /// In it, this message translates to:
+  /// **'Spese oltre le entrate di {amount}'**
+  String monthCloseOverspent(Object amount);
+
+  /// No description provided for @monthCloseTopCategories.
+  ///
+  /// In it, this message translates to:
+  /// **'Dove sono andati i soldi'**
+  String get monthCloseTopCategories;
+
+  /// No description provided for @monthCloseNoData.
+  ///
+  /// In it, this message translates to:
+  /// **'Ancora nessun movimento questo mese'**
+  String get monthCloseNoData;
+
+  /// No description provided for @txFilterPerson.
+  ///
+  /// In it, this message translates to:
+  /// **'Persona'**
+  String get txFilterPerson;
+
+  /// No description provided for @txFilterType.
+  ///
+  /// In it, this message translates to:
+  /// **'Tipo'**
+  String get txFilterType;
+
+  /// No description provided for @txTypePersonal.
+  ///
+  /// In it, this message translates to:
+  /// **'Personale'**
+  String get txTypePersonal;
+
+  /// No description provided for @txTypeCouple.
+  ///
+  /// In it, this message translates to:
+  /// **'Di coppia'**
+  String get txTypeCouple;
+
+  /// No description provided for @txTypeTransfer.
+  ///
+  /// In it, this message translates to:
+  /// **'Giroconti'**
+  String get txTypeTransfer;
+
+  /// No description provided for @txTypeIncome.
+  ///
+  /// In it, this message translates to:
+  /// **'Entrate'**
+  String get txTypeIncome;
+
+  /// No description provided for @txTypeInvest.
+  ///
+  /// In it, this message translates to:
+  /// **'Titoli'**
+  String get txTypeInvest;
+
+  /// No description provided for @txFiltersActive.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 filtro attivo} other{{count} filtri attivi}}'**
+  String txFiltersActive(num count);
+
+  /// No description provided for @txResults.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =0{Nessun risultato} =1{1 movimento} other{{count} movimenti}}'**
+  String txResults(num count);
+
+  /// No description provided for @txEditFromDetail.
+  ///
+  /// In it, this message translates to:
+  /// **'Questo movimento si gestisce dalla sua scheda'**
+  String get txEditFromDetail;
+
+  /// No description provided for @txPersonalTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Spesa personale'**
+  String get txPersonalTitle;
+
+  /// No description provided for @txPersonalDesc.
+  ///
+  /// In it, this message translates to:
+  /// **'Solo tua: non entra nel \"Chi deve cosa\"'**
+  String get txPersonalDesc;
+
+  /// No description provided for @txCoupleTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Spesa di coppia'**
+  String get txCoupleTitle;
+
+  /// No description provided for @txCoupleDesc.
+  ///
+  /// In it, this message translates to:
+  /// **'Divisa con {name}: entra nel \"Chi deve cosa\"'**
+  String txCoupleDesc(Object name);
+
+  /// No description provided for @txTransferHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Sposta denaro tra due conti: non conta né come entrata né come spesa.'**
+  String get txTransferHint;
+
+  /// No description provided for @scheduledDeleted.
+  ///
+  /// In it, this message translates to:
+  /// **'Spesa programmata eliminata'**
+  String get scheduledDeleted;
+
+  /// No description provided for @tradeRealizedLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Plusvalenza realizzata'**
+  String get tradeRealizedLabel;
+
+  /// No description provided for @accountTransferFrom.
+  ///
+  /// In it, this message translates to:
+  /// **'Giroconto'**
+  String get accountTransferFrom;
+
+  /// No description provided for @accountSplitCash.
+  ///
+  /// In it, this message translates to:
+  /// **'Liquidità {cash} · Titoli {holdings}'**
+  String accountSplitCash(Object cash, Object holdings);
+
+  /// No description provided for @accountSeeActivity.
+  ///
+  /// In it, this message translates to:
+  /// **'Tutti i movimenti del conto'**
+  String get accountSeeActivity;
+
+  /// No description provided for @monthCloseExpected.
+  ///
+  /// In it, this message translates to:
+  /// **'+{amount} attesi'**
+  String monthCloseExpected(Object amount);
+
+  /// No description provided for @monthCloseAwaiting.
+  ///
+  /// In it, this message translates to:
+  /// **'Entrate previste ancora in arrivo: {amount}'**
+  String monthCloseAwaiting(Object amount);
 }
 
 class _AppLocalizationsDelegate

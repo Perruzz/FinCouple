@@ -13,16 +13,17 @@ rules_version = '2';
 //      partners/{partnerId}               i due profili
 //      accounts/{accountId}               metadati del conto, privacy, saldo attuale
 //        transactions/{txId}              movimenti del conto
+//        holdings/{holdingId}             posizioni del Conto Titoli
 //      shared_transactions/{txId}         movimenti visibili a entrambi
-//      incomes | goals | recurring_rules | scheduled_expenses
-//      receipts | wishlist_items
+//      incomes | income_confirmations | goals | recurring_rules
+//      scheduled_expenses | receipts | wishlist_items
 //
 //  Privacy "Mio, Tuo, Nostro" (campo visibility del conto)
 //    * private       → il partner non legge né il conto né i suoi movimenti;
 //    * balance_only  → il partner legge il conto, compreso il saldo attuale
-//                      (balance_cache_cents), ma NON la sottocollezione
-//                      transactions;
-//    * transparent   → il partner legge conto e movimenti.
+//                      (balance_cache_cents, titoli inclusi), ma NON le
+//                      sottocollezioni transactions e holdings;
+//    * transparent   → il partner legge conto, movimenti e posizioni.
 //    Spese di coppia, pareggi, giroconti verso conti visibili e versamenti su
 //    obiettivi visibili restano leggibili da entrambi tramite
 //    shared_transactions: servono al ledger "Chi deve cosa".
@@ -297,6 +298,31 @@ service cloud.firestore {
               || txTombstoneOk(request.resource.data, coupleId, accountId, txId));
         allow delete: if false;
       }
+
+      // ------------------------------------- posizioni del Conto Titoli
+      // Stessa privacy dei movimenti del conto: con "Solo saldo" il partner
+      // vede soltanto il totale pubblicato in balance_cache_cents.
+      match /holdings/{holdingId} {
+        allow read: if isMember(coupleId) && canViewDetails(coupleId, accountId);
+        allow create, update: if isMember(coupleId)
+          && canWriteAccount(coupleId, accountId)
+          && holdingOk(request.resource.data, coupleId, accountId, holdingId);
+        allow delete: if false;
+      }
+    }
+
+    // Posizione su uno strumento (quantità frazionarie, PMC facoltativo).
+    function holdingOk(d, coupleId, accountId, holdingId) {
+      return entityOk(d, coupleId, holdingId)
+        && d.account_id == accountId
+        && str(d.symbol, 32)
+        && nonEmpty(d.name, 120)
+        && d.asset_type in ['etf', 'stock', 'bond', 'crypto', 'fund', 'other']
+        && d.currency is string && d.currency.matches('^[A-Z]{3}$')
+        && optStr(d.exchange, 60)
+        && d.quantity is number && d.quantity >= 0
+        && (d.avg_cost == null || (d.avg_cost is number && d.avg_cost >= 0))
+        && (d.manual_price == null || (d.manual_price is number && d.manual_price >= 0));
     }
 
     // Corpo di un movimento (stessi vincoli dello schema originale).
@@ -321,6 +347,12 @@ service cloud.firestore {
         && optStr(d.receipt_id, 64) && optStr(d.recurring_id, 64)
         && optStr(d.scheduled_id, 64) && optStr(d.goal_id, 64)
         && (!(d.kind in ['goal_deposit', 'goal_withdrawal']) || d.goal_id != null)
+        // Compravendite del Conto Titoli: rettifiche di liquidità collegate a
+        // una posizione (campi assenti nei movimenti delle versioni < 1.2.0).
+        && optStr(d.get('holding_id', null), 64)
+        && (d.get('quantity', null) == null || d.get('quantity', null) is number)
+        && (d.get('holding_id', null) == null
+            || (d.kind == 'adjustment' && d.get('quantity', null) != null))
         && d.updated_by == me(coupleId)
         && !('tombstone' in d)
         && !('revoked' in d);
@@ -388,6 +420,35 @@ service cloud.firestore {
       allow update: if isMember(coupleId)
         && resource.data.partner_id == me(coupleId)
         && incomeOk(request.resource.data, coupleId, incomeId);
+      allow delete: if false;
+    }
+
+    // -------------------------------------------- stipendi confermati
+    // Importo netto realmente accreditato in un mese (card "Giorno di
+    // stipendio"). Come le entrate è visibile a entrambi, ma solo il titolare
+    // dello stipendio lo conferma.
+    function confirmationOk(d, coupleId, confirmationId) {
+      return entityOk(d, coupleId, confirmationId)
+        && d.partner_id == me(coupleId)
+        && str(d.series_id, 64)
+        && str(d.income_id, 64)
+        && isDate(d.month)
+        && isDate(d.pay_date)
+        && d.expected_cents is int && d.expected_cents >= 0
+        && d.amount_cents is int && d.amount_cents >= 0
+        && optStr(d.account_id, 64)
+        && optStr(d.transaction_id, 64)
+        && (d.amount_cents == 0 || d.account_id != null)
+        && str(d.confirmed_at, 40);
+    }
+
+    match /couples/{coupleId}/income_confirmations/{confirmationId} {
+      allow read: if isMember(coupleId);
+      allow create: if isMember(coupleId)
+        && confirmationOk(request.resource.data, coupleId, confirmationId);
+      allow update: if isMember(coupleId)
+        && resource.data.partner_id == me(coupleId)
+        && confirmationOk(request.resource.data, coupleId, confirmationId);
       allow delete: if false;
     }
 

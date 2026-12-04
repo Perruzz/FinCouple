@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:collection/collection.dart';
@@ -10,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/local/app_database.dart';
 import '../domain/entities/entities.dart';
 import '../domain/finance_data.dart';
+import '../domain/portfolio.dart';
 import '../l10n/l10n.dart';
 import '../services/cloud_service.dart';
 import 'firestore_codec.dart';
@@ -118,8 +120,10 @@ class _Write {
 ///   movimenti che devono restare visibili a entrambi (spese di coppia,
 ///   pareggi, giroconti, obiettivi) sono copiati in `shared_transactions`.
 /// * **Saldo attuale** — il telefono del proprietario pubblica il saldo dei
-///   propri conti (`balance_cache_cents`), mostrato al partner per i conti
-///   "Solo saldo".
+///   propri conti (`balance_cache_cents`, titoli inclusi al prezzo di
+///   mercato), mostrato al partner per i conti "Solo saldo".
+/// * **Conto Titoli** — le posizioni vivono sotto il proprio conto
+///   (`accounts/{id}/holdings`) con la stessa privacy dei movimenti.
 /// * **Conflitti** — last-write-wins; una riga con modifiche locali non
 ///   ancora inviate non viene sovrascritta finché il push non va a buon fine.
 /// * **Riconciliazione** — le copie locali di dati diventati invisibili (es.
@@ -156,7 +160,9 @@ class SyncEngine {
     'couples',
     'partners',
     'accounts',
+    'holdings',
     'incomes',
+    'income_confirmations',
     'goals',
     'recurring_rules',
     'scheduled_expenses',
@@ -168,6 +174,7 @@ class SyncEngine {
   /// Tabelle lette con query complete e quindi riconciliate.
   static const _reconciledTables = {
     'accounts',
+    'holdings',
     'goals',
     'recurring_rules',
     'scheduled_expenses',
@@ -225,6 +232,11 @@ class SyncEngine {
   DocumentReference<_Json> _txDoc(String accountId, String txId) => firestore
       .doc(FirestorePaths.accountTransaction(coupleId, accountId, txId));
 
+  DocumentReference<_Json> _holdingDoc(String accountId, String holdingId) =>
+      firestore.doc(
+        FirestorePaths.accountHolding(coupleId, accountId, holdingId),
+      );
+
   DocumentReference<_Json> _sharedDoc(String txId) =>
       firestore.doc(FirestorePaths.sharedTransaction(coupleId, txId));
 
@@ -232,6 +244,17 @@ class SyncEngine {
       'sync.$coupleId.$partnerId.cursor.$listenerKey';
 
   String get _uploadsKey => 'sync.$coupleId.$partnerId.pending_uploads';
+
+  String get _rejectedKey => 'sync.$coupleId.$partnerId.rejected';
+
+  /// Tabelle nate con la v1.2.0: se il server le rifiuta perché le regole
+  /// Firestore non sono ancora state aggiornate, le righe vengono ripubblicate
+  /// al successivo avvio o "Sincronizza ora".
+  static const _retryWhenRulesChange = {'holdings', 'income_confirmations'};
+
+  /// Ultima pubblicazione del saldo dei conti con titoli (vedi
+  /// [_refreshBalances]).
+  final _balancePublishedAt = <String, DateTime>{};
 
   // ============================================================ ciclo di vita
   Future<void> start() async {
@@ -244,6 +267,7 @@ class SyncEngine {
     });
     await _run(() async {
       _otherPartnerId = await _loadOtherPartner();
+      await _requeueRejected();
       _pending = await _pendingCount();
     });
     _listenCouple();
@@ -288,9 +312,12 @@ class SyncEngine {
   Future<void> syncNow({bool full = false}) async {
     if (_disposed) return;
     _writeError = null;
-    if (full || _listenError != null || _listeners.values.any((l) => l.failed)) {
+    if (full ||
+        _listenError != null ||
+        _listeners.values.any((l) => l.failed)) {
       await _restartListeners();
     }
+    await _run(_requeueRejected);
     await push();
     unawaited(_retryPendingUploads());
     _scheduleBalanceRefresh();
@@ -420,6 +447,11 @@ class SyncEngine {
     );
     _cursorListener('incomes', 'incomes', _col('incomes'));
     _cursorListener(
+      FirestorePaths.incomeConfirmations,
+      'income_confirmations',
+      _col(FirestorePaths.incomeConfirmations),
+    );
+    _cursorListener(
       FirestorePaths.sharedTransactions,
       'transactions',
       _col(FirestorePaths.sharedTransactions),
@@ -548,17 +580,19 @@ class SyncEngine {
       _stopListener(_txKey(id));
       _stopListener('recurring_rules:acc:$id');
       _stopListener('scheduled_expenses:acc:$id');
+      _stopListener('holdings:acc:$id');
       // Se l'accesso tornerà, i movimenti verranno riscaricati da zero.
       await prefs.remove(_cursorKey(_txKey(id)));
       await _dropTransactionsOf(id);
+      await _dropHoldingsOf(id);
     }
     for (final id in gained) {
       _cursorListener(
         _txKey(id),
         'transactions',
-        _col(
-          FirestorePaths.accounts,
-        ).doc(id).collection(FirestorePaths.transactions),
+        _col(FirestorePaths.accounts)
+            .doc(id)
+            .collection(FirestorePaths.transactions),
         pathAccountId: id,
       );
       for (final table in const ['recurring_rules', 'scheduled_expenses']) {
@@ -568,6 +602,14 @@ class SyncEngine {
           () => _col(table).where('account_id', isEqualTo: id),
         );
       }
+      _fullListener(
+        'holdings:acc:$id',
+        'holdings',
+        () =>
+            _col(FirestorePaths.accounts)
+                .doc(id)
+                .collection(FirestorePaths.holdings),
+      );
     }
     if (lost.isNotEmpty) _scheduleReconcile();
   }
@@ -598,11 +640,7 @@ class SyncEngine {
     );
   }
 
-  void _fullListener(
-    String key,
-    String table,
-    Query<_Json> Function() build,
-  ) {
+  void _fullListener(String key, String table, Query<_Json> Function() build) {
     _listen(
       _Listener(key: key, table: table, cursorBased: false, build: build),
     );
@@ -838,6 +876,16 @@ class SyncEngine {
         await db
             .into(db.wishlistItems)
             .insertOnConflictUpdate(WishlistItem.fromJson(json).toInsertable());
+      case 'holdings':
+        await db
+            .into(db.holdings)
+            .insertOnConflictUpdate(Holding.fromJson(json).toInsertable());
+      case 'income_confirmations':
+        await db
+            .into(db.incomeConfirmations)
+            .insertOnConflictUpdate(
+              IncomeConfirmation.fromJson(json).toInsertable(),
+            );
     }
   }
 
@@ -958,6 +1006,19 @@ class SyncEngine {
     ]);
   }
 
+  /// Accesso a un conto perso: le sue posizioni spariscono dal telefono.
+  Future<void> _dropHoldingsOf(String accountId) async {
+    final rows = await (db.select(
+      db.holdings,
+    )..where((h) => h.accountId.equals(accountId))).get();
+    if (rows.isEmpty) return;
+    final pending = await _pendingIds('holdings');
+    await _deleteLocal('holdings', [
+      for (final h in rows)
+        if (!pending.contains(h.id)) h.id,
+    ]);
+  }
+
   TableInfo<Table, dynamic> _tableInfo(String table) =>
       db.allTables.firstWhere((t) => t.actualTableName == table);
 
@@ -1002,7 +1063,8 @@ class SyncEngine {
     }
     final rows = latest.values.toList()
       ..sort((a, b) {
-        final order = _orderOf(a.entityTable).compareTo(_orderOf(b.entityTable));
+        final order = _orderOf(a.entityTable)
+            .compareTo(_orderOf(b.entityTable));
         return order != 0 ? order : a.id.compareTo(b.id);
       });
 
@@ -1053,6 +1115,7 @@ class SyncEngine {
             if (_isPermanent(error)) {
               debugPrint('Sync: $key rifiutata dal server: $error');
               _writeError = L10n.current.syncRejected;
+              await _rememberRejected(table, rowId, error);
               await _run(() async {
                 await write.rollback?.call();
                 await _completeOutbox(table, rowId, outboxId);
@@ -1096,6 +1159,34 @@ class SyncEngine {
     );
   }
 
+  Future<void> _rememberRejected(
+    String table,
+    String rowId,
+    Object error,
+  ) async {
+    if (!_retryWhenRulesChange.contains(table)) return;
+    if (error is! FirebaseException || error.code != 'permission-denied') {
+      return;
+    }
+    final entries = {...?prefs.getStringList(_rejectedKey), '$table/$rowId'};
+    await prefs.setStringList(_rejectedKey, entries.toList());
+  }
+
+  /// Rimette in coda le righe rifiutate (regole Firestore non aggiornate).
+  Future<void> _requeueRejected() async {
+    final entries = prefs.getStringList(_rejectedKey);
+    if (entries == null || entries.isEmpty) return;
+    await prefs.remove(_rejectedKey);
+    for (final entry in entries) {
+      final slash = entry.indexOf('/');
+      if (slash <= 0) continue;
+      final table = entry.substring(0, slash);
+      final id = entry.substring(slash + 1);
+      if (!_retryWhenRulesChange.contains(table)) continue;
+      if ((await _localIds(table)).contains(id)) await _enqueue(table, id);
+    }
+  }
+
   Future<void> _completeOutbox(String table, String rowId, int maxId) async {
     await (db.delete(db.outboxEntries)..where(
           (t) =>
@@ -1135,9 +1226,9 @@ class SyncEngine {
         )..where((t) => t.id.equals(id))).getSingleOrNull();
         if (p == null) return null;
         return _Write(
-          _col(
-            FirestorePaths.partners,
-          ).doc(id).set(FirestoreCodec.encode(p), merge),
+          _col(FirestorePaths.partners)
+              .doc(id)
+              .set(FirestoreCodec.encode(p), merge),
         );
       case 'accounts':
         final a = await _getAccount(id);
@@ -1170,25 +1261,31 @@ class SyncEngine {
           db.recurringRules,
         )..where((t) => t.id.equals(id))).getSingleOrNull();
         if (r == null) return null;
-        return _Write(
-          _col(table).doc(id).set(FirestoreCodec.encode(r), merge),
-        );
+        return _Write(_col(table).doc(id).set(FirestoreCodec.encode(r), merge));
       case 'scheduled_expenses':
         final s = await (db.select(
           db.scheduledExpenses,
         )..where((t) => t.id.equals(id))).getSingleOrNull();
         if (s == null) return null;
-        return _Write(
-          _col(table).doc(id).set(FirestoreCodec.encode(s), merge),
-        );
+        return _Write(_col(table).doc(id).set(FirestoreCodec.encode(s), merge));
       case 'wishlist_items':
         final w = await (db.select(
           db.wishlistItems,
         )..where((t) => t.id.equals(id))).getSingleOrNull();
         if (w == null) return null;
+        return _Write(_col(table).doc(id).set(FirestoreCodec.encode(w), merge));
+      case 'holdings':
+        final h = await _getHolding(id);
+        if (h == null) return null;
         return _Write(
-          _col(table).doc(id).set(FirestoreCodec.encode(w), merge),
+          _holdingDoc(h.accountId, id).set(FirestoreCodec.encode(h), merge),
         );
+      case 'income_confirmations':
+        final c = await (db.select(
+          db.incomeConfirmations,
+        )..where((t) => t.id.equals(id))).getSingleOrNull();
+        if (c == null) return null;
+        return _Write(_col(table).doc(id).set(FirestoreCodec.encode(c), merge));
       case 'transactions':
         return _issueTransactionWrite(id);
       case 'receipts':
@@ -1314,12 +1411,14 @@ class SyncEngine {
       }
     }
     if (accountId != null) {
-      final ids = await (db.select(db.transactions)..where(
-            (t) =>
-                t.accountId.equals(accountId) | t.toAccountId.equals(accountId),
-          ))
-          .map((t) => t.id)
-          .get();
+      final ids =
+          await (db.select(db.transactions)..where(
+                (t) =>
+                    t.accountId.equals(accountId) |
+                    t.toAccountId.equals(accountId),
+              ))
+              .map((t) => t.id)
+              .get();
       await _requeueReceiptsOf(ids);
     } else {
       await _requeueReceiptsOf(changed);
@@ -1330,7 +1429,8 @@ class SyncEngine {
     for (final chunk in txIds.slices(500)) {
       final receipts =
           await (db.select(db.receipts)..where(
-                (r) => r.transactionId.isIn(chunk) & r.ownerId.equals(partnerId),
+                (r) =>
+                    r.transactionId.isIn(chunk) & r.ownerId.equals(partnerId),
               ))
               .get();
       for (final r in receipts) {
@@ -1346,8 +1446,7 @@ class SyncEngine {
   Future<bool> _canWriteTx(FinTransaction t) async {
     if (t.partnerId == partnerId) return true;
     final account = await _getAccount(t.accountId);
-    return account != null &&
-        (account.isJoint || account.ownerId == partnerId);
+    return account != null && (account.isJoint || account.ownerId == partnerId);
   }
 
   /// Dopo un rifiuto del server riporta la riga locale alla versione remota
@@ -1363,6 +1462,10 @@ class SyncEngine {
         ref = _txDoc(pathAccountId, id);
       } else if (table == 'couples') {
         ref = _coupleRef;
+      } else if (table == 'holdings') {
+        final h = await _getHolding(id);
+        if (h == null) return;
+        ref = _holdingDoc(h.accountId, id);
       } else {
         ref = _col(table).doc(id);
       }
@@ -1458,6 +1561,9 @@ class SyncEngine {
   }
 
   // ========================================================== saldo attuale
+  /// Ricalcola il saldo pubblicato (es. dopo un aggiornamento delle quotazioni).
+  void scheduleBalanceRefresh() => _scheduleBalanceRefresh();
+
   void _scheduleBalanceRefresh() {
     if (_disposed) return;
     _balanceTimer?.cancel();
@@ -1469,6 +1575,11 @@ class SyncEngine {
 
   /// Pubblica il saldo attuale dei propri conti personali: il partner non
   /// può leggere i movimenti dei conti "Solo saldo" e usa questo valore.
+  ///
+  /// Per i Conti Titoli il saldo comprende il controvalore delle posizioni
+  /// alle ultime quotazioni in cache. Siccome i prezzi cambiano di continuo,
+  /// piccole oscillazioni (sotto € 10 o lo 0,2%) vengono ripubblicate al
+  /// massimo ogni 30 minuti, per non scrivere su Firestore a ogni prezzo.
   Future<void> _refreshBalances() async {
     final mine =
         await (db.select(db.accounts)..where(
@@ -1488,10 +1599,32 @@ class SyncEngine {
             ))
             .get();
     final balances = FinanceData.computeBalances(mine, transactions);
+    final holdings = await (db.select(
+      db.holdings,
+    )..where((h) => h.accountId.isIn(ids) & h.deletedAt.isNull())).get();
+    final byAccount = groupBy(holdings, (Holding h) => h.accountId);
+    final quotes = byAccount.isEmpty
+        ? const <String, MarketQuote>{}
+        : {for (final q in await db.select(db.marketQuotes).get()) q.symbol: q};
+    final now = DateTime.now();
     var changed = false;
     for (final a in mine) {
-      final balance = balances[a.id];
-      if (balance == null || balance == a.balanceCacheCents) continue;
+      final cash = balances[a.id];
+      if (cash == null) continue;
+      final positions = byAccount[a.id] ?? const <Holding>[];
+      final balance = positions.isEmpty
+          ? cash
+          : cash + PortfolioMath.summarize(positions, quotes).valueCents;
+      final cached = a.balanceCacheCents;
+      if (balance == cached) continue;
+      if (positions.isNotEmpty && cached != null) {
+        final tolerance = math.max(1000, (balance.abs() * 0.002).round());
+        final last = _balancePublishedAt[a.id];
+        final recent =
+            last != null && now.difference(last) < const Duration(minutes: 30);
+        if ((balance - cached).abs() < tolerance && recent) continue;
+      }
+      _balancePublishedAt[a.id] = now;
       await db
           .into(db.accounts)
           .insertOnConflictUpdate(
@@ -1513,16 +1646,17 @@ class SyncEngine {
     db.transactions,
   )..where((t) => t.id.equals(id))).getSingleOrNull();
 
-  Future<Account?> _getAccount(String id) => (db.select(
-    db.accounts,
-  )..where((t) => t.id.equals(id))).getSingleOrNull();
+  Future<Account?> _getAccount(String id) =>
+      (db.select(db.accounts)..where((t) => t.id.equals(id))).getSingleOrNull();
 
   Future<Goal?> _getGoal(String id) =>
       (db.select(db.goals)..where((t) => t.id.equals(id))).getSingleOrNull();
 
-  Future<Receipt?> _getReceipt(String id) => (db.select(
-    db.receipts,
-  )..where((t) => t.id.equals(id))).getSingleOrNull();
+  Future<Holding?> _getHolding(String id) =>
+      (db.select(db.holdings)..where((t) => t.id.equals(id))).getSingleOrNull();
+
+  Future<Receipt?> _getReceipt(String id) =>
+      (db.select(db.receipts)..where((t) => t.id.equals(id))).getSingleOrNull();
 
   Future<String?> _loadOtherPartner() async {
     final partners =
@@ -1534,9 +1668,8 @@ class SyncEngine {
   }
 
   Future<RemoteRef?> _getRef(String table, String id) =>
-      (db.select(db.remoteRefs)..where(
-            (r) => r.entityTable.equals(table) & r.rowId.equals(id),
-          ))
+      (db.select(db.remoteRefs)
+            ..where((r) => r.entityTable.equals(table) & r.rowId.equals(id)))
           .getSingleOrNull();
 
   /// Aggiorna lo stato remoto di una riga; i parametri omessi restano
@@ -1568,10 +1701,9 @@ class SyncEngine {
 
   Future<void> _restoreRef(String table, String id, RemoteRef? before) async {
     if (before == null) {
-      await (db.delete(db.remoteRefs)..where(
-            (r) => r.entityTable.equals(table) & r.rowId.equals(id),
-          ))
-          .go();
+      await (db.delete(
+        db.remoteRefs,
+      )..where((r) => r.entityTable.equals(table) & r.rowId.equals(id))).go();
     } else {
       await db.into(db.remoteRefs).insertOnConflictUpdate(before);
     }
@@ -1586,9 +1718,7 @@ class SyncEngine {
 
   Future<bool> _hasPending(String table, String id) async =>
       (await (db.select(db.outboxEntries)
-                ..where(
-                  (t) => t.entityTable.equals(table) & t.rowId.equals(id),
-                )
+                ..where((t) => t.entityTable.equals(table) & t.rowId.equals(id))
                 ..limit(1))
               .get())
           .isNotEmpty;

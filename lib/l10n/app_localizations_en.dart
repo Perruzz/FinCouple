@@ -3984,4 +3984,685 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get languageDemoMessage =>
       'The sample data was created in another language: it can be regenerated in the language you just picked.';
+
+  @override
+  String get instrumentEtf => 'ETF';
+
+  @override
+  String get instrumentStock => 'Stock';
+
+  @override
+  String get instrumentBond => 'Bond';
+
+  @override
+  String get instrumentCrypto => 'Crypto / ETC';
+
+  @override
+  String get instrumentFund => 'Fund';
+
+  @override
+  String get instrumentOther => 'Other';
+
+  @override
+  String get marketOpen => 'Market open';
+
+  @override
+  String get marketPre => 'Pre-market';
+
+  @override
+  String get marketAfterHours => 'After hours';
+
+  @override
+  String get marketClosed => 'Market closed';
+
+  @override
+  String get marketUnknown => 'No live quote';
+
+  @override
+  String get portfolioTitle => 'Portfolio';
+
+  @override
+  String get portfolioHoldingsValue => 'Holdings value';
+
+  @override
+  String get portfolioCash => 'Uninvested cash';
+
+  @override
+  String get portfolioCashAdjust => 'Update cash';
+
+  @override
+  String get portfolioCashAdjustHint =>
+      'Enter the cash available in the account: the difference is recorded as an adjustment.';
+
+  @override
+  String get portfolioCashUpdated => 'Cash updated';
+
+  @override
+  String get portfolioTotal => 'Total account value';
+
+  @override
+  String get portfolioToday => 'Today';
+
+  @override
+  String get portfolioGain => 'Unrealized gain';
+
+  @override
+  String get portfolioCostBasis => 'Cost basis';
+
+  @override
+  String get portfolioEmptyTitle => 'No holdings yet';
+
+  @override
+  String get portfolioEmptyMessage =>
+      'Add ETFs, stocks, bonds or crypto: the account value will follow market prices.';
+
+  @override
+  String get portfolioAdd => 'Add holding';
+
+  @override
+  String portfolioUpdatedAt(Object time) {
+    return 'Prices as of $time';
+  }
+
+  @override
+  String get portfolioRefreshing => 'Updating prices…';
+
+  @override
+  String get portfolioStale =>
+      'Prices not updated: showing the last saved price.';
+
+  @override
+  String get portfolioRateLimited =>
+      'Too many requests to market data sources: retrying in a few minutes.';
+
+  @override
+  String portfolioBalanceOnlyNote(Object name) {
+    return '$name\'s balance-only account: you see the total value, not the holdings.';
+  }
+
+  @override
+  String portfolioPositions(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count holdings',
+      one: '1 holding',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get portfolioSourceManual => 'Manual price';
+
+  @override
+  String get portfolioSourceCost => 'At cost';
+
+  @override
+  String get portfolioSourceNone => 'No price';
+
+  @override
+  String get portfolioFxMissing => 'FX rate unavailable';
+
+  @override
+  String get portfolioLiveData => 'Prices: Yahoo Finance, ECB, CoinGecko';
+
+  @override
+  String get portfolioQuantity => 'Quantity';
+
+  @override
+  String get portfolioQuantityBondHint => 'Bonds: nominal value (e.g. 10,000)';
+
+  @override
+  String get portfolioAvgCost => 'Average cost per unit';
+
+  @override
+  String get portfolioAvgCostShort => 'Avg cost';
+
+  @override
+  String get portfolioAvgCostHint =>
+      'Optional, in euros per unit (fees included): used to compute gains.';
+
+  @override
+  String get portfolioBondPriceHint => 'Bonds: price as % of par (e.g. 98.45)';
+
+  @override
+  String get portfolioPrice => 'Price';
+
+  @override
+  String portfolioPriceInEur(Object price) {
+    return '≈ $price in euros';
+  }
+
+  @override
+  String get portfolioMarketValue => 'Market value';
+
+  @override
+  String portfolioQuantityValue(Object quantity) {
+    return '$quantity units';
+  }
+
+  @override
+  String get holdingSearchHint => 'Search by name, ticker or ISIN';
+
+  @override
+  String get holdingSearchEmpty =>
+      'No results: you can enter the holding manually.';
+
+  @override
+  String get holdingSearchError =>
+      'Search unavailable: check your connection or enter the ticker manually.';
+
+  @override
+  String get holdingSearchSearching => 'Searching…';
+
+  @override
+  String get holdingManualEntry => 'Enter manually';
+
+  @override
+  String get holdingSymbol => 'Ticker / Symbol';
+
+  @override
+  String get holdingSymbolHint =>
+      'E.g. VWCE.DE, SWDA.MI, AAPL, BTC-EUR (blank if not quoted online)';
+
+  @override
+  String get holdingName => 'Instrument name';
+
+  @override
+  String get holdingType => 'Type';
+
+  @override
+  String get holdingCurrency => 'Quote currency';
+
+  @override
+  String get holdingManualPrice => 'Current price (manual)';
+
+  @override
+  String get holdingManualPriceHint =>
+      'Used when the instrument has no online quote';
+
+  @override
+  String get holdingDeductCash => 'Deduct the cost from the account\'s cash';
+
+  @override
+  String get holdingDeductCashHint =>
+      'Cash goes down by the cost (quantity × average cost) and the account total stays the same. Turn off if the holding wasn\'t part of the balance.';
+
+  @override
+  String get holdingNew => 'New holding';
+
+  @override
+  String get holdingEdit => 'Edit holding';
+
+  @override
+  String holdingSaved(Object name) {
+    return '$name added to the portfolio';
+  }
+
+  @override
+  String get holdingUpdated => 'Holding updated';
+
+  @override
+  String holdingDeleteConfirm(Object name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String get holdingDeleteMessage =>
+      'The holding leaves the portfolio. Recorded trades stay in the account\'s activity.';
+
+  @override
+  String get holdingDeleted => 'Holding deleted';
+
+  @override
+  String get holdingErrorName => 'Enter the instrument name or ticker';
+
+  @override
+  String get holdingErrorQuantity => 'Enter a quantity greater than zero';
+
+  @override
+  String get holdingErrorCurrency => 'Invalid currency (e.g. EUR, USD)';
+
+  @override
+  String holdingErrorDuplicate(Object symbol) {
+    return '$symbol is already in the portfolio: use \"Buy\" to add to it.';
+  }
+
+  @override
+  String get holdingBuy => 'Buy';
+
+  @override
+  String get holdingSell => 'Sell';
+
+  @override
+  String get holdingPosition => 'Your position';
+
+  @override
+  String get holdingTrades => 'Trades';
+
+  @override
+  String get holdingNoTrades => 'No trades recorded';
+
+  @override
+  String get holdingLastPrice => 'Last price';
+
+  @override
+  String tradeBuyTitle(Object name) {
+    return 'Buy · $name';
+  }
+
+  @override
+  String tradeSellTitle(Object name) {
+    return 'Sell · $name';
+  }
+
+  @override
+  String get tradeQuantity => 'Units';
+
+  @override
+  String tradeAvailable(Object quantity) {
+    return 'Available: $quantity';
+  }
+
+  @override
+  String get tradeSellAll => 'Sell all';
+
+  @override
+  String get tradePrice => 'Price per unit (€)';
+
+  @override
+  String get tradeFees => 'Fees (€)';
+
+  @override
+  String get tradeTotalBuy => 'Total to pay';
+
+  @override
+  String get tradeTotalSell => 'Net proceeds';
+
+  @override
+  String get tradeFunding => 'Funded from';
+
+  @override
+  String get tradeFundingCash => 'Account cash';
+
+  @override
+  String tradeFundingTransferHint(Object account) {
+    return 'A transfer from $account is recorded too';
+  }
+
+  @override
+  String get tradeErrorQuantity => 'Invalid quantity';
+
+  @override
+  String tradeErrorTooMany(Object quantity) {
+    return 'You can sell at most $quantity units';
+  }
+
+  @override
+  String get tradeErrorPrice => 'Enter the price per unit';
+
+  @override
+  String tradeSavedBuy(Object quantity, Object name) {
+    return 'Purchase recorded: $quantity units of $name';
+  }
+
+  @override
+  String tradeSavedSell(Object quantity, Object name) {
+    return 'Sale recorded: $quantity units of $name';
+  }
+
+  @override
+  String tradeRealizedGain(Object amount) {
+    return 'Realized gain: $amount';
+  }
+
+  @override
+  String tradeMarketPrice(Object price) {
+    return 'Market price: $price';
+  }
+
+  @override
+  String tradeBuyMerchant(Object name) {
+    return 'Buy $name';
+  }
+
+  @override
+  String tradeSellMerchant(Object name) {
+    return 'Sell $name';
+  }
+
+  @override
+  String tradeNote(Object quantity, Object price) {
+    return '$quantity units × $price';
+  }
+
+  @override
+  String tradeTransferMerchant(Object name) {
+    return 'Transfer to buy $name';
+  }
+
+  @override
+  String get txKindBuy => 'Units bought';
+
+  @override
+  String get txKindSell => 'Units sold';
+
+  @override
+  String get accountBalanceNow => 'Current balance';
+
+  @override
+  String get accountRecent => 'Recent account activity';
+
+  @override
+  String get accountNoActivity => 'No activity on this account';
+
+  @override
+  String get accountNotFound => 'Account unavailable';
+
+  @override
+  String get accountsOverviewTitle => 'Your accounts';
+
+  @override
+  String get accountsOverviewMine => 'My accounts';
+
+  @override
+  String get privacyOnlyYou => 'Only you can see it';
+
+  @override
+  String privacyPartnerSeesTotal(Object name) {
+    return '$name sees the balance only';
+  }
+
+  @override
+  String privacyPartnerSeesAll(Object name) {
+    return '$name can see it too';
+  }
+
+  @override
+  String get privacyJoint => 'Couple account';
+
+  @override
+  String get privacyYouSeeTotal => 'You see the balance only';
+
+  @override
+  String get privacySharedWithYou => 'Shared with you';
+
+  @override
+  String get salaryDayTitle => 'Payday!';
+
+  @override
+  String salaryDayTitleOf(Object name) {
+    return '$name\'s payday!';
+  }
+
+  @override
+  String salaryConfirmPrompt(Object account) {
+    return 'Confirm the net amount credited to $account.';
+  }
+
+  @override
+  String get salaryExpected => 'Expected net';
+
+  @override
+  String salaryConfirmAmount(Object amount) {
+    return 'Confirm $amount';
+  }
+
+  @override
+  String get salaryLater => 'Later';
+
+  @override
+  String salaryAnticipated(Object day) {
+    return 'Credit brought forward to $day: payday falls on a weekend or holiday.';
+  }
+
+  @override
+  String salaryWaiting(num days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Waiting for $days days',
+      one: 'Waiting for 1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String salarySheetTitle(Object month) {
+    return '$month salary';
+  }
+
+  @override
+  String get salaryAmountLabel => 'Net amount credited';
+
+  @override
+  String get salaryAccountLabel => 'Credited to';
+
+  @override
+  String salaryCreditDate(Object day) {
+    return 'Credited on $day';
+  }
+
+  @override
+  String salaryExtrasIncluded(Object extras) {
+    return 'Includes $extras';
+  }
+
+  @override
+  String salaryDelta(Object delta) {
+    return '$delta vs expected';
+  }
+
+  @override
+  String get salaryDeltaHint =>
+      'Overtime, bonus, refunds or deductions? Just edit the amount.';
+
+  @override
+  String get salaryNotReceived => 'Not received';
+
+  @override
+  String get salaryNotReceivedConfirm => 'Mark the salary as not received?';
+
+  @override
+  String get salaryNotReceivedMessage =>
+      'This month the salary counts as zero and any automatically recorded credit is removed.';
+
+  @override
+  String get salaryConfirmed =>
+      'Salary confirmed: free budget and investing capacity updated';
+
+  @override
+  String get salaryMarkedMissing => 'Salary marked as not received';
+
+  @override
+  String get salaryConfirmedBadge => 'Confirmed';
+
+  @override
+  String get salaryMissingBadge => 'Not received';
+
+  @override
+  String get salaryPendingBadge => 'To confirm';
+
+  @override
+  String salaryBudgetDetail(Object day) {
+    return 'Confirmed · credited on $day';
+  }
+
+  @override
+  String get salaryBudgetMissing => 'Not received this month';
+
+  @override
+  String salaryMerchantWithExtras(Object label, Object extras) {
+    return '$label + $extras';
+  }
+
+  @override
+  String get salaryErrorAccount => 'Choose the account it was credited to';
+
+  @override
+  String salaryMonthStatus(Object month, Object status) {
+    return '$month: $status';
+  }
+
+  @override
+  String notifSalaryBody(Object amount) {
+    return 'Confirm the net amount credited (expected $amount).';
+  }
+
+  @override
+  String get notifSalaryReminderTitle => 'Salary to confirm';
+
+  @override
+  String notifSalaryReminderBody(Object label, Object month) {
+    return '$label for $month: tap to confirm the actual amount.';
+  }
+
+  @override
+  String get homeSectionActions => 'To do';
+
+  @override
+  String get homeSectionAccounts => 'Accounts & couple';
+
+  @override
+  String get homeShortcuts => 'Shortcuts';
+
+  @override
+  String get homeRefreshed => 'Data refreshed';
+
+  @override
+  String get homeQuotesFailed => 'Data refreshed, prices unavailable';
+
+  @override
+  String monthCloseTitle(Object month) {
+    return '$month close';
+  }
+
+  @override
+  String monthCloseInProgress(num days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days left',
+      one: '1 day left',
+      zero: 'Last day of the month',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get monthCloseIncome => 'Actual income';
+
+  @override
+  String get monthCloseExpenses => 'Spending';
+
+  @override
+  String get monthCloseSaved => 'Saved';
+
+  @override
+  String monthCloseSavingsRate(Object rate) {
+    return 'Savings rate $rate';
+  }
+
+  @override
+  String monthCloseOverspent(Object amount) {
+    return 'Spending above income by $amount';
+  }
+
+  @override
+  String get monthCloseTopCategories => 'Where the money went';
+
+  @override
+  String get monthCloseNoData => 'No activity yet this month';
+
+  @override
+  String get txFilterPerson => 'Person';
+
+  @override
+  String get txFilterType => 'Type';
+
+  @override
+  String get txTypePersonal => 'Personal';
+
+  @override
+  String get txTypeCouple => 'Couple';
+
+  @override
+  String get txTypeTransfer => 'Transfers';
+
+  @override
+  String get txTypeIncome => 'Income';
+
+  @override
+  String get txTypeInvest => 'Investments';
+
+  @override
+  String txFiltersActive(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count active filters',
+      one: '1 active filter',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String txResults(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries',
+      one: '1 entry',
+      zero: 'No results',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get txEditFromDetail => 'Manage this entry from its detail page';
+
+  @override
+  String get txPersonalTitle => 'Personal expense';
+
+  @override
+  String get txPersonalDesc => 'Yours only: not in \"Who owes what\"';
+
+  @override
+  String get txCoupleTitle => 'Couple expense';
+
+  @override
+  String txCoupleDesc(Object name) {
+    return 'Split with $name: goes into \"Who owes what\"';
+  }
+
+  @override
+  String get txTransferHint =>
+      'Moves money between two accounts: it counts neither as income nor as spending.';
+
+  @override
+  String get scheduledDeleted => 'Scheduled expense deleted';
+
+  @override
+  String get tradeRealizedLabel => 'Realized gain';
+
+  @override
+  String get accountTransferFrom => 'Transfer';
+
+  @override
+  String accountSplitCash(Object cash, Object holdings) {
+    return 'Cash $cash · Holdings $holdings';
+  }
+
+  @override
+  String get accountSeeActivity => 'All account activity';
+
+  @override
+  String monthCloseExpected(Object amount) {
+    return '+$amount expected';
+  }
+
+  @override
+  String monthCloseAwaiting(Object amount) {
+    return 'Expected income still to come: $amount';
+  }
 }

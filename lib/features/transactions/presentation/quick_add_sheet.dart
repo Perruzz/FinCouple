@@ -56,6 +56,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
   late final TextEditingController _note;
   final TextEditingController _exactShare = TextEditingController();
   bool _sharedTouched = false;
+  bool _accountTouched = false;
   bool _categoryTouched = false;
   bool _saving = false;
   bool _initialized = false;
@@ -90,15 +91,11 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
     final writable = data.writableAccounts;
     if (_draft.accountId == null ||
         !writable.any((a) => a.id == _draft.accountId)) {
-      final last = writable
-          .where((a) => a.id == settings.lastAccountId)
-          .firstOrNull;
-      final mine = writable
-          .where(
-            (a) => a.ownerId == data.me.id && a.type == AccountType.checking,
-          )
-          .firstOrNull;
-      _draft.accountId = (last ?? mine ?? writable.firstOrNull)?.id;
+      _draft.accountId = widget.initial?.isShared == true
+          ? _sharedAccount(data)
+          : _personalAccount(data);
+    } else if (widget.initial?.accountId != null) {
+      _accountTouched = true;
     }
     if (!_draft.isEdit &&
         _draft.category == null &&
@@ -110,6 +107,33 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
       _draft.isShared = account?.isJoint ?? false;
       _draft.splitMode = data.couple.splitMode;
     }
+  }
+
+  /// Conto per una spesa personale: l'ultimo usato (se non cointestato),
+  /// altrimenti il conto corrente di chi sta usando l'app.
+  String? _personalAccount(FinanceData data) {
+    final settings = ref.read(settingsControllerProvider);
+    final writable = data.writableAccounts;
+    final last = writable
+        .where((a) => a.id == settings.lastAccountId && !a.isJoint)
+        .firstOrNull;
+    final mine = writable
+        .where((a) => a.ownerId == data.me.id && a.type == AccountType.checking)
+        .firstOrNull;
+    final own = writable.where((a) => a.ownerId == data.me.id).firstOrNull;
+    return (last ?? mine ?? own ?? writable.firstOrNull)?.id;
+  }
+
+  /// Conto per una spesa di coppia: l'ultimo usato per le spese condivise
+  /// oppure il primo conto cointestato.
+  String? _sharedAccount(FinanceData data) {
+    final settings = ref.read(settingsControllerProvider);
+    final writable = data.writableAccounts;
+    final last = writable
+        .where((a) => a.id == settings.lastSharedAccountId)
+        .firstOrNull;
+    final joint = writable.where((a) => a.isJoint).firstOrNull;
+    return (last ?? joint)?.id ?? _draft.accountId ?? _personalAccount(data);
   }
 
   /// Schermi bassi (iPhone SE, Android compatti): tastierino e importo più
@@ -256,6 +280,47 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (_draft.kind == TxKind.transfer) ...[
+                    MutedBox(
+                      child: Row(
+                        children: [
+                          Icon(AppIcons.swap, color: context.colors.primary),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              l10n.txTransferHint,
+                              style: context.text.bodySmall,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                  ],
+                  if (_draft.kind == TxKind.expense && data.isPaired) ...[
+                    _ExpenseTypeSelector(
+                      shared: _draft.isShared,
+                      partnerName: data.other?.displayName ?? '',
+                      onChanged: (shared) => setState(() {
+                        Haptics.selection();
+                        _sharedTouched = true;
+                        _draft.isShared = shared;
+                        if (!_accountTouched) {
+                          _draft.accountId = shared
+                              ? _sharedAccount(data)
+                              : _personalAccount(data);
+                        }
+                      }),
+                    ),
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 260),
+                      curve: Curves.easeOutCubic,
+                      child: _draft.isShared
+                          ? _splitSection(context, data)
+                          : const SizedBox(width: double.infinity),
+                    ),
+                    const SizedBox(height: 14),
+                  ],
                   if (_draft.kind != TxKind.transfer) ...[
                     _label(
                       context,
@@ -294,6 +359,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                     data: data,
                     selectedId: _draft.accountId,
                     onSelected: (id) => setState(() {
+                      _accountTouched = true;
                       _draft.accountId = id;
                       final account = data.accountById[id];
                       if (!_sharedTouched && _draft.kind == TxKind.expense) {
@@ -319,45 +385,11 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                     date: _draft.date,
                     onChanged: (d) => setState(() => _draft.date = d),
                   ),
-                  if (_draft.kind == TxKind.expense && data.isPaired) ...[
-                    const SizedBox(height: 14),
-                    _label(context, l10n.txType),
-                    SizedBox(
-                      width: double.infinity,
-                      child: SegmentedButton<bool>(
-                        segments: [
-                          ButtonSegment(
-                            value: false,
-                            label: Text(l10n.txIndividual),
-                            icon: const Icon(AppIcons.user),
-                          ),
-                          ButtonSegment(
-                            value: true,
-                            label: Text(l10n.txShared),
-                            icon: const Icon(AppIcons.users),
-                          ),
-                        ],
-                        selected: {_draft.isShared},
-                        showSelectedIcon: false,
-                        onSelectionChanged: (s) => setState(() {
-                          Haptics.selection();
-                          _sharedTouched = true;
-                          _draft.isShared = s.first;
-                        }),
-                      ),
-                    ),
-                    AnimatedSize(
-                      duration: const Duration(milliseconds: 260),
-                      curve: Curves.easeOutCubic,
-                      child: _draft.isShared
-                          ? _splitSection(context, data)
-                          : const SizedBox(width: double.infinity),
-                    ),
-                  ],
                   const SizedBox(height: 14),
                   TextField(
                     controller: _merchant,
                     textCapitalization: TextCapitalization.words,
+                    textInputAction: TextInputAction.next,
                     decoration: InputDecoration(
                       labelText: _draft.kind == TxKind.income
                           ? l10n.commonDescription
@@ -365,6 +397,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                       prefixIcon: const Icon(AppIcons.store),
                     ),
                     onChanged: (value) {
+                      setState(() {});
                       if (_categoryTouched || _draft.kind != TxKind.expense) {
                         return;
                       }
@@ -376,9 +409,24 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                       }
                     },
                   ),
+                  _RecentMerchants(
+                    data: data,
+                    kind: _draft.kind,
+                    query: _merchant.text,
+                    onPick: (t) => setState(() {
+                      _merchant.text = t.merchant ?? '';
+                      if (!_categoryTouched &&
+                          _draft.kind == TxKind.expense &&
+                          t.macroarea != null) {
+                        _draft.category = t.macroarea;
+                        _draft.subcategory = t.subcategory;
+                      }
+                    }),
+                  ),
                   const SizedBox(height: 10),
                   TextField(
                     controller: _note,
+                    textInputAction: TextInputAction.done,
                     decoration: InputDecoration(
                       labelText: l10n.txNote,
                       prefixIcon: const Icon(AppIcons.notes),
@@ -407,7 +455,9 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                     onKey: _press,
                     submitEnabled: _amount.cents > 0,
                     onSubmit: () => _save(data),
-                    keyHeight: _compact(context) ? 42 : 50,
+                    keyHeight: _compact(context)
+                        ? 42
+                        : (MediaQuery.sizeOf(context).height > 860 ? 56 : 50),
                   ),
           ),
         ],
@@ -701,10 +751,7 @@ class _AccountPicker extends StatelessWidget {
         .where((a) => a.id != excludeId)
         .toList();
     if (accounts.isEmpty) {
-      return Text(
-        context.l10n.txNoAccounts,
-        style: context.text.bodySmall,
-      );
+      return Text(context.l10n.txNoAccounts, style: context.text.bodySmall);
     }
     return Wrap(
       spacing: 8,
@@ -770,6 +817,181 @@ class _DatePicker extends StatelessWidget {
           },
         ),
       ],
+    );
+  }
+}
+
+/// Scelta immediata tra spesa personale e spesa di coppia, con quello che
+/// comporta ("Chi deve cosa").
+class _ExpenseTypeSelector extends StatelessWidget {
+  const _ExpenseTypeSelector({
+    required this.shared,
+    required this.partnerName,
+    required this.onChanged,
+  });
+
+  final bool shared;
+  final String partnerName;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Row(
+      children: [
+        Expanded(
+          child: _TypeCard(
+            selected: !shared,
+            icon: AppIcons.user,
+            color: context.colors.primary,
+            title: l10n.txPersonalTitle,
+            subtitle: l10n.txPersonalDesc,
+            onTap: () => onChanged(false),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _TypeCard(
+            selected: shared,
+            icon: AppIcons.users,
+            color: context.fin.joint,
+            title: l10n.txCoupleTitle,
+            subtitle: l10n.txCoupleDesc(partnerName),
+            onTap: () => onChanged(true),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TypeCard extends StatelessWidget {
+  const _TypeCard({
+    required this.selected,
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final bool selected;
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: selected
+                ? color.withValues(alpha: 0.16)
+                : context.fin.surfaceMuted,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: selected ? color : Colors.transparent,
+              width: 2,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(icon, size: 20, color: color),
+                  const Spacer(),
+                  AnimatedOpacity(
+                    opacity: selected ? 1 : 0,
+                    duration: const Duration(milliseconds: 180),
+                    child: Icon(AppIcons.checkCircle, size: 18, color: color),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                title,
+                style: context.text.titleSmall,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: context.text.labelSmall?.copyWith(
+                  color: context.fin.textSecondary,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Esercenti usati di recente: un tocco compila descrizione e macroarea.
+class _RecentMerchants extends StatelessWidget {
+  const _RecentMerchants({
+    required this.data,
+    required this.kind,
+    required this.query,
+    required this.onPick,
+  });
+
+  final FinanceData data;
+  final TxKind kind;
+  final String query;
+  final ValueChanged<FinTransaction> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final q = query.trim().toLowerCase();
+    final seen = <String>{};
+    final picks = <FinTransaction>[];
+    for (final t in data.transactions) {
+      if (t.kind != kind || t.isTrade) continue;
+      final name = (t.merchant ?? '').trim();
+      final key = name.toLowerCase();
+      if (name.isEmpty || key == q || !seen.add(key)) continue;
+      if (q.isNotEmpty && !key.contains(q)) continue;
+      picks.add(t);
+      if (picks.length == 6) break;
+    }
+    if (picks.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: SizedBox(
+        height: 36,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          itemCount: picks.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 6),
+          itemBuilder: (context, i) {
+            final t = picks[i];
+            return ActionChip(
+              visualDensity: VisualDensity.compact,
+              avatar: Icon(t.macroarea?.icon ?? AppIcons.store, size: 16),
+              label: Text(t.merchant!.trim()),
+              onPressed: () {
+                Haptics.selection();
+                onPick(t);
+              },
+            );
+          },
+        ),
+      ),
     );
   }
 }

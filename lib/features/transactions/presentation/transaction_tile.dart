@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/domain/entities/entities.dart';
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
@@ -17,6 +18,7 @@ class TransactionTile extends StatelessWidget {
     required this.data,
     this.onTap,
     this.showDate = true,
+    this.perspectiveAccountId,
   });
 
   final FinTransaction tx;
@@ -24,7 +26,13 @@ class TransactionTile extends StatelessWidget {
   final VoidCallback? onTap;
   final bool showDate;
 
+  /// Nel dettaglio di un conto l'importo è l'effetto su quel conto (un
+  /// giroconto in entrata è positivo).
+  final String? perspectiveAccountId;
+
   IconData? get _kindIcon => switch (tx.kind) {
+    _ when tx.isBuy => AppIcons.buy,
+    _ when tx.isSell => AppIcons.sell,
     TxKind.transfer => AppIcons.swap,
     TxKind.settlement => AppIcons.duoHandshake,
     TxKind.adjustment => AppIcons.chartUp,
@@ -34,8 +42,12 @@ class TransactionTile extends StatelessWidget {
     TxKind.expense => null,
   };
 
-  /// Segno dell'importo dal punto di vista della coppia.
-  int get _signedAmount => switch (tx.kind) {
+  /// Segno dell'importo dal punto di vista della coppia (o del conto).
+  int get _signedAmount => perspectiveAccountId != null
+      ? tx.effectOn(perspectiveAccountId!)
+      : _coupleSignedAmount;
+
+  int get _coupleSignedAmount => switch (tx.kind) {
     TxKind.income || TxKind.goalWithdrawal => tx.amountCents,
     TxKind.adjustment => tx.amountCents,
     TxKind.expense || TxKind.goalDeposit => -tx.amountCents,
@@ -48,13 +60,17 @@ class TransactionTile extends StatelessWidget {
     final fin = context.fin;
     final subtitleParts = <String>[
       if (showDate) Dates.relative(tx.occurredOn),
+      if (tx.isTrade)
+        tx.isBuy ? context.l10n.txKindBuy : context.l10n.txKindSell,
       if (tx.kind.hasTarget)
         '${data.accountLabel(tx.accountId)} → ${tx.toAccountId == null ? data.nameOf(_receiverId()) : data.accountLabel(tx.toAccountId)}'
       else
         data.accountLabel(tx.accountId),
     ];
     final myShare = tx.isShared ? data.shareOf(tx, data.me.id) : null;
-    final neutral = tx.kind == TxKind.transfer || tx.kind.isGoal;
+    // Giroconti, obiettivi e compravendite spostano denaro senza essere
+    // entrate o uscite: importo neutro.
+    final neutral = tx.kind == TxKind.transfer || tx.kind.isGoal || tx.isTrade;
 
     return InkWell(
       onTap: onTap,

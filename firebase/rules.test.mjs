@@ -222,6 +222,35 @@ const income = (id, partnerId) => ({
   valid_to: null,
 });
 
+const holding = (id, accountId, extra = {}) => ({
+  ...base(id),
+  account_id: accountId,
+  symbol: 'VWCE.DE',
+  name: 'Vanguard FTSE All-World',
+  asset_type: 'etf',
+  currency: 'EUR',
+  exchange: 'XETRA',
+  quantity: 12.4508,
+  avg_cost: 98.12,
+  manual_price: null,
+  ...extra,
+});
+
+const confirmation = (id, partnerId, extra = {}) => ({
+  ...base(id),
+  partner_id: partnerId,
+  series_id: 'i-a',
+  income_id: 'i-a',
+  month: '2026-11-01',
+  pay_date: '2026-11-27',
+  expected_cents: 215000,
+  amount_cents: 238000,
+  account_id: 'a-tra',
+  transaction_id: 'tx-salary',
+  confirmed_at: T,
+  ...extra,
+});
+
 const db = (uid) => env.authenticatedContext(uid).firestore();
 const p = (...segments) => segments.join('/');
 const cpath = (...segments) => p('couples', C, ...segments);
@@ -264,6 +293,11 @@ async function seedPairedCouple() {
     await set(cpath('wishlist_items', 'w-gift'), wish('w-gift', PA, PB));
     await set(cpath('wishlist_items', 'w-open'), wish('w-open', PA, null));
     await set(cpath('incomes', 'i-a'), income('i-a', PA));
+    await set(cpath('accounts', 'a-priv', 'holdings', 'h-priv'), holding('h-priv', 'a-priv'));
+    await set(cpath('accounts', 'a-bal', 'holdings', 'h-bal'), holding('h-bal', 'a-bal'));
+    await set(cpath('accounts', 'a-tra', 'holdings', 'h-tra'), holding('h-tra', 'a-tra'));
+    await set(cpath('accounts', 'joint', 'holdings', 'h-joint'), holding('h-joint', 'joint'));
+    await set(cpath('income_confirmations', 'c-a'), confirmation('c-a', PA));
   });
 }
 
@@ -576,6 +610,89 @@ describe('obiettivi, ricorrenze, scontrini, wishlist, entrate', () => {
     await assertSucceeds(getDocs(query(collection(db(B), cpath('partners')), where('updated_at', '>', since))));
     await assertSucceeds(getDocs(query(collection(db(B), cpath('accounts', 'a-tra', 'transactions')), where('updated_at', '>', since))));
     await assertFails(getDocs(query(collection(db(B), cpath('accounts', 'a-bal', 'transactions')), where('updated_at', '>', since))));
+  });
+});
+
+describe('Conto Titoli: posizioni e compravendite', () => {
+  beforeEach(seedPairedCouple);
+
+  const holdings = (uid, accountId) => collection(db(uid), cpath('accounts', accountId, 'holdings'));
+
+  test('le posizioni seguono la privacy del conto padre', async () => {
+    await assertSucceeds(getDocs(holdings(B, 'a-tra')));
+    await assertSucceeds(getDocs(holdings(B, 'joint')));
+    await assertFails(getDocs(holdings(B, 'a-bal')));
+    await assertFails(getDocs(holdings(B, 'a-priv')));
+    await assertFails(getDoc(doc(db(B), cpath('accounts', 'a-bal', 'holdings', 'h-bal'))));
+    await assertSucceeds(getDocs(holdings(A, 'a-priv')));
+    await assertSucceeds(getDocs(holdings(A, 'a-bal')));
+    await assertFails(getDocs(holdings(X, 'a-tra')));
+    // Con "Solo saldo" il partner vede il totale (titoli inclusi) sul conto.
+    const bal = await assertSucceeds(getDoc(doc(db(B), cpath('accounts', 'a-bal'))));
+    if (bal.data().balance_cache_cents !== 99999) throw new Error('totale non leggibile');
+  });
+
+  test('solo chi gestisce il conto modifica le posizioni', async () => {
+    const path = (uid, accountId, id) => doc(db(uid), cpath('accounts', accountId, 'holdings', id));
+    await assertSucceeds(setDoc(path(A, 'a-bal', 'n1'), holding('n1', 'a-bal')));
+    await assertSucceeds(setDoc(path(A, 'a-tra', 'h-tra'), holding('h-tra', 'a-tra', { quantity: 13 }), { merge: true }));
+    await assertFails(setDoc(path(B, 'a-tra', 'h-tra'), holding('h-tra', 'a-tra', { quantity: 1 }), { merge: true }));
+    await assertFails(setDoc(path(B, 'a-tra', 'n2'), holding('n2', 'a-tra')));
+    await assertSucceeds(setDoc(path(B, 'joint', 'n3'), holding('n3', 'joint')));
+    await assertFails(setDoc(path(A, 'a-tra', 'n4'), holding('n4', 'a-bal')));
+  });
+
+  test('vincoli sui dati delle posizioni', async () => {
+    const path = (id) => doc(db(A), cpath('accounts', 'a-tra', 'holdings', id));
+    await assertFails(setDoc(path('v1'), holding('v1', 'a-tra', { quantity: -1 })));
+    await assertFails(setDoc(path('v2'), holding('v2', 'a-tra', { asset_type: 'derivative' })));
+    await assertFails(setDoc(path('v3'), holding('v3', 'a-tra', { currency: 'euro' })));
+    await assertFails(setDoc(path('v4'), holding('v4', 'a-tra', { name: '' })));
+    await assertFails(setDoc(path('v5'), holding('v5', 'a-tra', { avg_cost: -3 })));
+    await assertSucceeds(setDoc(path('v6'), holding('v6', 'a-tra', { symbol: '', asset_type: 'bond', quantity: 10000, avg_cost: 97.8, manual_price: 98.45 })));
+    await assertSucceeds(setDoc(path('v7'), holding('v7', 'a-tra', { quantity: 0, avg_cost: null, deleted_at: T })));
+  });
+
+  test('compravendite: rettifiche di liquidità collegate a una posizione', async () => {
+    const path = (id) => doc(db(A), cpath('accounts', 'a-tra', 'transactions', id));
+    const trade = (id, extra) => tx(id, 'a-tra', PA, PA, {
+      kind: 'adjustment',
+      amount_cents: -21670,
+      category: null,
+      holding_id: 'h-tra',
+      quantity: 1.75,
+      ...extra,
+    });
+    await assertSucceeds(setDoc(path('k1'), trade('k1')));
+    await assertSucceeds(setDoc(path('k2'), trade('k2', { amount_cents: 30500, quantity: -1.8 })));
+    await assertFails(setDoc(path('k3'), trade('k3', { kind: 'expense', amount_cents: 21670 })));
+    await assertFails(setDoc(path('k4'), trade('k4', { quantity: null })));
+    await assertFails(setDoc(path('k5'), trade('k5', { quantity: '1,75' })));
+    // I movimenti delle versioni precedenti (senza i nuovi campi) restano validi.
+    await assertSucceeds(setDoc(path('k6'), tx('k6', 'a-tra', PA, PA)));
+  });
+});
+
+describe('stipendi confermati', () => {
+  beforeEach(seedPairedCouple);
+
+  test('visibili a entrambi, confermati solo dal titolare', async () => {
+    await assertSucceeds(getDocs(collection(db(B), cpath('income_confirmations'))));
+    await assertSucceeds(getDoc(doc(db(A), cpath('income_confirmations', 'c-a'))));
+    await assertFails(getDocs(collection(db(X), cpath('income_confirmations'))));
+    await assertFails(setDoc(doc(db(B), cpath('income_confirmations', 'c-a')), confirmation('c-a', PA, { amount_cents: 1 }), { merge: true }));
+    await assertFails(setDoc(doc(db(B), cpath('income_confirmations', 'c-x')), confirmation('c-x', PA)));
+    await assertSucceeds(setDoc(doc(db(B), cpath('income_confirmations', 'c-b')), confirmation('c-b', PB, { account_id: 'b-own' })));
+    await assertSucceeds(setDoc(doc(db(A), cpath('income_confirmations', 'c-a')), confirmation('c-a', PA, { amount_cents: 240000 }), { merge: true }));
+  });
+
+  test('vincoli: importi interi non negativi, conto se lo stipendio è arrivato', async () => {
+    const path = (id) => doc(db(A), cpath('income_confirmations', id));
+    await assertFails(setDoc(path('v1'), confirmation('v1', PA, { amount_cents: -5 })));
+    await assertFails(setDoc(path('v2'), confirmation('v2', PA, { amount_cents: 2150.5 })));
+    await assertFails(setDoc(path('v3'), confirmation('v3', PA, { account_id: null })));
+    await assertFails(setDoc(path('v4'), confirmation('v4', PA, { month: '2026-11' })));
+    await assertSucceeds(setDoc(path('v5'), confirmation('v5', PA, { amount_cents: 0, account_id: null, transaction_id: null })));
   });
 });
 

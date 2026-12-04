@@ -175,6 +175,62 @@ class Transactions extends Table with SyncColumns {
   TextColumn get recurringId => text().nullable()();
   TextColumn get scheduledId => text().nullable()();
   TextColumn get goalId => text().nullable()();
+  // v3: acquisti e vendite di quote nel Conto Titoli.
+  TextColumn get holdingId => text().nullable()();
+  RealColumn get quantity => real().nullable()();
+}
+
+/// Posizioni dei Conti Titoli (v3).
+@UseRowClass(Holding, generateInsertable: true)
+@TableIndex(name: 'holdings_account_idx', columns: {#accountId})
+class Holdings extends Table with SyncColumns {
+  TextColumn get coupleId => text()();
+  TextColumn get accountId => text()();
+  TextColumn get symbol => text()();
+  TextColumn get name => text()();
+  TextColumn get type => textEnum<InstrumentType>().named('asset_type')();
+  TextColumn get currency => text()();
+  TextColumn get exchange => text().nullable()();
+  RealColumn get quantity => real()();
+  RealColumn get avgCost => real().nullable()();
+  RealColumn get manualPrice => real().nullable()();
+}
+
+/// Conferme dello stipendio reale del mese (v3).
+@UseRowClass(IncomeConfirmation, generateInsertable: true)
+@TableIndex(name: 'confirmations_couple_idx', columns: {#coupleId})
+class IncomeConfirmations extends Table with SyncColumns {
+  TextColumn get coupleId => text()();
+  TextColumn get partnerId => text()();
+  TextColumn get seriesId => text()();
+  TextColumn get incomeId => text()();
+  DateTimeColumn get month => dateTime()();
+  DateTimeColumn get payDate => dateTime()();
+  IntColumn get expectedCents => integer()();
+  IntColumn get amountCents => integer()();
+  TextColumn get accountId => text().nullable()();
+  TextColumn get transactionId => text().nullable()();
+  DateTimeColumn get confirmedAt => dateTime()();
+}
+
+/// Cache locale delle quotazioni e dei tassi di cambio (v3, non sincronizzata).
+@UseRowClass(MarketQuote, generateInsertable: true)
+class MarketQuotes extends Table {
+  TextColumn get symbol => text()();
+  TextColumn get name => text().nullable()();
+  TextColumn get currency => text()();
+  RealColumn get price => real()();
+  RealColumn get previousClose => real().nullable()();
+  RealColumn get changePercent => real().nullable()();
+  TextColumn get marketState => textEnum<MarketState>()();
+  TextColumn get exchange => text().nullable()();
+  TextColumn get instrumentType => text().nullable()();
+  DateTimeColumn get quoteTime => dateTime().nullable()();
+  DateTimeColumn get fetchedAt => dateTime()();
+  TextColumn get source => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {symbol};
 }
 
 @UseRowClass(Receipt, generateInsertable: true)
@@ -257,20 +313,35 @@ class RemoteRefs extends Table {
     WishlistItems,
     OutboxEntries,
     RemoteRefs,
+    Holdings,
+    IncomeConfirmations,
+    MarketQuotes,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   /// v2: tabella `remote_refs` per il sync con Firestore.
+  /// v3: Conto Titoli (posizioni, quotazioni in cache, compravendite sui
+  /// movimenti) e conferme dello stipendio reale.
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
     onUpgrade: (m, from, to) async {
       if (from < 2) await m.createTable(remoteRefs);
+      if (from < 3) {
+        // Solo aggiunte: nessun dato esistente viene toccato.
+        await m.addColumn(transactions, transactions.holdingId);
+        await m.addColumn(transactions, transactions.quantity);
+        await m.createTable(holdings);
+        await m.createIndex(holdingsAccountIdx);
+        await m.createTable(incomeConfirmations);
+        await m.createIndex(confirmationsCoupleIdx);
+        await m.createTable(marketQuotes);
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA journal_mode = WAL');

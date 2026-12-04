@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/domain/enums.dart';
@@ -9,9 +10,11 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/charts.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/finance_badges.dart';
 import '../../../core/widgets/money_text.dart';
 import '../../analytics/application/analytics_providers.dart';
 import '../../analytics/domain/analytics_engine.dart';
+import '../../dashboard/presentation/home_screen.dart';
 
 /// Patrimonio netto = liquidità + salvadanai + PAC/investimenti − debiti.
 class NetWorthScreen extends ConsumerStatefulWidget {
@@ -41,82 +44,86 @@ class _NetWorthScreenState extends ConsumerState<NetWorthScreen> {
               : current.netWorth - previous.netWorth;
           final yearDelta = current.netWorth - history.first.netWorth;
 
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
-            children: [
-              ScopeSwitcher(
-                data: data,
-                value: _scope,
-                onChanged: (s) => setState(() => _scope = s),
-              ),
-              const SizedBox(height: 14),
-              HeroCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      context.l10n.netWorthOf(data.scopeLabel(_scope)),
-                      style: context.text.titleSmall,
-                    ),
-                    const SizedBox(height: 6),
-                    MoneyText(
-                      current.netWorth,
-                      countUp: true,
-                      style: context.text.displaySmall?.copyWith(
-                        fontWeight: FontWeight.w800,
+          return RefreshIndicator(
+            onRefresh: () => refreshEverything(ref),
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+              children: [
+                ScopeSwitcher(
+                  data: data,
+                  value: _scope,
+                  onChanged: (s) => setState(() => _scope = s),
+                ),
+                const SizedBox(height: 14),
+                HeroCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        context.l10n.netWorthOf(data.scopeLabel(_scope)),
+                        style: context.text.titleSmall,
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Wrap(
-                      spacing: 10,
-                      children: [
-                        StatusPill(
-                          context.l10n.netWorthVsLastMonth(
-                            context.moneyRounded(delta.abs()),
-                          ),
-                          icon: delta >= 0
-                              ? AppIcons.trendUp
-                              : AppIcons.trendDown,
-                          color: delta >= 0
-                              ? context.fin.positive
-                              : context.fin.negative,
+                      const SizedBox(height: 6),
+                      MoneyText(
+                        current.netWorth,
+                        countUp: true,
+                        style: context.text.displaySmall?.copyWith(
+                          fontWeight: FontWeight.w800,
                         ),
-                        StatusPill(
-                          context.l10n.netWorthIn12Months(
-                            context.moneyRounded(yearDelta.abs()),
+                      ),
+                      const SizedBox(height: 4),
+                      Wrap(
+                        spacing: 10,
+                        children: [
+                          StatusPill(
+                            context.l10n.netWorthVsLastMonth(
+                              context.moneyRounded(delta.abs()),
+                            ),
+                            icon: delta >= 0
+                                ? AppIcons.trendUp
+                                : AppIcons.trendDown,
+                            color: delta >= 0
+                                ? context.fin.positive
+                                : context.fin.negative,
                           ),
-                          icon: yearDelta >= 0
-                              ? AppIcons.trendUp
-                              : AppIcons.trendDown,
-                          color: yearDelta >= 0
-                              ? context.fin.positive
-                              : context.fin.negative,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    EuroLineChart(
-                      points: [
-                        for (final p in history)
-                          SeriesPoint(p.date, p.netWorth),
-                      ],
-                    ),
-                  ],
+                          StatusPill(
+                            context.l10n.netWorthIn12Months(
+                              context.moneyRounded(yearDelta.abs()),
+                            ),
+                            icon: yearDelta >= 0
+                                ? AppIcons.trendUp
+                                : AppIcons.trendDown,
+                            color: yearDelta >= 0
+                                ? context.fin.positive
+                                : context.fin.negative,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 18),
+                      EuroLineChart(
+                        points: [
+                          for (final p in history)
+                            SeriesPoint(p.date, p.netWorth),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              _Breakdown(point: current),
-              const SizedBox(height: 16),
-              _AccountsList(data: data, scope: _scope),
-              if (data.isPartialFor(data.partnerForScope(_scope)?.id) &&
-                  _scope != BudgetScope.me) ...[
-                const SizedBox(height: 10),
-                Text(
-                  context.l10n.netWorthPartialNote,
-                  style: context.text.labelSmall,
-                ),
+                const SizedBox(height: 16),
+                _Breakdown(point: current),
+                const SizedBox(height: 16),
+                _AccountsList(data: data, scope: _scope),
+                if (data.isPartialFor(data.partnerForScope(_scope)?.id) &&
+                    _scope != BudgetScope.me) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    context.l10n.netWorthPartialNote,
+                    style: context.text.labelSmall,
+                  ),
+                ],
               ],
-            ],
+            ),
           );
         },
       ),
@@ -151,7 +158,12 @@ class _Breakdown extends StatelessWidget {
         AppIcons.duoInvestment,
         fin.positive,
       ),
-      (context.l10n.netWorthDebts, -point.debts, AppIcons.duoLoan, fin.negative),
+      (
+        context.l10n.netWorthDebts,
+        -point.debts,
+        AppIcons.duoLoan,
+        fin.negative,
+      ),
     ];
     return GridView.count(
       padding: EdgeInsets.zero,
@@ -213,12 +225,25 @@ class _AccountsList extends StatelessWidget {
         children: [
           for (final a in accounts)
             ListTile(
+              onTap: () => context.push('/accounts/${a.id}'),
               leading: Icon(a.type.icon, color: accountColor(context, a, data)),
               title: Text(a.name),
-              subtitle: Text(
-                a.isJoint
-                    ? '${context.l10n.accountsJointLabel} · ${a.type.label}'
-                    : '${data.nameOf(a.ownerId)} · ${a.type.label}${data.accessFor(a) == AccountAccess.balanceOnly ? ' · ${context.l10n.visibilityBalanceOnly.toLowerCase()}' : ''}',
+              subtitle: Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      a.isJoint
+                          ? a.type.label
+                          : '${data.nameOf(a.ownerId)} · ${a.type.label}',
+                      style: context.text.bodySmall,
+                    ),
+                    PrivacyBadge(account: a, data: data, compact: true),
+                  ],
+                ),
               ),
               trailing: MoneyText(
                 data.balanceOf(a.id),

@@ -51,6 +51,21 @@ Stream<List<Receipt>> receipts(Ref ref) =>
 Stream<List<WishlistItem>> wishlistItems(Ref ref) =>
     ref.watch(financeRepositoryProvider).watchWishlist(_coupleId(ref));
 
+@Riverpod(keepAlive: true)
+Stream<List<Holding>> holdings(Ref ref) =>
+    ref.watch(financeRepositoryProvider).watchHoldings(_coupleId(ref));
+
+@Riverpod(keepAlive: true)
+Stream<List<IncomeConfirmation>> incomeConfirmations(Ref ref) =>
+    ref.watch(financeRepositoryProvider).watchConfirmations(_coupleId(ref));
+
+/// Cache delle quotazioni indicizzata per ticker (e `FX:<valuta>`).
+@Riverpod(keepAlive: true)
+Stream<Map<String, MarketQuote>> marketQuotes(Ref ref) => ref
+    .watch(financeRepositoryProvider)
+    .watchQuotes()
+    .map((list) => {for (final q in list) q.symbol: q});
+
 /// Combina tutti i flussi in un'unica fotografia filtrata per il partner che
 /// sta guardando. Tutta la UI e i motori di calcolo partono da qui.
 ///
@@ -74,6 +89,9 @@ AsyncValue<FinanceData> financeData(Ref ref) {
     ref.watch(goalsProvider),
     ref.watch(receiptsProvider),
     ref.watch(wishlistItemsProvider),
+    ref.watch(holdingsProvider),
+    ref.watch(incomeConfirmationsProvider),
+    ref.watch(marketQuotesProvider),
   ];
   for (final source in sources) {
     if (source.hasError && !source.hasValue) {
@@ -108,6 +126,9 @@ AsyncValue<FinanceData> financeData(Ref ref) {
       allGoals: ref.watch(goalsProvider).requireValue,
       allReceipts: ref.watch(receiptsProvider).requireValue,
       allWishlist: ref.watch(wishlistItemsProvider).requireValue,
+      allHoldings: ref.watch(holdingsProvider).requireValue,
+      confirmations: ref.watch(incomeConfirmationsProvider).requireValue,
+      quotes: ref.watch(marketQuotesProvider).requireValue,
     ),
   );
 }

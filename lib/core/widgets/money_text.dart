@@ -146,8 +146,7 @@ class PrivacyScope extends InheritedWidget {
       false;
 
   @override
-  bool updateShouldNotify(PrivacyScope oldWidget) =>
-      hidden != oldWidget.hidden;
+  bool updateShouldNotify(PrivacyScope oldWidget) => hidden != oldWidget.hidden;
 }
 
 /// Formattazione degli importi che rispetta la "Privacy Occhio".
@@ -167,4 +166,8 @@ extension PrivacyMoney on BuildContext {
   /// `€ 1,2k` per assi e chip compatti, o `€ •••` se nascosto.
   String moneyCompact(int cents) =>
       amountsHidden ? Money.maskedShort : Money.compact(cents);
+
+  /// Prezzo unitario (`€ 169,34`, `$346,85`) o segnaposto se nascosto.
+  String unitPrice(double value, String currency) =>
+      amountsHidden ? Money.maskedShort : Money.unitPrice(value, currency);
 }

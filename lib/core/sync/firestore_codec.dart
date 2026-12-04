@@ -11,9 +11,10 @@ import '../domain/entities/entities.dart';
 ///   partners/{partnerId}                   profili dei due partner
 ///   accounts/{accountId}                   metadati, privacy e saldo attuale
 ///     transactions/{txId}                  movimenti del conto
+///     holdings/{holdingId}                 posizioni del Conto Titoli
 ///   shared_transactions/{txId}             movimenti visibili a entrambi
-///   incomes | goals | recurring_rules | scheduled_expenses
-///   receipts | wishlist_items
+///   incomes | income_confirmations | goals | recurring_rules
+///   scheduled_expenses | receipts | wishlist_items
 /// ```
 abstract final class FirestorePaths {
   static const users = 'users';
@@ -22,7 +23,9 @@ abstract final class FirestorePaths {
   static const partners = 'partners';
   static const accounts = 'accounts';
   static const transactions = 'transactions';
+  static const holdings = 'holdings';
   static const sharedTransactions = 'shared_transactions';
+  static const incomeConfirmations = 'income_confirmations';
 
   static String couple(String coupleId) => '$couples/$coupleId';
 
@@ -42,6 +45,12 @@ abstract final class FirestorePaths {
     String accountId,
     String txId,
   ) => '${account(coupleId, accountId)}/$transactions/$txId';
+
+  static String accountHolding(
+    String coupleId,
+    String accountId,
+    String holdingId,
+  ) => '${account(coupleId, accountId)}/$holdings/$holdingId';
 
   static String sharedTransaction(String coupleId, String txId) =>
       '${couple(coupleId)}/$sharedTransactions/$txId';

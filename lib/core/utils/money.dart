@@ -166,7 +166,64 @@ abstract final class Money {
     return f.format(ratio);
   }
 
+  /// Quote di uno strumento con fino a [maxDecimals] decimali e senza zeri
+  /// finali (`12,4508`, `10.000` / `12.4508`, `10,000`).
+  static String quantity(double value, {int maxDecimals = 8}) {
+    final pattern = '#,##0.${'#' * maxDecimals}';
+    return _format(pattern).format(value);
+  }
+
+  /// Quantità per i campi di testo: senza separatore delle migliaia, così
+  /// [parseQuantity] la rilegge identica (`10000`, `12,4508`).
+  static String quantityInput(double value) {
+    final text = _format('0.########').format(value);
+    return text;
+  }
+
+  /// Interpreta una quantità decimale: un solo separatore (punto o
+  /// virgola) è sempre quello decimale (`12,4508` = `12.4508`); separatori
+  /// ripetuti sono migliaia (`1.000.000`); con entrambi l'ultimo è decimale
+  /// (`1.000,50`, `1,000.50`).
+  static double? parseQuantity(String? input) {
+    if (input == null) return null;
+    var s = input.replaceAll(RegExp(r'\s'), '');
+    if (s.isEmpty || RegExp(r'[^0-9.,]').hasMatch(s)) return null;
+    final commas = ','.allMatches(s).length;
+    final dots = '.'.allMatches(s).length;
+    if (commas > 0 && dots > 0) {
+      final decimal = s.lastIndexOf(',') > s.lastIndexOf('.') ? ',' : '.';
+      final thousands = decimal == ',' ? '.' : ',';
+      s = s.replaceAll(thousands, '').replaceAll(decimal, '.');
+    } else if (commas > 1 || dots > 1) {
+      s = s.replaceAll(RegExp('[.,]'), '');
+    } else {
+      s = s.replaceAll(',', '.');
+    }
+    if (s.startsWith('.')) s = '0$s';
+    if (s.endsWith('.')) s = s.substring(0, s.length - 1);
+    return double.tryParse(s);
+  }
+
+  /// Prezzo unitario in una valuta qualsiasi (`€ 169,34`, `\$346,85`,
+  /// `£10,72`): 4 decimali sotto l'unità, altrimenti 2.
+  static String unitPrice(double value, String currency) {
+    final decimals = value.abs() < 1 ? 4 : 2;
+    final body = _format('#,##0.${'0' * decimals}').format(value.abs());
+    final code = currency.toUpperCase();
+    final symbol = switch (code) {
+      'EUR' => '€',
+      'USD' => '\$',
+      'GBP' => '£',
+      'JPY' => '¥',
+      _ => '$code ',
+    };
+    final space = code == 'EUR' && !L10n.isEnglish ? ' ' : '';
+    final sign = value < 0 ? _minus : '';
+    return '$sign$symbol$space$body';
+  }
+
   /// Numero decimale nella lingua attiva (`1,5` / `1.5`).
-  static String decimal(double value, {int decimals = 1}) =>
-      value.toStringAsFixed(decimals).replaceAll('.', L10n.isEnglish ? '.' : ',');
+  static String decimal(double value, {int decimals = 1}) => value
+      .toStringAsFixed(decimals)
+      .replaceAll('.', L10n.isEnglish ? '.' : ',');
 }

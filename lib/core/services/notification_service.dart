@@ -183,7 +183,8 @@ class NotificationService {
         );
         if (!when.isAfter(now)) {
           // Promemoria di oggi già passato l'orario: tra qualche minuto.
-          if (n.date.year == now.year &&
+          if (n.allowLate &&
+              n.date.year == now.year &&
               n.date.month == now.month &&
               n.date.day == now.day) {
             when = now.add(const Duration(minutes: 2));

@@ -9,6 +9,7 @@ import '../../../core/domain/ids.dart';
 import '../../../core/domain/macroarea.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/utils/dates.dart';
+import '../../../core/utils/working_days.dart';
 
 enum CalendarEventType {
   salary,
@@ -206,15 +207,34 @@ class ForecastEngine {
         while (!month.isAfter(end)) {
           for (final v in versions) {
             final payDate = Dates.clampedDay(month.year, month.month, v.payDay);
+            // Weekend o festivo: l'accredito arriva il giorno lavorativo prima.
+            final creditDate = WorkingDays.onOrBefore(payDate);
             if (!v.isValidOn(payDate) ||
-                !Dates.isBetween(payDate, start, end)) {
+                !Dates.isBetween(creditDate, start, end)) {
+              continue;
+            }
+            final confirmation = data.confirmationFor(v.seriesId, month);
+            if (confirmation != null) {
+              // Stipendio confermato: un solo evento con l'importo reale
+              // (eventuali 13ª/14ª sono comprese nell'accredito).
+              if (!confirmation.isReceived) continue;
+              yield CalendarEvent(
+                date: confirmation.payDate,
+                type: CalendarEventType.salary,
+                title: '${v.label} · ${partner.displayName}',
+                amountCents: confirmation.amountCents,
+                refId: v.id,
+                ownerId: partner.id,
+                accountId: confirmation.accountId ?? v.accountId,
+                isPaid: true,
+              );
               continue;
             }
             final paid = _postedIds.contains(
               Ids.incomeOccurrence(v.seriesId, payDate),
             );
             yield CalendarEvent(
-              date: payDate,
+              date: creditDate,
               type: CalendarEventType.salary,
               title: '${v.label} · ${partner.displayName}',
               amountCents: v.amountCents,
@@ -232,7 +252,7 @@ class ForecastEngine {
             ];
             for (final (label, extra) in extras) {
               yield CalendarEvent(
-                date: payDate,
+                date: creditDate,
                 type: CalendarEventType.extraSalary,
                 title: '$label · ${partner.displayName}',
                 amountCents: v.amountCents,

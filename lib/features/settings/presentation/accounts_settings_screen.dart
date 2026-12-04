@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/domain/entities/entities.dart';
@@ -14,6 +15,7 @@ import '../../../core/utils/dates.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/finance_badges.dart';
 import '../../../core/widgets/form_fields.dart';
 import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/sheets.dart';
@@ -118,19 +120,45 @@ class _AccountRow extends StatelessWidget {
           account.type.icon,
           color: accountColor(context, account, data),
         ),
-        title: Text(
-          account.isArchived
-              ? l10n.accountsClosedName(account.name)
-              : account.name,
+        title: Row(
+          children: [
+            Expanded(
+              child: Text(
+                account.isArchived
+                    ? l10n.accountsClosedName(account.name)
+                    : account.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 8),
+            MoneyText(
+              data.balanceOf(account.id),
+              style: context.text.titleSmall,
+            ),
+          ],
         ),
-        subtitle: Text(
-          '${account.type.label} · ${account.isJoint ? l10n.accountsJointLabel : account.visibility.label}'
-          '${access == AccountAccess.balanceOnly ? ' · ${l10n.accountsBalanceOnlyYou}' : ''}',
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(account.type.label, style: context.text.bodySmall),
+              PrivacyBadge(account: account, data: data),
+            ],
+          ),
         ),
-        trailing: MoneyText(
-          data.balanceOf(account.id),
-          style: context.text.titleSmall,
-        ),
+        // Dettaglio del conto (movimenti e, per i Conti Titoli, portafoglio).
+        trailing: access == AccountAccess.hidden
+            ? null
+            : IconButton(
+                tooltip: l10n.accountRecent,
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(AppIcons.chevronRight),
+                onPressed: () => context.push('/accounts/${account.id}'),
+              ),
       ),
     );
   }
@@ -344,7 +372,9 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
                       value: MoneyText(data.balanceOf(account!.id)),
                     ),
                     EuroField(
-                      label: _type.isInvestment
+                      label: data.holdingsOf(account.id).isNotEmpty
+                          ? l10n.portfolioCash
+                          : _type.isInvestment
                           ? l10n.accountsMarketValue
                           : l10n.accountsAdjustBalance,
                       helper: l10n.accountsAdjustHint,

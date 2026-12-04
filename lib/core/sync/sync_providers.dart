@@ -7,6 +7,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../domain/enums.dart';
 import '../l10n/l10n.dart';
 import '../providers/core_providers.dart';
+import '../providers/data_providers.dart';
 import '../services/cloud_service.dart';
 import 'sync_engine.dart';
 
@@ -70,6 +71,8 @@ class SyncController extends _$SyncController {
     _engine = engine;
     _subscription = engine.statusStream.listen((status) => state = status);
     ref.listen(localWriteSignalProvider, (_, _) => engine.schedulePush());
+    // Nuove quotazioni: il saldo pubblicato dei Conti Titoli si aggiorna.
+    ref.listen(marketQuotesProvider, (_, _) => engine.scheduleBalanceRefresh());
     Future<void>.microtask(engine.start);
     return SyncStatus(
       phase: SyncPhase.syncing,

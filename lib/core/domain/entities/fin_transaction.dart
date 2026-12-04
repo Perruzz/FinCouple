@@ -6,6 +6,12 @@ import 'sync_entity.dart';
 /// Movimento: spesa, entrata, trasferimento, pareggio, rettifica o versamento
 /// su un obiettivo. Gli importi sono sempre positivi, tranne le rettifiche che
 /// possono essere negative (es. rivalutazione negativa del PAC).
+///
+/// Acquisti e vendite di quote in un Conto Titoli sono rettifiche della
+/// liquidità del conto collegate a una posizione ([holdingId]): l'importo è
+/// negativo per un acquisto (la liquidità diminuisce) e positivo per una
+/// vendita, [quantity] è la variazione di quote. Non sono né entrate né
+/// uscite, quindi non alterano le statistiche mensili.
 class FinTransaction implements SyncEntity {
   const FinTransaction({
     required this.id,
@@ -29,6 +35,8 @@ class FinTransaction implements SyncEntity {
     this.recurringId,
     this.scheduledId,
     this.goalId,
+    this.holdingId,
+    this.quantity,
     required this.createdAt,
     required this.updatedAt,
     this.deletedAt,
@@ -71,6 +79,12 @@ class FinTransaction implements SyncEntity {
   final String? recurringId;
   final String? scheduledId;
   final String? goalId;
+
+  /// Posizione del Conto Titoli movimentata da un acquisto o una vendita.
+  final String? holdingId;
+
+  /// Quote acquistate (positive) o vendute (negative).
+  final double? quantity;
   final DateTime createdAt;
   @override
   final DateTime updatedAt;
@@ -84,6 +98,15 @@ class FinTransaction implements SyncEntity {
 
   bool get isExpense => kind == TxKind.expense;
   bool get isIncome => kind == TxKind.income;
+
+  /// Acquisto o vendita di quote in un Conto Titoli.
+  bool get isTrade =>
+      kind == TxKind.adjustment && holdingId != null && quantity != null;
+  bool get isBuy => isTrade && quantity! > 0;
+  bool get isSell => isTrade && quantity! < 0;
+
+  /// Giroconto tra due conti (non conta come entrata o uscita).
+  bool get isTransfer => kind == TxKind.transfer;
 
   /// Titolo leggibile per liste ed export.
   String get title {
@@ -139,6 +162,8 @@ class FinTransaction implements SyncEntity {
     Object? recurringId = unset,
     Object? scheduledId = unset,
     Object? goalId = unset,
+    Object? holdingId = unset,
+    Object? quantity = unset,
     DateTime? updatedAt,
     Object? deletedAt = unset,
   }) {
@@ -180,6 +205,12 @@ class FinTransaction implements SyncEntity {
           ? this.scheduledId
           : scheduledId as String?,
       goalId: identical(goalId, unset) ? this.goalId : goalId as String?,
+      holdingId: identical(holdingId, unset)
+          ? this.holdingId
+          : holdingId as String?,
+      quantity: identical(quantity, unset)
+          ? this.quantity
+          : (quantity as num?)?.toDouble(),
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: identical(deletedAt, unset)
@@ -211,6 +242,8 @@ class FinTransaction implements SyncEntity {
     'recurring_id': recurringId,
     'scheduled_id': scheduledId,
     'goal_id': goalId,
+    'holding_id': holdingId,
+    'quantity': quantity,
     'created_at': createdAt.toUtc().toIso8601String(),
     'updated_at': updatedAt.toUtc().toIso8601String(),
     'deleted_at': deletedAt?.toUtc().toIso8601String(),
@@ -242,6 +275,8 @@ class FinTransaction implements SyncEntity {
     recurringId: json['recurring_id'] as String?,
     scheduledId: json['scheduled_id'] as String?,
     goalId: json['goal_id'] as String?,
+    holdingId: json['holding_id'] as String?,
+    quantity: Json.toDoubleOrNull(json['quantity']),
     createdAt: Dates.parseTimestamp(json['created_at']) ?? DateTime.now(),
     updatedAt: Dates.parseTimestamp(json['updated_at']) ?? DateTime.now(),
     deletedAt: Dates.parseTimestamp(json['deleted_at']),

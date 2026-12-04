@@ -27,6 +27,13 @@ abstract final class Ids {
     'income:$seriesId:${Dates.iso(date)}${extra == null ? '' : ':$extra'}',
   );
 
+  /// Conferma dello stipendio di una serie in un mese: un solo documento
+  /// anche se entrambi i telefoni confermano (o riconfermano) lo stesso mese.
+  static String incomeConfirmation(String seriesId, DateTime month) => _uuid.v5(
+    _namespace,
+    'income-confirmation:$seriesId:${Dates.iso(Dates.startOfMonth(month))}',
+  );
+
   /// Codice invito locale (in cloud lo genera il server).
   static String inviteCode() {
     const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

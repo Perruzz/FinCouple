@@ -121,6 +121,25 @@ abstract final class AppIcons {
   static const warranty = PhRegular.sealCheck;
   static const flag = PhRegular.flag;
 
+  // ------------------------------------------------ investimenti e mercato
+  static const portfolio = PhRegular.wallet;
+  static const buy = PhRegular.plusCircle;
+  static const sell = PhRegular.minusCircle;
+  static const marketPulse = PhRegular.pulse;
+  static const pending = PhRegular.hourglassMedium;
+  static const funnel = PhRegular.funnelSimple;
+  static const editLine = PhRegular.pencilSimpleLine;
+  static const stack = PhRegular.stack;
+  static const dollar = PhRegular.currencyDollar;
+  static const bitcoin = PhRegular.currencyBtc;
+  static const bond = PhRegular.scroll;
+  static const stock = PhRegular.buildings;
+  static const monthClose = PhRegular.flagCheckered;
+  static const chartBar = PhRegular.chartBar;
+  static const handCoins = PhRegular.handCoins;
+  static const arrowCircleUp = PhRegular.arrowCircleUp;
+  static const arrowCircleDown = PhRegular.arrowCircleDown;
+
   // ------------------------------------------------- dispositivo e sicurezza
   static const fingerprint = PhRegular.fingerprint;
   static const shield = PhRegular.shield;
@@ -208,6 +227,17 @@ abstract final class AppIcons {
   static const duoUpdate = PhDuotone.arrowCircleDown;
   static const duoEnvelope = PhDuotone.envelopeSimple;
   static const duoBell = PhDuotone.bellRinging;
+  static const duoStock = PhDuotone.buildings;
+  static const duoBond = PhDuotone.scroll;
+  static const duoCrypto = PhDuotone.currencyBtc;
+  static const duoCoins = PhDuotone.coins;
+  static const duoTransfer = PhDuotone.arrowsLeftRight;
+  static const duoMonthClose = PhDuotone.flagCheckered;
+  static const duoChartBar = PhDuotone.chartBar;
+  static const duoStack = PhDuotone.stack;
+  static const duoBuy = PhDuotone.plusCircle;
+  static const duoSell = PhDuotone.minusCircle;
+  static const duoTrendUp = PhDuotone.trendUp;
 
   // ------------------------------------------------ icone scelte dall'utente
 

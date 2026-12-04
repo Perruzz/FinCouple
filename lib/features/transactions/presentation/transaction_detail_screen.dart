@@ -11,6 +11,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/icon_badge.dart';
@@ -91,6 +92,7 @@ class _Body extends ConsumerWidget {
         ? null
         : data.allRecurring.where((r) => r.id == tx.recurringId).firstOrNull;
     final goal = data.goalById(tx.goalId);
+    final holding = data.holdingById(tx.holdingId);
     final sign = switch (tx.kind) {
       TxKind.income || TxKind.goalWithdrawal || TxKind.adjustment => 1,
       _ => -1,
@@ -105,7 +107,13 @@ class _Body extends ConsumerWidget {
               MacroareaIcon(
                 macroarea: tx.macroarea,
                 size: 60,
-                icon: tx.kind == TxKind.expense ? null : AppIcons.swapVertical,
+                icon: tx.isBuy
+                    ? AppIcons.buy
+                    : tx.isSell
+                    ? AppIcons.sell
+                    : (tx.kind == TxKind.expense
+                          ? null
+                          : AppIcons.swapVertical),
               ),
               const SizedBox(height: 12),
               Text(
@@ -115,7 +123,11 @@ class _Body extends ConsumerWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                tx.kind.label,
+                tx.isTrade
+                    ? (tx.isBuy
+                          ? context.l10n.txKindBuy
+                          : context.l10n.txKindSell)
+                    : tx.kind.label,
                 style: context.text.bodyMedium?.copyWith(
                   color: context.fin.textSecondary,
                 ),
@@ -230,6 +242,7 @@ class _Body extends ConsumerWidget {
         if (receipt != null ||
             rule != null ||
             goal != null ||
+            holding != null ||
             tx.scheduledId != null) ...[
           const SizedBox(height: 16),
           AppCard(
@@ -277,6 +290,27 @@ class _Body extends ConsumerWidget {
                   ListTile(
                     leading: const Icon(AppIcons.eventDone),
                     title: Text(context.l10n.txFromScheduled),
+                  ),
+                if (holding != null)
+                  ListTile(
+                    leading: IconBadge(icon: holding.type.icon, size: 36),
+                    title: Text(holding.name),
+                    subtitle: Text(
+                      context.l10n.tradeNote(
+                        Money.quantity((tx.quantity ?? 0).abs()),
+                        context.unitPrice(
+                          (tx.quantity ?? 0) == 0
+                              ? 0
+                              : tx.amountCents.abs() /
+                                    100 /
+                                    (tx.quantity!.abs() *
+                                        holding.type.priceFactor),
+                          'EUR',
+                        ),
+                      ),
+                    ),
+                    trailing: const Icon(AppIcons.chevronRight),
+                    onTap: () => context.push('/accounts/${holding.accountId}'),
                   ),
               ],
             ),

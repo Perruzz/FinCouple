@@ -4,6 +4,7 @@ import 'package:fincouple/core/data/local/app_database.dart';
 import 'package:fincouple/core/data/repositories/finance_repository.dart';
 import 'package:fincouple/core/domain/entities/entities.dart';
 import 'package:fincouple/core/domain/enums.dart';
+import 'package:fincouple/core/domain/ids.dart';
 import 'package:fincouple/core/domain/macroarea.dart';
 import 'package:fincouple/core/domain/split_calculator.dart';
 import 'package:fincouple/core/providers/core_providers.dart';
@@ -80,7 +81,7 @@ void main() {
       ]);
     });
 
-    test('lo stipendio del 31 viene registrato il 28 febbraio', () async {
+    test('lo stipendio del 31 cade a fine febbraio, anticipato se nel weekend', () async {
       final c = await _container();
       final repo = c.read(financeRepositoryProvider);
       final f = Fixture();
@@ -96,10 +97,19 @@ void main() {
         now: DateTime(2026, 3, 1),
       );
       expect(posted, greaterThanOrEqualTo(2));
-      final dates = (await repo.watchTransactions(f.coupleId).first)
-          .map((t) => t.occurredOn)
-          .toSet();
-      expect(dates, containsAll([DateTime(2026, 1, 31), DateTime(2026, 2, 28)]));
+      final txs = await repo.watchTransactions(f.coupleId).first;
+      final dates = txs.map((t) => t.occurredOn).toSet();
+      // 31/01/2026 e 28/02/2026 sono sabati: accredito il venerdì prima.
+      expect(dates, containsAll([DateTime(2026, 1, 30), DateTime(2026, 2, 27)]));
+      // L'id resta quello del giorno di paga (niente doppioni con le
+      // registrazioni fatte dalle versioni precedenti dell'app).
+      expect(
+        txs.map((t) => t.id),
+        containsAll([
+          Ids.incomeOccurrence(salary.seriesId, DateTime(2026, 1, 31)),
+          Ids.incomeOccurrence(salary.seriesId, DateTime(2026, 2, 28)),
+        ]),
+      );
       // Rieseguire la registrazione non crea duplicati (id deterministici).
       final again = await repo.postDueOccurrences(
         rules: const [],

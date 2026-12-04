@@ -418,6 +418,36 @@ class InfoRow extends StatelessWidget {
   }
 }
 
+/// Icona + testo per i pulsanti affiancati: su schermi stretti o con
+/// etichette lunghe (inglese) si riduce invece di uscire dal bordo.
+class FittedIconLabel extends StatelessWidget {
+  const FittedIconLabel({
+    super.key,
+    required this.icon,
+    required this.label,
+    this.iconSize = 18,
+  });
+
+  final IconData icon;
+  final String label;
+  final double iconSize;
+
+  @override
+  Widget build(BuildContext context) {
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: iconSize),
+          const SizedBox(width: 8),
+          Text(label, maxLines: 1),
+        ],
+      ),
+    );
+  }
+}
+
 /// Pallino colorato per legende.
 class LegendDot extends StatelessWidget {
   const LegendDot({super.key, required this.color, this.size = 10});

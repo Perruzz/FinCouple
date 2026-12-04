@@ -21,6 +21,9 @@ class Fixture {
   final goals = <Goal>[];
   final receipts = <Receipt>[];
   final wishlist = <WishlistItem>[];
+  final holdings = <Holding>[];
+  final confirmations = <IncomeConfirmation>[];
+  final quotes = <String, MarketQuote>{};
 
   SplitMode splitMode = SplitMode.equal;
   int _counter = 0;
@@ -287,6 +290,67 @@ class Fixture {
     return s;
   }
 
+  Holding holding(
+    Account account,
+    String symbol,
+    double quantity, {
+    double? avgCost,
+    InstrumentType type = InstrumentType.etf,
+    String currency = 'EUR',
+    double? manualPrice,
+    DateTime? created,
+  }) {
+    final h = Holding(
+      id: _id('hold'),
+      coupleId: coupleId,
+      accountId: account.id,
+      symbol: symbol,
+      name: symbol.isEmpty ? 'BTP' : 'Strumento $symbol',
+      type: type,
+      currency: currency,
+      quantity: quantity,
+      avgCost: avgCost,
+      manualPrice: manualPrice,
+      createdAt: created ?? _t,
+      updatedAt: created ?? _t,
+    );
+    holdings.add(h);
+    return h;
+  }
+
+  /// Quotazione in cache (prezzo nella valuta di quotazione).
+  MarketQuote quote(
+    String symbol,
+    double price, {
+    String currency = 'EUR',
+    double? changePercent,
+    MarketState state = MarketState.open,
+  }) {
+    final q = MarketQuote(
+      symbol: symbol,
+      currency: currency,
+      price: price,
+      changePercent: changePercent,
+      marketState: state,
+      fetchedAt: now,
+      source: 'test',
+    );
+    quotes[symbol] = q;
+    return q;
+  }
+
+  /// Tasso di cambio: euro per un'unità di [currency].
+  void fx(String currency, double eurPerUnit) {
+    quotes[MarketQuote.fxSymbol(currency)] = MarketQuote(
+      symbol: MarketQuote.fxSymbol(currency),
+      currency: 'EUR',
+      price: eurPerUnit,
+      marketState: MarketState.unknown,
+      fetchedAt: now,
+      source: 'test',
+    );
+  }
+
   FinanceData data({String? viewer, DataMode mode = DataMode.local}) =>
       FinanceData(
         mode: mode,
@@ -302,6 +366,9 @@ class Fixture {
         allGoals: goals,
         allReceipts: receipts,
         allWishlist: wishlist,
+        allHoldings: holdings,
+        confirmations: confirmations,
+        quotes: quotes,
         now: now,
       );
 }

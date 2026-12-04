@@ -400,6 +400,133 @@ final class WishlistItemsProvider
 
 String _$wishlistItemsHash() => r'a2160d7cea2b7f7b924a0c2b6eccae4b43605999';
 
+@ProviderFor(holdings)
+final holdingsProvider = HoldingsProvider._();
+
+final class HoldingsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<Holding>>,
+          List<Holding>,
+          Stream<List<Holding>>
+        >
+    with $FutureModifier<List<Holding>>, $StreamProvider<List<Holding>> {
+  HoldingsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'holdingsProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$holdingsHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<List<Holding>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<Holding>> create(Ref ref) {
+    return holdings(ref);
+  }
+}
+
+String _$holdingsHash() => r'f479cf894b627a810bd1d20c0d0cb7f98c374cfc';
+
+@ProviderFor(incomeConfirmations)
+final incomeConfirmationsProvider = IncomeConfirmationsProvider._();
+
+final class IncomeConfirmationsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<IncomeConfirmation>>,
+          List<IncomeConfirmation>,
+          Stream<List<IncomeConfirmation>>
+        >
+    with
+        $FutureModifier<List<IncomeConfirmation>>,
+        $StreamProvider<List<IncomeConfirmation>> {
+  IncomeConfirmationsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'incomeConfirmationsProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$incomeConfirmationsHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<List<IncomeConfirmation>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<IncomeConfirmation>> create(Ref ref) {
+    return incomeConfirmations(ref);
+  }
+}
+
+String _$incomeConfirmationsHash() =>
+    r'bada4f08552d54f6214730f0c7cf1534db152ad5';
+
+/// Cache delle quotazioni indicizzata per ticker (e `FX:<valuta>`).
+
+@ProviderFor(marketQuotes)
+final marketQuotesProvider = MarketQuotesProvider._();
+
+/// Cache delle quotazioni indicizzata per ticker (e `FX:<valuta>`).
+
+final class MarketQuotesProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<Map<String, MarketQuote>>,
+          Map<String, MarketQuote>,
+          Stream<Map<String, MarketQuote>>
+        >
+    with
+        $FutureModifier<Map<String, MarketQuote>>,
+        $StreamProvider<Map<String, MarketQuote>> {
+  /// Cache delle quotazioni indicizzata per ticker (e `FX:<valuta>`).
+  MarketQuotesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'marketQuotesProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$marketQuotesHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<Map<String, MarketQuote>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<Map<String, MarketQuote>> create(Ref ref) {
+    return marketQuotes(ref);
+  }
+}
+
+String _$marketQuotesHash() => r'1beea0e31eb3224e7b848af619392f8fc85c9a29';
+
 /// Combina tutti i flussi in un'unica fotografia filtrata per il partner che
 /// sta guardando. Tutta la UI e i motori di calcolo partono da qui.
 ///
@@ -465,7 +592,7 @@ final class FinanceDataProvider
   }
 }
 
-String _$financeDataHash() => r'9298b037df870ec20d5111a1d76d3ccd333ba289';
+String _$financeDataHash() => r'864e1fbbc55f1a590dcb607e5a2a01d678e49850';
 
 /// Accesso diretto ai dati quando la UI è già dentro il ramo "data".
 

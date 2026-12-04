@@ -1410,5 +1410,437 @@
   "demoOliveOil": "Olio extravergine",
   "demoBread": "Pane integrale",
   "languageDemoTitle": "Tradurre anche i dati demo?",
-  "languageDemoMessage": "I dati di esempio sono stati creati in un'altra lingua: possono essere rigenerati nella lingua appena scelta."
+  "languageDemoMessage": "I dati di esempio sono stati creati in un'altra lingua: possono essere rigenerati nella lingua appena scelta.",
+  "instrumentEtf": "ETF",
+  "instrumentStock": "Azione",
+  "instrumentBond": "Obbligazione",
+  "instrumentCrypto": "Crypto / ETC",
+  "instrumentFund": "Fondo",
+  "instrumentOther": "Altro",
+  "marketOpen": "Mercato aperto",
+  "marketPre": "Pre-mercato",
+  "marketAfterHours": "After-hours",
+  "marketClosed": "Mercato chiuso",
+  "marketUnknown": "Quotazione non disponibile",
+  "portfolioTitle": "Portafoglio titoli",
+  "portfolioHoldingsValue": "Controvalore titoli",
+  "portfolioCash": "Liquidità non investita",
+  "portfolioCashAdjust": "Aggiorna liquidità",
+  "portfolioCashAdjustHint": "Inserisci la liquidità disponibile sul conto: la differenza viene registrata come rettifica.",
+  "portfolioCashUpdated": "Liquidità aggiornata",
+  "portfolioTotal": "Valore totale del conto",
+  "portfolioToday": "Oggi",
+  "portfolioGain": "Plus/minus latente",
+  "portfolioCostBasis": "Costo di carico",
+  "portfolioEmptyTitle": "Nessuno strumento",
+  "portfolioEmptyMessage": "Aggiungi ETF, azioni, obbligazioni o crypto: il valore del conto seguirà le quotazioni di mercato.",
+  "portfolioAdd": "Aggiungi strumento",
+  "portfolioUpdatedAt": "Prezzi delle {time}",
+  "@portfolioUpdatedAt": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "portfolioRefreshing": "Aggiornamento quotazioni…",
+  "portfolioStale": "Quotazioni non aggiornate: uso l'ultimo prezzo salvato.",
+  "portfolioRateLimited": "Troppe richieste alle fonti di mercato: riprovo tra qualche minuto.",
+  "portfolioBalanceOnlyNote": "Conto \"Solo saldo\" di {name}: vedi il valore totale, non gli strumenti.",
+  "@portfolioBalanceOnlyNote": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "portfolioPositions": "{count, plural, =1{1 strumento} other{{count} strumenti}}",
+  "@portfolioPositions": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "portfolioSourceManual": "Prezzo manuale",
+  "portfolioSourceCost": "Al prezzo di carico",
+  "portfolioSourceNone": "Senza prezzo",
+  "portfolioFxMissing": "Cambio non disponibile",
+  "portfolioLiveData": "Quotazioni: Yahoo Finance, BCE, CoinGecko",
+  "portfolioQuantity": "Quantità",
+  "portfolioQuantityBondHint": "Obbligazioni: valore nominale (es. 10.000)",
+  "portfolioAvgCost": "Prezzo medio di carico (PMC)",
+  "portfolioAvgCostShort": "PMC",
+  "portfolioAvgCostHint": "Facoltativo, in euro per quota (commissioni incluse): serve per la plusvalenza.",
+  "portfolioBondPriceHint": "Obbligazioni: prezzo in % del nominale (es. 98,45)",
+  "portfolioPrice": "Prezzo",
+  "portfolioPriceInEur": "≈ {price} in euro",
+  "@portfolioPriceInEur": {
+    "placeholders": {
+      "price": {}
+    }
+  },
+  "portfolioMarketValue": "Controvalore",
+  "portfolioQuantityValue": "{quantity} quote",
+  "@portfolioQuantityValue": {
+    "placeholders": {
+      "quantity": {}
+    }
+  },
+  "holdingSearchHint": "Cerca per nome, ticker o ISIN",
+  "holdingSearchEmpty": "Nessun risultato: puoi inserire lo strumento a mano.",
+  "holdingSearchError": "Ricerca non disponibile: controlla la connessione o inserisci il ticker a mano.",
+  "holdingSearchSearching": "Ricerca in corso…",
+  "holdingManualEntry": "Inserisci a mano",
+  "holdingSymbol": "Ticker / Simbolo",
+  "holdingSymbolHint": "Es. VWCE.DE, SWDA.MI, AAPL, BTC-EUR (vuoto se non quotato online)",
+  "holdingName": "Nome dello strumento",
+  "holdingType": "Tipologia",
+  "holdingCurrency": "Valuta di quotazione",
+  "holdingManualPrice": "Prezzo attuale (manuale)",
+  "holdingManualPriceHint": "Usato se lo strumento non ha una quotazione online",
+  "holdingDeductCash": "Scala il costo dalla liquidità del conto",
+  "holdingDeductCashHint": "La liquidità scende del costo (quantità × PMC) e il totale del conto non cambia. Disattiva se la posizione non era compresa nel saldo.",
+  "holdingNew": "Nuovo strumento",
+  "holdingEdit": "Modifica strumento",
+  "holdingSaved": "{name} aggiunto al portafoglio",
+  "@holdingSaved": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "holdingUpdated": "Strumento aggiornato",
+  "holdingDeleteConfirm": "Eliminare {name}?",
+  "@holdingDeleteConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "holdingDeleteMessage": "La posizione esce dal portafoglio. Le compravendite registrate restano tra i movimenti del conto.",
+  "holdingDeleted": "Strumento eliminato",
+  "holdingErrorName": "Inserisci il nome o il ticker dello strumento",
+  "holdingErrorQuantity": "Inserisci una quantità maggiore di zero",
+  "holdingErrorCurrency": "Valuta non valida (es. EUR, USD)",
+  "holdingErrorDuplicate": "{symbol} è già nel portafoglio: usa \"Acquista\" per aumentare la posizione.",
+  "@holdingErrorDuplicate": {
+    "placeholders": {
+      "symbol": {}
+    }
+  },
+  "holdingBuy": "Acquista",
+  "holdingSell": "Vendi",
+  "holdingPosition": "La tua posizione",
+  "holdingTrades": "Operazioni",
+  "holdingNoTrades": "Nessuna compravendita registrata",
+  "holdingLastPrice": "Ultimo prezzo",
+  "tradeBuyTitle": "Acquisto · {name}",
+  "@tradeBuyTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "tradeSellTitle": "Vendita · {name}",
+  "@tradeSellTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "tradeQuantity": "Quote",
+  "tradeAvailable": "Disponibili: {quantity}",
+  "@tradeAvailable": {
+    "placeholders": {
+      "quantity": {}
+    }
+  },
+  "tradeSellAll": "Vendi tutto",
+  "tradePrice": "Prezzo per quota (€)",
+  "tradeFees": "Commissioni (€)",
+  "tradeTotalBuy": "Totale da pagare",
+  "tradeTotalSell": "Incasso netto",
+  "tradeFunding": "Fondi da",
+  "tradeFundingCash": "Liquidità del conto",
+  "tradeFundingTransferHint": "Viene registrato anche il giroconto da {account}",
+  "@tradeFundingTransferHint": {
+    "placeholders": {
+      "account": {}
+    }
+  },
+  "tradeErrorQuantity": "Quantità non valida",
+  "tradeErrorTooMany": "Puoi vendere al massimo {quantity} quote",
+  "@tradeErrorTooMany": {
+    "placeholders": {
+      "quantity": {}
+    }
+  },
+  "tradeErrorPrice": "Inserisci il prezzo per quota",
+  "tradeSavedBuy": "Acquisto registrato: {quantity} quote di {name}",
+  "@tradeSavedBuy": {
+    "placeholders": {
+      "quantity": {},
+      "name": {}
+    }
+  },
+  "tradeSavedSell": "Vendita registrata: {quantity} quote di {name}",
+  "@tradeSavedSell": {
+    "placeholders": {
+      "quantity": {},
+      "name": {}
+    }
+  },
+  "tradeRealizedGain": "Plusvalenza realizzata: {amount}",
+  "@tradeRealizedGain": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "tradeMarketPrice": "Prezzo di mercato: {price}",
+  "@tradeMarketPrice": {
+    "placeholders": {
+      "price": {}
+    }
+  },
+  "tradeBuyMerchant": "Acquisto {name}",
+  "@tradeBuyMerchant": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "tradeSellMerchant": "Vendita {name}",
+  "@tradeSellMerchant": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "tradeNote": "{quantity} quote × {price}",
+  "@tradeNote": {
+    "placeholders": {
+      "quantity": {},
+      "price": {}
+    }
+  },
+  "tradeTransferMerchant": "Giroconto per acquisto {name}",
+  "@tradeTransferMerchant": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "txKindBuy": "Acquisto quote",
+  "txKindSell": "Vendita quote",
+  "accountBalanceNow": "Saldo attuale",
+  "accountRecent": "Ultimi movimenti del conto",
+  "accountNoActivity": "Nessun movimento su questo conto",
+  "accountNotFound": "Conto non disponibile",
+  "accountsOverviewTitle": "I vostri conti",
+  "accountsOverviewMine": "I miei conti",
+  "privacyOnlyYou": "Visibile solo a te",
+  "privacyPartnerSeesTotal": "{name} vede solo il saldo",
+  "@privacyPartnerSeesTotal": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "privacyPartnerSeesAll": "Visibile anche a {name}",
+  "@privacyPartnerSeesAll": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "privacyJoint": "Conto di coppia",
+  "privacyYouSeeTotal": "Vedi solo il saldo",
+  "privacySharedWithYou": "Condiviso con te",
+  "salaryDayTitle": "Giorno di stipendio!",
+  "salaryDayTitleOf": "Giorno di stipendio di {name}!",
+  "@salaryDayTitleOf": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "salaryConfirmPrompt": "Conferma l'importo netto accreditato su {account}.",
+  "@salaryConfirmPrompt": {
+    "placeholders": {
+      "account": {}
+    }
+  },
+  "salaryExpected": "Netto atteso",
+  "salaryConfirmAmount": "Conferma {amount}",
+  "@salaryConfirmAmount": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "salaryLater": "Più tardi",
+  "salaryAnticipated": "Accredito anticipato a {day}: il giorno di paga cade nel weekend o in un festivo.",
+  "@salaryAnticipated": {
+    "placeholders": {
+      "day": {}
+    }
+  },
+  "salaryWaiting": "{days, plural, =1{Da confermare da 1 giorno} other{Da confermare da {days} giorni}}",
+  "@salaryWaiting": {
+    "placeholders": {
+      "days": {
+        "type": "num"
+      }
+    }
+  },
+  "salarySheetTitle": "Stipendio di {month}",
+  "@salarySheetTitle": {
+    "placeholders": {
+      "month": {}
+    }
+  },
+  "salaryAmountLabel": "Netto accreditato",
+  "salaryAccountLabel": "Accreditato su",
+  "salaryCreditDate": "Accredito del {day}",
+  "@salaryCreditDate": {
+    "placeholders": {
+      "day": {}
+    }
+  },
+  "salaryExtrasIncluded": "Comprende {extras}",
+  "@salaryExtrasIncluded": {
+    "placeholders": {
+      "extras": {}
+    }
+  },
+  "salaryDelta": "{delta} rispetto all'atteso",
+  "@salaryDelta": {
+    "placeholders": {
+      "delta": {}
+    }
+  },
+  "salaryDeltaHint": "Straordinari, bonus, rimborsi o trattenute? Modifica pure l'importo.",
+  "salaryNotReceived": "Non è arrivato",
+  "salaryNotReceivedConfirm": "Segnare lo stipendio come non arrivato?",
+  "salaryNotReceivedMessage": "Questo mese lo stipendio conterà zero e l'eventuale accredito registrato in automatico viene eliminato.",
+  "salaryConfirmed": "Stipendio confermato: Budget libero e Capacità PAC aggiornati",
+  "salaryMarkedMissing": "Stipendio segnato come non arrivato",
+  "salaryConfirmedBadge": "Confermato",
+  "salaryMissingBadge": "Non arrivato",
+  "salaryPendingBadge": "Da confermare",
+  "salaryBudgetDetail": "Confermato · accreditato il {day}",
+  "@salaryBudgetDetail": {
+    "placeholders": {
+      "day": {}
+    }
+  },
+  "salaryBudgetMissing": "Non arrivato questo mese",
+  "salaryMerchantWithExtras": "{label} + {extras}",
+  "@salaryMerchantWithExtras": {
+    "placeholders": {
+      "label": {},
+      "extras": {}
+    }
+  },
+  "salaryErrorAccount": "Scegli il conto di accredito",
+  "salaryMonthStatus": "{month}: {status}",
+  "@salaryMonthStatus": {
+    "placeholders": {
+      "month": {},
+      "status": {}
+    }
+  },
+  "notifSalaryBody": "Conferma l'importo netto accreditato (atteso {amount}).",
+  "@notifSalaryBody": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "notifSalaryReminderTitle": "Stipendio da confermare",
+  "notifSalaryReminderBody": "{label} di {month}: tocca per confermare l'importo reale.",
+  "@notifSalaryReminderBody": {
+    "placeholders": {
+      "label": {},
+      "month": {}
+    }
+  },
+  "homeSectionActions": "Da fare",
+  "homeSectionAccounts": "Conti e coppia",
+  "homeShortcuts": "Scorciatoie",
+  "homeRefreshed": "Dati aggiornati",
+  "homeQuotesFailed": "Dati aggiornati, quotazioni non disponibili",
+  "monthCloseTitle": "Chiusura di {month}",
+  "@monthCloseTitle": {
+    "placeholders": {
+      "month": {}
+    }
+  },
+  "monthCloseInProgress": "{days, plural, =0{Ultimo giorno del mese} =1{Manca 1 giorno} other{Mancano {days} giorni}}",
+  "@monthCloseInProgress": {
+    "placeholders": {
+      "days": {
+        "type": "num"
+      }
+    }
+  },
+  "monthCloseIncome": "Entrate reali",
+  "monthCloseExpenses": "Spese",
+  "monthCloseSaved": "Risparmiato",
+  "monthCloseSavingsRate": "Tasso di risparmio {rate}",
+  "@monthCloseSavingsRate": {
+    "placeholders": {
+      "rate": {}
+    }
+  },
+  "monthCloseOverspent": "Spese oltre le entrate di {amount}",
+  "@monthCloseOverspent": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "monthCloseTopCategories": "Dove sono andati i soldi",
+  "monthCloseNoData": "Ancora nessun movimento questo mese",
+  "txFilterPerson": "Persona",
+  "txFilterType": "Tipo",
+  "txTypePersonal": "Personale",
+  "txTypeCouple": "Di coppia",
+  "txTypeTransfer": "Giroconti",
+  "txTypeIncome": "Entrate",
+  "txTypeInvest": "Titoli",
+  "txFiltersActive": "{count, plural, =1{1 filtro attivo} other{{count} filtri attivi}}",
+  "@txFiltersActive": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "txResults": "{count, plural, =0{Nessun risultato} =1{1 movimento} other{{count} movimenti}}",
+  "@txResults": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "txEditFromDetail": "Questo movimento si gestisce dalla sua scheda",
+  "txPersonalTitle": "Spesa personale",
+  "txPersonalDesc": "Solo tua: non entra nel \"Chi deve cosa\"",
+  "txCoupleTitle": "Spesa di coppia",
+  "txCoupleDesc": "Divisa con {name}: entra nel \"Chi deve cosa\"",
+  "@txCoupleDesc": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "txTransferHint": "Sposta denaro tra due conti: non conta né come entrata né come spesa.",
+  "scheduledDeleted": "Spesa programmata eliminata",
+  "tradeRealizedLabel": "Plusvalenza realizzata",
+  "accountTransferFrom": "Giroconto",
+  "accountSplitCash": "Liquidità {cash} · Titoli {holdings}",
+  "@accountSplitCash": {
+    "placeholders": {
+      "cash": {},
+      "holdings": {}
+    }
+  },
+  "accountSeeActivity": "Tutti i movimenti del conto",
+  "monthCloseExpected": "+{amount} attesi",
+  "@monthCloseExpected": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "monthCloseAwaiting": "Entrate previste ancora in arrivo: {amount}",
+  "@monthCloseAwaiting": {
+    "placeholders": {
+      "amount": {}
+    }
+  }
 }

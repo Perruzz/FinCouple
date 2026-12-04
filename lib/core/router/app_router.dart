@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../features/accounts/presentation/account_detail_screen.dart';
 import '../../features/analytics/presentation/analytics_screen.dart';
 import '../../features/calendar_forecast/presentation/calendar_screen.dart';
 import '../../features/calendar_forecast/presentation/scheduled_detail_screen.dart';
@@ -179,7 +180,9 @@ GoRouter appRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: '/transactions',
-                builder: (context, state) => const TransactionsScreen(),
+                builder: (context, state) => TransactionsScreen(
+                  initialAccountId: state.uri.queryParameters['account'],
+                ),
                 routes: [
                   _route(
                     ':id',
@@ -239,6 +242,10 @@ GoRouter appRouter(Ref ref) {
 
       // ------------------------------------------------------- schermate piene
       _route('/analytics', (s) => const AnalyticsScreen()),
+      _route(
+        '/accounts/:id',
+        (s) => AccountDetailScreen(accountId: s.pathParameters['id']!),
+      ),
       _route('/net-worth', (s) => const NetWorthScreen()),
       _route(
         '/scanner',

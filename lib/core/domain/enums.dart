@@ -77,7 +77,11 @@ enum AccountType {
   creditCard(AppIcons.duoCardholder, isLiability: true),
   loan(AppIcons.duoLoan, isLiability: true);
 
-  const AccountType(this.icon, {this.isLiquid = false, this.isLiability = false});
+  const AccountType(
+    this.icon, {
+    this.isLiquid = false,
+    this.isLiability = false,
+  });
 
   final IconData icon;
 
@@ -315,3 +319,68 @@ enum WishlistType {
 
 /// Ambito di calcolo: io, il partner o la coppia nel suo insieme.
 enum BudgetScope { me, partner, couple }
+
+/// Tipologia di strumento finanziario in un Conto Titoli.
+enum InstrumentType {
+  etf(AppIcons.duoInvestment),
+  stock(AppIcons.duoStock),
+  bond(AppIcons.duoBond),
+  crypto(AppIcons.duoCrypto),
+  fund(AppIcons.duoReport),
+  other(AppIcons.duoCoins);
+
+  const InstrumentType(this.icon);
+  final IconData icon;
+
+  String get label {
+    final l10n = L10n.current;
+    return switch (this) {
+      etf => l10n.instrumentEtf,
+      stock => l10n.instrumentStock,
+      bond => l10n.instrumentBond,
+      crypto => l10n.instrumentCrypto,
+      fund => l10n.instrumentFund,
+      other => l10n.instrumentOther,
+    };
+  }
+
+  /// Le obbligazioni (es. BTP) si quotano in percentuale del nominale: la
+  /// quantità è il valore nominale e un prezzo di 98,45 vale il 98,45%.
+  double get priceFactor => this == bond ? 0.01 : 1;
+
+  /// Mercato aperto 24 ore su 24, 7 giorni su 7.
+  bool get tradesAroundTheClock => this == crypto;
+
+  /// Tipologia a partire dal `quoteType` di Yahoo Finance.
+  static InstrumentType fromYahoo(String? quoteType) =>
+      switch ((quoteType ?? '').toUpperCase()) {
+        'ETF' => etf,
+        'EQUITY' => stock,
+        'CRYPTOCURRENCY' => crypto,
+        'MUTUALFUND' => fund,
+        'BOND' => bond,
+        _ => other,
+      };
+}
+
+/// Stato della borsa su cui è quotato uno strumento.
+enum MarketState {
+  open,
+  preMarket,
+  afterHours,
+  closed,
+  unknown;
+
+  bool get isOpen => this == open;
+
+  String get label {
+    final l10n = L10n.current;
+    return switch (this) {
+      open => l10n.marketOpen,
+      preMarket => l10n.marketPre,
+      afterHours => l10n.marketAfterHours,
+      closed => l10n.marketClosed,
+      unknown => l10n.marketUnknown,
+    };
+  }
+}

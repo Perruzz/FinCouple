@@ -18,6 +18,7 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/form_fields.dart';
 import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/sheets.dart';
+import '../../salary/domain/salary_engine.dart';
 
 /// Stipendi ed entrate versionati: un aumento crea una nuova versione dalla
 /// data scelta, i mesi passati restano invariati.
@@ -66,10 +67,7 @@ class _PartnerIncomes extends StatelessWidget {
       (Income i) => i.seriesId,
     );
     if (bySeries.isEmpty) {
-      return Text(
-        context.l10n.incomesNone,
-        style: context.text.bodySmall,
-      );
+      return Text(context.l10n.incomesNone, style: context.text.bodySmall);
     }
     final canEdit = IncomesSettingsScreen._canEdit(data, partnerId);
     return Column(
@@ -142,6 +140,8 @@ class _SeriesCard extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 6),
+          if (current.kind == IncomeKind.salary && !ended)
+            _MonthStatus(data: data, income: current),
           Text(
             [
               if (ended) l10n.incomesEndedOn(Dates.dayYear(current.validTo!)),
@@ -182,6 +182,49 @@ class _SeriesCard extends ConsumerWidget {
               ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// Stato dello stipendio del mese: confermato (con l'importo reale), non
+/// arrivato o ancora da confermare.
+class _MonthStatus extends StatelessWidget {
+  const _MonthStatus({required this.data, required this.income});
+
+  final FinanceData data;
+  final Income income;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final partner = data.partnerById(income.partnerId);
+    if (partner == null || income.accountId == null) {
+      return const SizedBox.shrink();
+    }
+    final o = SalaryEngine(data).currentMonth(partner, income.seriesId);
+    if (o == null || data.today.isBefore(o.creditDate)) {
+      return const SizedBox.shrink();
+    }
+    final c = o.confirmation;
+    final (label, color, icon) = c == null
+        ? (l10n.salaryPendingBadge, context.fin.warning, AppIcons.pending)
+        : c.isReceived
+        ? (
+            '${l10n.salaryConfirmedBadge} · ${context.money(c.amountCents)}',
+            context.fin.positive,
+            AppIcons.checkCircle,
+          )
+        : (l10n.salaryMissingBadge, context.fin.negative, AppIcons.close);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: StatusPill(
+          l10n.salaryMonthStatus(Dates.monthName(o.month), label),
+          color: color,
+          icon: icon,
+        ),
       ),
     );
   }

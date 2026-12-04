@@ -147,6 +147,7 @@ class AppSettings {
     required this.notificationsEnabled,
     required this.hapticsEnabled,
     this.lastAccountId,
+    this.lastSharedAccountId,
     this.lastCategory,
   });
 
@@ -175,6 +176,9 @@ class AppSettings {
 
   /// Ultimo conto e macroarea usati nell'inserimento rapido.
   final String? lastAccountId;
+
+  /// Ultimo conto usato per una spesa di coppia (di solito il cointestato).
+  final String? lastSharedAccountId;
   final String? lastCategory;
 
   AppSettings copyWith({
@@ -188,6 +192,7 @@ class AppSettings {
     bool? notificationsEnabled,
     bool? hapticsEnabled,
     String? lastAccountId,
+    String? lastSharedAccountId,
     String? lastCategory,
   }) => AppSettings(
     palette: palette ?? this.palette,
@@ -200,6 +205,7 @@ class AppSettings {
     notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
     hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
     lastAccountId: lastAccountId ?? this.lastAccountId,
+    lastSharedAccountId: lastSharedAccountId ?? this.lastSharedAccountId,
     lastCategory: lastCategory ?? this.lastCategory,
   );
 }
@@ -218,6 +224,7 @@ class SettingsController extends _$SettingsController {
   static const _kNotifications = 'settings.notifications';
   static const _kHaptics = 'settings.haptics';
   static const _kLastAccount = 'settings.last_account';
+  static const _kLastSharedAccount = 'settings.last_shared_account';
   static const _kLastCategory = 'settings.last_category';
 
   SharedPreferences get _prefs => ref.read(sharedPreferencesProvider);
@@ -238,6 +245,7 @@ class SettingsController extends _$SettingsController {
       notificationsEnabled: prefs.getBool(_kNotifications) ?? true,
       hapticsEnabled: prefs.getBool(_kHaptics) ?? true,
       lastAccountId: prefs.getString(_kLastAccount),
+      lastSharedAccountId: prefs.getString(_kLastSharedAccount),
       lastCategory: prefs.getString(_kLastCategory),
     );
   }
@@ -287,9 +295,24 @@ class SettingsController extends _$SettingsController {
     await _prefs.setBool(_kHaptics, enabled);
   }
 
-  Future<void> rememberQuickAdd({String? accountId, String? category}) async {
-    state = state.copyWith(lastAccountId: accountId, lastCategory: category);
-    if (accountId != null) await _prefs.setString(_kLastAccount, accountId);
+  /// Ricorda conto e macroarea dell'ultimo inserimento: le spese di coppia
+  /// hanno un conto a parte, così la prossima si apre già sul cointestato.
+  Future<void> rememberQuickAdd({
+    String? accountId,
+    String? category,
+    bool shared = false,
+  }) async {
+    state = state.copyWith(
+      lastAccountId: shared ? null : accountId,
+      lastSharedAccountId: shared ? accountId : null,
+      lastCategory: category,
+    );
+    if (accountId != null) {
+      await _prefs.setString(
+        shared ? _kLastSharedAccount : _kLastAccount,
+        accountId,
+      );
+    }
     if (category != null) await _prefs.setString(_kLastCategory, category);
   }
 }

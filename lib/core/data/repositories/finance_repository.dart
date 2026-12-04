@@ -4,6 +4,8 @@ import '../../domain/entities/entities.dart';
 import '../../domain/enums.dart';
 import '../../domain/ids.dart';
 import '../../l10n/l10n.dart';
+import '../../utils/dates.dart';
+import '../../utils/working_days.dart';
 import '../local/app_database.dart';
 
 /// Insieme di entità da scrivere in un'unica transazione (seed demo,
@@ -20,6 +22,9 @@ class EntityBundle {
     this.transactions = const [],
     this.receipts = const [],
     this.wishlist = const [],
+    this.holdings = const [],
+    this.confirmations = const [],
+    this.quotes = const [],
   });
 
   final List<Couple> couples;
@@ -32,6 +37,11 @@ class EntityBundle {
   final List<FinTransaction> transactions;
   final List<Receipt> receipts;
   final List<WishlistItem> wishlist;
+  final List<Holding> holdings;
+  final List<IncomeConfirmation> confirmations;
+
+  /// Quotazioni iniziali della cache locale (non sincronizzate).
+  final List<MarketQuote> quotes;
 }
 
 /// Repository offline-first: il database locale (drift) è l'unica fonte di
@@ -134,6 +144,21 @@ class FinanceRepository {
             ]))
           .watch();
 
+  Stream<List<Holding>> watchHoldings(String coupleId) =>
+      (_db.select(_db.holdings)
+            ..where((t) => t.coupleId.equals(coupleId) & t.deletedAt.isNull())
+            ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
+          .watch();
+
+  Stream<List<IncomeConfirmation>> watchConfirmations(String coupleId) =>
+      (_db.select(_db.incomeConfirmations)
+            ..where((t) => t.coupleId.equals(coupleId) & t.deletedAt.isNull())
+            ..orderBy([(t) => OrderingTerm.asc(t.month)]))
+          .watch();
+
+  Stream<List<MarketQuote>> watchQuotes() =>
+      _db.select(_db.marketQuotes).watch();
+
   // ------------------------------------------------------------------ read
   Future<Couple?> getCouple(String id) => (_db.select(
     _db.couples,
@@ -163,6 +188,16 @@ class FinanceRepository {
 
   Future<Goal?> getGoal(String id) =>
       (_db.select(_db.goals)..where((t) => t.id.equals(id))).getSingleOrNull();
+
+  Future<Holding?> getHolding(String id) => (_db.select(
+    _db.holdings,
+  )..where((t) => t.id.equals(id))).getSingleOrNull();
+
+  Future<IncomeConfirmation?> getConfirmation(String id) => (_db.select(
+    _db.incomeConfirmations,
+  )..where((t) => t.id.equals(id))).getSingleOrNull();
+
+  Future<List<MarketQuote>> getQuotes() => _db.select(_db.marketQuotes).get();
 
   Future<bool> hasAnyCouple() async =>
       (await _db.select(_db.couples).get()).isNotEmpty;
@@ -268,6 +303,38 @@ class FinanceRepository {
     await _afterWrite(w.tableName, w.id);
   }
 
+  Future<void> saveHolding(Holding h) async {
+    final row = h.copyWith(updatedAt: _stamp());
+    await _db.into(_db.holdings).insertOnConflictUpdate(row.toInsertable());
+    await _afterWrite(h.tableName, h.id);
+  }
+
+  Future<void> saveConfirmation(IncomeConfirmation c) async {
+    final row = c.copyWith(updatedAt: _stamp());
+    await _db
+        .into(_db.incomeConfirmations)
+        .insertOnConflictUpdate(row.toInsertable());
+    await _afterWrite(c.tableName, c.id);
+  }
+
+  /// Aggiorna la cache delle quotazioni (solo locale, mai sincronizzata).
+  Future<void> saveQuotes(Iterable<MarketQuote> quotes) async {
+    if (quotes.isEmpty) return;
+    await _db.batch((b) {
+      for (final q in quotes) {
+        b.insert(
+          _db.marketQuotes,
+          q.toInsertable(),
+          mode: InsertMode.insertOrReplace,
+        );
+      }
+    });
+  }
+
+  /// Esegue più scritture in un'unica transazione del database locale.
+  Future<T> inTransaction<T>(Future<T> Function() action) =>
+      _db.transaction(action);
+
   // ------------------------------------------------------- soft delete
   Future<void> deleteTransaction(FinTransaction t) async {
     await _db.transaction(() async {
@@ -300,6 +367,9 @@ class FinanceRepository {
   Future<void> deleteIncome(Income i) =>
       saveIncome(i.copyWith(deletedAt: DateTime.now()));
 
+  Future<void> deleteHolding(Holding h) =>
+      saveHolding(h.copyWith(deletedAt: DateTime.now()));
+
   /// Un conto con movimenti viene archiviato (chiuso) per non perdere lo storico.
   Future<void> archiveAccount(Account a) =>
       saveAccount(a.copyWith(archivedAt: DateTime.now()));
@@ -321,35 +391,43 @@ class FinanceRepository {
   /// Vero se il conto compare in movimenti, entrate, ricorrenze o spese
   /// programmate non eliminate.
   Future<bool> isAccountInUse(String accountId) async {
-    final tx = await (_db.select(_db.transactions)
-          ..where(
-            (t) =>
-                (t.accountId.equals(accountId) |
-                    t.toAccountId.equals(accountId)) &
-                t.deletedAt.isNull(),
-          )
-          ..limit(1))
-        .get();
+    final tx =
+        await (_db.select(_db.transactions)
+              ..where(
+                (t) =>
+                    (t.accountId.equals(accountId) |
+                        t.toAccountId.equals(accountId)) &
+                    t.deletedAt.isNull(),
+              )
+              ..limit(1))
+            .get();
     if (tx.isNotEmpty) return true;
-    final incomes = await (_db.select(_db.incomes)
-          ..where((t) => t.accountId.equals(accountId) & t.deletedAt.isNull())
-          ..limit(1))
-        .get();
+    final incomes =
+        await (_db.select(_db.incomes)
+              ..where(
+                (t) => t.accountId.equals(accountId) & t.deletedAt.isNull(),
+              )
+              ..limit(1))
+            .get();
     if (incomes.isNotEmpty) return true;
-    final rules = await (_db.select(_db.recurringRules)
-          ..where(
-            (t) =>
-                (t.accountId.equals(accountId) |
-                    t.toAccountId.equals(accountId)) &
-                t.deletedAt.isNull(),
-          )
-          ..limit(1))
-        .get();
+    final rules =
+        await (_db.select(_db.recurringRules)
+              ..where(
+                (t) =>
+                    (t.accountId.equals(accountId) |
+                        t.toAccountId.equals(accountId)) &
+                    t.deletedAt.isNull(),
+              )
+              ..limit(1))
+            .get();
     if (rules.isNotEmpty) return true;
-    final scheduled = await (_db.select(_db.scheduledExpenses)
-          ..where((t) => t.accountId.equals(accountId) & t.deletedAt.isNull())
-          ..limit(1))
-        .get();
+    final scheduled =
+        await (_db.select(_db.scheduledExpenses)
+              ..where(
+                (t) => t.accountId.equals(accountId) & t.deletedAt.isNull(),
+              )
+              ..limit(1))
+            .get();
     return scheduled.isNotEmpty;
   }
 
@@ -449,12 +527,24 @@ class FinanceRepository {
       for (final w in bundle.wishlist) {
         await saveWishlistItem(w);
       }
+      for (final h in bundle.holdings) {
+        await saveHolding(h);
+      }
+      for (final c in bundle.confirmations) {
+        await saveConfirmation(c);
+      }
     });
+    await saveQuotes(bundle.quotes);
     onLocalWrite?.call();
   }
 
   /// Registra le occorrenze maturate di ricorrenze e stipendi (idempotente:
   /// gli ID deterministici impediscono i doppioni anche tra due telefoni).
+  ///
+  /// Gli stipendi arrivano il giorno lavorativo precedente se il giorno di
+  /// paga cade nel weekend o in un festivo; i mesi già confermati
+  /// ([confirmedKeys], chiavi "serie|mese") non vengono toccati perché
+  /// l'accredito reale è già stato registrato dalla conferma.
   Future<int> postDueOccurrences({
     required List<RecurringRule> rules,
     required List<Income> incomes,
@@ -462,6 +552,7 @@ class FinanceRepository {
     required String fallbackPartnerId,
     required Map<String, Account> accounts,
     required int Function(int amount, SplitMode? mode, int? ratioBp) shareA,
+    Set<String> confirmedKeys = const {},
     DateTime? now,
   }) async {
     final today = DateTime(
@@ -542,7 +633,12 @@ class FinanceRepository {
           month.month,
           income.payDay > lastDay ? lastDay : income.payDay,
         );
-        if (!payDate.isAfter(today) &&
+        final creditDate = WorkingDays.onOrBefore(payDate);
+        final confirmed = confirmedKeys.contains(
+          '${income.seriesId}|${Dates.iso(DateTime(month.year, month.month))}',
+        );
+        if (!confirmed &&
+            !creditDate.isAfter(today) &&
             !payDate.isBefore(created) &&
             income.isValidOn(payDate)) {
           final entries = <(String, String?)>[
@@ -569,7 +665,7 @@ class FinanceRepository {
                 amountCents: income.amountCents,
                 accountId: income.accountId!,
                 partnerId: income.partnerId,
-                occurredOn: payDate,
+                occurredOn: creditDate,
                 merchant: label,
                 isShared: false,
                 shareACents: 0,

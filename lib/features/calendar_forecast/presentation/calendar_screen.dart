@@ -19,6 +19,7 @@ import '../application/forecast_providers.dart';
 import '../domain/forecast_engine.dart';
 import 'scheduled_expense_sheet.dart';
 import 'widgets/event_tile.dart';
+import 'widgets/swipeable_event_tile.dart';
 
 enum _View { day, timeline, forecast }
 
@@ -446,7 +447,8 @@ class _DayView extends StatelessWidget {
             padding: const EdgeInsets.all(8),
             child: Column(
               children: [
-                for (final e in events) EventTile(event: e, data: data),
+                for (final e in events)
+                  SwipeableEventTile(event: e, data: data),
               ],
             ),
           ),
@@ -523,7 +525,7 @@ class _TimelineView extends ConsumerWidget {
             child: Column(
               children: [
                 for (final e in entry.value)
-                  EventTile(event: e, data: data, showDate: true),
+                  SwipeableEventTile(event: e, data: data, showDate: true),
               ],
             ),
           ),
@@ -592,9 +594,7 @@ class _ForecastView extends ConsumerWidget {
               if (points.isEmpty)
                 SizedBox(
                   height: 120,
-                  child: Center(
-                    child: Text(context.l10n.calendarNoLiquid),
-                  ),
+                  child: Center(child: Text(context.l10n.calendarNoLiquid)),
                 )
               else
                 EuroLineChart(

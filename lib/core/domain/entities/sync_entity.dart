@@ -44,6 +44,16 @@ abstract final class Json {
     return null;
   }
 
+  static double toDouble(Object? raw, [double fallback = 0]) =>
+      toDoubleOrNull(raw) ?? fallback;
+
+  static double? toDoubleOrNull(Object? raw) {
+    if (raw == null) return null;
+    if (raw is num) return raw.toDouble();
+    if (raw is String) return double.tryParse(raw.replaceAll(',', '.'));
+    return null;
+  }
+
   static bool toBool(Object? raw, [bool fallback = false]) {
     if (raw is bool) return raw;
     if (raw is num) return raw != 0;

@@ -6,6 +6,7 @@ import '../../../core/domain/enums.dart';
 import '../../../core/domain/icon_keys.dart';
 import '../../../core/domain/ids.dart';
 import '../../../core/domain/macroarea.dart';
+import '../../../core/domain/portfolio.dart';
 import '../../../core/domain/split_calculator.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/utils/dates.dart';
@@ -83,7 +84,7 @@ class DemoSeed {
     _t.demoAccBrokerage,
     AccountType.investment,
     giulia,
-    380000,
+    15000,
     AccountVisibility.balanceOnly,
     3,
   );
@@ -156,6 +157,137 @@ class DemoSeed {
     createdAt: created,
     updatedAt: created,
   );
+
+  // ---------------------------------------------------------- conto titoli
+  /// Prezzi di mercato iniziali (cache locale): l'app li aggiorna dal vivo.
+  static const _vwcePrice = 169.34;
+  static const _aaplPriceUsd = 346.85;
+  static const _btcPrice = 47061.03;
+  static const _usdToEur = 0.9251;
+
+  /// Generatore separato: i prezzi simulati non alterano il resto della demo.
+  final math.Random _market = math.Random(42);
+
+  Holding _holding(
+    String symbol,
+    String name,
+    InstrumentType type,
+    String currency,
+    String exchange,
+    double quantity,
+    double avgCost,
+  ) => Holding(
+    id: Ids.newId(),
+    coupleId: coupleId,
+    accountId: gPac.id,
+    symbol: symbol,
+    name: name,
+    type: type,
+    currency: currency,
+    exchange: exchange,
+    quantity: quantity,
+    avgCost: avgCost,
+    createdAt: created,
+    updatedAt: created,
+  );
+
+  /// VWCE: posizione iniziale più un acquisto PAC ogni mese.
+  late Holding _vwce = _holding(
+    'VWCE.DE',
+    'Vanguard FTSE All-World UCITS ETF',
+    InstrumentType.etf,
+    'EUR',
+    'XETRA',
+    20,
+    118.40,
+  );
+
+  late final List<Holding> _otherHoldings = [
+    _holding(
+      'AAPL',
+      'Apple Inc.',
+      InstrumentType.stock,
+      'USD',
+      'NasdaqGS',
+      4,
+      162.30,
+    ),
+    _holding(
+      'BTC-EUR',
+      'Bitcoin EUR',
+      InstrumentType.crypto,
+      'EUR',
+      'CCC',
+      0.0125,
+      52800,
+    ),
+  ];
+
+  /// Prezzo simulato di VWCE in un mese passato (crescita media ~0,9% al
+  /// mese con oscillazioni), coerente con il prezzo attuale in cache.
+  late final Map<int, double> _vwceMonthly = () {
+    final months = Dates.monthDiff(start, now);
+    final prices = <int, double>{months: _vwcePrice * 0.985};
+    for (var i = months - 1; i >= 0; i--) {
+      final change = 0.009 + (_market.nextDouble() * 0.06 - 0.03);
+      prices[i] = prices[i + 1]! / (1 + change);
+    }
+    return prices;
+  }();
+
+  List<MarketQuote> get _quotes {
+    final fetched = Dates.addDays(now, -1).add(const Duration(hours: 21));
+    MarketQuote quote(
+      String symbol,
+      String currency,
+      double price,
+      double previous,
+      String exchange,
+      String type,
+    ) => MarketQuote(
+      symbol: symbol,
+      currency: currency,
+      price: price,
+      previousClose: previous,
+      marketState: MarketState.closed,
+      exchange: exchange,
+      instrumentType: type,
+      quoteTime: fetched,
+      fetchedAt: fetched,
+      source: 'demo',
+    );
+    return [
+      quote('VWCE.DE', 'EUR', _vwcePrice, 170.78, 'XETRA', 'ETF'),
+      quote('AAPL', 'USD', _aaplPriceUsd, 350.95, 'NasdaqGS', 'EQUITY'),
+      quote('BTC-EUR', 'EUR', _btcPrice, 48795.78, 'CCC', 'CRYPTOCURRENCY'),
+      MarketQuote(
+        symbol: MarketQuote.fxSymbol('USD'),
+        name: 'USD/EUR',
+        currency: 'EUR',
+        price: _usdToEur,
+        marketState: MarketState.unknown,
+        fetchedAt: fetched,
+        source: 'demo',
+      ),
+    ];
+  }
+
+  /// Acquisto mensile del PAC con la liquidità appena versata sul conto.
+  void _pacPurchase(DateTime day) {
+    final price = _vwceMonthly[Dates.monthDiff(start, day)] ?? _vwcePrice;
+    final quantity = (19990 / 100 / price * 10000).floorToDouble() / 10000;
+    final cost = (quantity * price * 100).round();
+    final trade = _tx(
+      kind: TxKind.adjustment,
+      amount: -cost,
+      account: gPac.id,
+      partner: giulia,
+      date: day,
+      merchant: _t.tradeBuyMerchant(_vwce.symbol),
+    ).copyWith(holdingId: _vwce.id, quantity: quantity);
+    _add(trade);
+    _vwce = PortfolioMath.applyBuy(_vwce, quantity, cost, now: day);
+  }
 
   // -------------------------------------------------------------- entrate
   late final String giuliaSalarySeries = Ids.newId();
@@ -341,14 +473,7 @@ class DemoSeed {
     _transferRule(_t.demoHouseShare, 95000, gMain.id, joint.id, 28, giulia),
     _transferRule(_t.demoHouseShare, 115000, mMain.id, joint.id, 11, marco),
     _transferRule(_t.demoEtfPlan, 20000, gMain.id, gPac.id, 28, giulia),
-    _transferRule(
-      _t.demoCarLoanPayment,
-      20000,
-      mMain.id,
-      mLoan.id,
-      15,
-      marco,
-    ),
+    _transferRule(_t.demoCarLoanPayment, 20000, mMain.id, mLoan.id, 15, marco),
     _transferRule(
       _t.demoSavingsTransfer,
       15000,
@@ -610,6 +735,8 @@ class DemoSeed {
         transactions: _transactions,
         receipts: _receipts,
         wishlist: _wishlist(),
+        holdings: [_vwce, ..._otherHoldings],
+        quotes: _quotes,
       ),
     );
   }
@@ -859,7 +986,6 @@ class DemoSeed {
   }
 
   void _generateDailyLife() {
-    var pacBalance = gPac.openingBalanceCents;
     var day = start;
     while (!day.isAfter(now)) {
       _postRecurringOf(day);
@@ -1090,26 +1216,9 @@ class DemoSeed {
         );
       }
 
-      // Rivalutazione mensile del PAC (andamento di mercato).
-      if (day.day == 28) {
-        pacBalance += 20000;
-        final change = (pacBalance * (_random.nextDouble() * 0.04 - 0.012))
-            .round();
-        if (change != 0) {
-          pacBalance += change;
-          _add(
-            _tx(
-              kind: TxKind.adjustment,
-              amount: change,
-              account: gPac.id,
-              partner: giulia,
-              date: day,
-              merchant: _t.demoPacRevaluation,
-              note: _t.demoMarketValueNote,
-            ),
-          );
-        }
-      }
+      // PAC: il versamento del 28 compra quote di VWCE (il valore del conto
+      // segue poi le quotazioni di mercato, niente rivalutazioni a mano).
+      if (day.day == 28) _pacPurchase(day);
 
       // Fine mese: bonifico di pareggio (non nel mese corrente).
       final isLastDay = day.day == Dates.daysInMonth(day.year, day.month);
@@ -1410,19 +1519,8 @@ class DemoSeed {
         priority: 1,
         note: _t.demoRobotVacuumNote,
       ),
-      w(
-        _t.demoEspresso,
-        WishlistType.wishlist,
-        marco,
-        cents: 45000,
-      ),
-      w(
-        _t.demoSofa,
-        WishlistType.wishlist,
-        giulia,
-        cents: 120000,
-        priority: 3,
-      ),
+      w(_t.demoEspresso, WishlistType.wishlist, marco, cents: 45000),
+      w(_t.demoSofa, WishlistType.wishlist, giulia, cents: 120000, priority: 3),
       w(
         'Smartwatch',
         WishlistType.gift,

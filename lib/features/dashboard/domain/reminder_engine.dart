@@ -7,6 +7,7 @@ import '../../../core/utils/money.dart';
 import '../../calendar_forecast/domain/forecast_engine.dart';
 import '../../couple_sync/domain/ledger_engine.dart';
 import '../../goals_pac/domain/goal_math.dart';
+import '../../salary/domain/salary_engine.dart';
 
 enum ReminderKind {
   convertEstimate,
@@ -249,12 +250,12 @@ class ReminderEngine {
       );
     }
 
-    // Stipendio in arrivo.
+    // Stipendio in arrivo (dal giorno dell'accredito c'è la card di conferma).
     for (final p in data.partners) {
       final next = forecast.nextSalary(p.id);
       if (next == null) continue;
       final days = Dates.daysBetween(_today, next.date);
-      if (days < 0 || days > 3) continue;
+      if (days < 1 || days > 3) continue;
       list.add(
         SmartReminder(
           id: 'salary-${p.id}-${Dates.iso(next.date)}',
@@ -362,6 +363,45 @@ class ReminderEngine {
           ),
         ),
       );
+    }
+
+    // Giorno di stipendio: conferma dell'importo netto accreditato, poi un
+    // promemoria al giorno finché non viene confermato (al massimo 2).
+    final salaries = SalaryEngine(data);
+    String salaryTitle(SalaryOccurrence o) => o.partner.id == data.me.id
+        ? l10n.salaryDayTitle
+        : l10n.salaryDayTitleOf(o.partner.displayName);
+    for (final o in salaries.upcoming()) {
+      if (o.creditDate.isAfter(limit)) continue;
+      list.add(
+        PlannedNotification(
+          key: 'salary-${o.key}',
+          date: o.creditDate,
+          title: salaryTitle(o),
+          body: l10n.notifSalaryBody(_money(o.expectedCents)),
+          allowLate: false,
+        ),
+      );
+    }
+    for (final o in salaries.pending(includeSnoozed: true)) {
+      for (var i = 1; i <= 2; i++) {
+        final when = Dates.addDays(_today, i);
+        if (when.isAfter(Dates.addDays(o.payDate, SalaryEngine.windowDays))) {
+          break;
+        }
+        list.add(
+          PlannedNotification(
+            key: 'salary-reminder-${o.key}-$i',
+            date: when,
+            title: l10n.notifSalaryReminderTitle,
+            body: l10n.notifSalaryReminderBody(
+              o.income.label,
+              Dates.monthName(o.month),
+            ),
+            allowLate: false,
+          ),
+        );
+      }
     }
 
     list.sort((a, b) => a.date.compareTo(b.date));

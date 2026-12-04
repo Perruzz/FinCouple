@@ -1,9 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:collection/collection.dart';
 
 import '../l10n/l10n.dart';
 import '../utils/dates.dart';
 import 'entities/entities.dart';
 import 'enums.dart';
+import 'portfolio.dart';
 import 'split_calculator.dart';
 
 /// Livello di accesso del visualizzatore a un conto.
@@ -29,6 +32,9 @@ class FinanceData {
     required this.allGoals,
     required this.allReceipts,
     required this.allWishlist,
+    this.allHoldings = const [],
+    this.confirmations = const [],
+    this.quotes = const {},
     DateTime? now,
   }) : partners = [...partners]
          ..sort((a, b) => a.role.index.compareTo(b.role.index)),
@@ -46,6 +52,15 @@ class FinanceData {
   final List<Goal> allGoals;
   final List<Receipt> allReceipts;
   final List<WishlistItem> allWishlist;
+
+  /// Posizioni dei Conti Titoli presenti sul telefono.
+  final List<Holding> allHoldings;
+
+  /// Stipendi confermati (importo netto reale del mese).
+  final List<IncomeConfirmation> confirmations;
+
+  /// Quotazioni e tassi di cambio in cache (chiave: ticker o `FX:<valuta>`).
+  final Map<String, MarketQuote> quotes;
   final DateTime now;
 
   DateTime get today => Dates.dateOnly(now);
@@ -258,15 +273,28 @@ class FinanceData {
     allTransactions,
   );
 
-  /// Saldo attuale. In cloud i conti "Solo saldo" del partner usano il saldo
-  /// pubblicato dal telefono del proprietario, perché i movimenti non
-  /// arrivano al dispositivo (le regole di Firestore li bloccano).
+  /// Saldo attuale: liquidità del conto più il controvalore dei titoli.
+  ///
+  /// In cloud i conti "Solo saldo" del partner usano il saldo pubblicato dal
+  /// telefono del proprietario (titoli inclusi), perché movimenti e posizioni
+  /// non arrivano al dispositivo (le regole di Firestore li bloccano).
   int balanceOf(String accountId) {
     final account = accountById[accountId];
     if (account == null) return 0;
-    if (mode == DataMode.cloud && accessFor(account) != AccountAccess.full) {
+    if (_usesPublishedBalance(account)) {
       return account.balanceCacheCents ?? _computedBalances[accountId] ?? 0;
     }
+    return cashBalanceOf(accountId) + holdingsValueOf(accountId);
+  }
+
+  bool _usesPublishedBalance(Account account) =>
+      mode == DataMode.cloud && accessFor(account) != AccountAccess.full;
+
+  /// Liquidità del conto (apertura + movimenti), senza i titoli.
+  int cashBalanceOf(String accountId) {
+    final account = accountById[accountId];
+    if (account == null) return 0;
+    if (_usesPublishedBalance(account)) return balanceOf(accountId);
     return _computedBalances[accountId] ?? account.openingBalanceCents;
   }
 
@@ -274,9 +302,8 @@ class FinanceData {
   int balanceAt(Account account, DateTime date) {
     final day = Dates.dateOnly(date);
     if (Dates.dateOnly(account.openingDate).isAfter(day)) return 0;
-    if (mode == DataMode.cloud && accessFor(account) != AccountAccess.full) {
-      return balanceOf(account.id);
-    }
+    if (_usesPublishedBalance(account)) return balanceOf(account.id);
+    if (!day.isBefore(today)) return balanceOf(account.id);
     var balance = account.openingBalanceCents;
     for (final t in allTransactions) {
       if (t.occurredOn.isAfter(day)) continue;
@@ -284,8 +311,80 @@ class FinanceData {
         balance += t.effectOn(account.id);
       }
     }
-    return balance;
+    return balance + _holdingsValueAt(account.id, day);
   }
+
+  // --------------------------------------------------------------- titoli
+  late final Map<String, List<Holding>> _holdingsByAccount = groupBy(
+    allHoldings.where((h) => h.deletedAt == null),
+    (Holding h) => h.accountId,
+  );
+
+  late final List<FinTransaction> _trades = allTransactions
+      .where((t) => t.isTrade)
+      .toList();
+
+  final Map<String, PortfolioSummary> _portfolioCache = {};
+
+  /// Posizioni visibili (il partner le vede solo se vede il conto per
+  /// intero: "Solo saldo" mostra il totale ma non gli strumenti).
+  late final List<Holding> holdings = allHoldings
+      .where((h) => h.deletedAt == null && _hasFullAccess(h.accountId))
+      .toList();
+
+  List<Holding> holdingsOf(String accountId) => _hasFullAccess(accountId)
+      ? (_holdingsByAccount[accountId] ?? const [])
+      : const [];
+
+  Holding? holdingById(String? id) =>
+      id == null ? null : allHoldings.firstWhereOrNull((h) => h.id == id);
+
+  HoldingValuation valuationOf(Holding h) => PortfolioMath.value(h, quotes);
+
+  /// Riepilogo del portafoglio di un conto (vuoto se non visibile).
+  PortfolioSummary portfolioOf(String accountId) {
+    if (!_hasFullAccess(accountId)) return PortfolioSummary.empty;
+    return _summaryOf(accountId);
+  }
+
+  PortfolioSummary _summaryOf(String accountId) => _portfolioCache.putIfAbsent(
+    accountId,
+    () => PortfolioMath.summarize(
+      _holdingsByAccount[accountId] ?? const [],
+      quotes,
+    ),
+  );
+
+  /// Controvalore dei titoli di un conto. Conta anche per i conti "Solo
+  /// saldo" (fa parte del saldo mostrato al partner), mai per quelli privati.
+  int holdingsValueOf(String accountId) {
+    final account = accountById[accountId];
+    if (account == null || accessFor(account) == AccountAccess.hidden) {
+      return 0;
+    }
+    return _summaryOf(accountId).valueCents;
+  }
+
+  /// Compravendite registrate su una posizione, dalla più recente.
+  List<FinTransaction> tradesOf(String holdingId) =>
+      _trades.where((t) => t.holdingId == holdingId).toList();
+
+  int _holdingsValueAt(String accountId, DateTime day) {
+    var total = 0;
+    for (final h in _holdingsByAccount[accountId] ?? const <Holding>[]) {
+      final qty = PortfolioMath.quantityAt(h, day, _trades);
+      if (qty <= PortfolioMath.epsilon) continue;
+      total += PortfolioMath.value(
+        h.copyWith(quantity: qty),
+        quotes,
+      ).valueCents;
+    }
+    return total;
+  }
+
+  /// Vero se ci sono strumenti con ticker da aggiornare.
+  bool get hasQuotedHoldings =>
+      allHoldings.any((h) => h.deletedAt == null && h.hasTicker);
 
   int totalBalance(Iterable<Account> list) =>
       list.fold(0, (sum, a) => sum + balanceOf(a.id));
@@ -356,17 +455,58 @@ class FinanceData {
     return sorted.firstWhereOrNull((v) => v.overlapsMonth(month));
   }
 
-  /// Entrate mensili attese per un partner nel mese indicato.
+  // ------------------------------------------------- stipendi confermati
+  late final Map<String, IncomeConfirmation> _confirmationByKey = {
+    for (final c in confirmations)
+      if (c.deletedAt == null) confirmationKey(c.seriesId, c.month): c,
+  };
+
+  /// Chiave "serie|mese" di una conferma.
+  static String confirmationKey(String seriesId, DateTime month) =>
+      '$seriesId|${Dates.iso(Dates.startOfMonth(month))}';
+
+  IncomeConfirmation? confirmationFor(String seriesId, DateTime month) =>
+      _confirmationByKey[confirmationKey(seriesId, month)];
+
+  /// Serie e mesi già confermati: la registrazione automatica li salta.
+  Set<String> get confirmedIncomeKeys => _confirmationByKey.keys.toSet();
+
+  /// Entrata di una versione nel mese: l'importo atteso, oppure quello reale
+  /// se lo stipendio del mese è stato confermato (la differenza rispetto
+  /// all'atteso si somma, così 13ª/14ª "spalmate" restano coerenti).
+  int incomeAmountForMonth(
+    Income v,
+    DateTime month, {
+    bool amortized = true,
+    bool useConfirmed = true,
+  }) {
+    final expected = v.amountForMonth(month, amortized: amortized);
+    if (!useConfirmed) return expected;
+    final c = confirmationFor(v.seriesId, month);
+    if (c == null) return expected;
+    if (!c.isReceived) return 0;
+    return math.max(0, expected + c.amountCents - c.expectedCents);
+  }
+
+  /// Entrate mensili per un partner nel mese indicato (reali se confermate).
   int monthlyIncomeOf(
     String partnerId,
     DateTime month, {
     bool amortized = true,
+    bool useConfirmed = true,
   }) {
     final bySeries = groupBy(incomesOf(partnerId), (Income i) => i.seriesId);
     var total = 0;
     for (final versions in bySeries.values) {
       final v = _versionForMonth(versions, month);
-      if (v != null) total += v.amountForMonth(month, amortized: amortized);
+      if (v != null) {
+        total += incomeAmountForMonth(
+          v,
+          month,
+          amortized: amortized,
+          useConfirmed: useConfirmed,
+        );
+      }
     }
     return total;
   }
@@ -386,10 +526,15 @@ class FinanceData {
     );
   }
 
-  /// Quota proporzionale di A calcolata sugli stipendi correnti.
+  /// Quota proporzionale di A calcolata sugli stipendi correnti attesi: un
+  /// bonus confermato in un mese non cambia la ripartizione delle spese.
   late final int proportionalRatioABp = SplitCalculator.proportionalRatioABp(
-    partnerA == null ? 0 : monthlyIncomeOf(partnerA!.id, now),
-    partnerB == null ? 0 : monthlyIncomeOf(partnerB!.id, now),
+    partnerA == null
+        ? 0
+        : monthlyIncomeOf(partnerA!.id, now, useConfirmed: false),
+    partnerB == null
+        ? 0
+        : monthlyIncomeOf(partnerB!.id, now, useConfirmed: false),
   );
 
   int ratioABpFor(SplitMode? mode, {int? overrideBp}) =>

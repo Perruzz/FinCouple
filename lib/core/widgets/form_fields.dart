@@ -72,6 +72,71 @@ class _EuroFieldState extends State<EuroField> {
   }
 }
 
+/// Campo per numeri decimali liberi (quote frazionarie, prezzi unitari):
+/// accetta sia la virgola sia il punto come separatore decimale.
+class DecimalField extends StatefulWidget {
+  const DecimalField({
+    super.key,
+    required this.label,
+    required this.onChanged,
+    this.initial,
+    this.helper,
+    this.prefixText,
+    this.suffixText,
+    this.autofocus = false,
+    this.controller,
+  });
+
+  final String label;
+  final double? initial;
+  final String? helper;
+  final String? prefixText;
+  final String? suffixText;
+  final bool autofocus;
+
+  /// Controller esterno (per impostare il valore da fuori, es. "Vendi tutto").
+  final TextEditingController? controller;
+  final ValueChanged<double?> onChanged;
+
+  @override
+  State<DecimalField> createState() => _DecimalFieldState();
+}
+
+class _DecimalFieldState extends State<DecimalField> {
+  late final TextEditingController _controller =
+      widget.controller ??
+      TextEditingController(
+        text: widget.initial == null || widget.initial == 0
+            ? ''
+            : Money.quantityInput(widget.initial!),
+      );
+
+  @override
+  void dispose() {
+    if (widget.controller == null) _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: _controller,
+      autofocus: widget.autofocus,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      textInputAction: TextInputAction.next,
+      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+      decoration: InputDecoration(
+        labelText: widget.label,
+        helperText: widget.helper,
+        helperMaxLines: 2,
+        prefixText: widget.prefixText,
+        suffixText: widget.suffixText,
+      ),
+      onChanged: (v) => widget.onChanged(Money.parseQuantity(v)),
+    );
+  }
+}
+
 /// Scelta rapida di un'icona vettoriale (avatar dei partner, obiettivi):
 /// griglia di badge squircle con selezione animata.
 class IconChoicePicker extends StatelessWidget {

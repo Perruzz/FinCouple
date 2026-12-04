@@ -8,6 +8,7 @@ import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
 import '../../../core/domain/macroarea.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/sync/sync_providers.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
@@ -18,14 +19,18 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/sheets.dart';
 import '../application/transaction_service.dart';
+import '../domain/transaction_filter.dart';
 import 'quick_add_sheet.dart';
 import 'transaction_tile.dart';
 
-enum _OwnerFilter { all, mine, partner, shared }
-
-/// Elenco dei movimenti con ricerca, filtri e raggruppamento per giorno.
+/// Elenco dei movimenti con ricerca istantanea, filtri combinabili e
+/// raggruppamento per giorno. Scorri a destra per modificare, a sinistra
+/// per eliminare (con "Annulla").
 class TransactionsScreen extends ConsumerStatefulWidget {
-  const TransactionsScreen({super.key});
+  const TransactionsScreen({super.key, this.initialAccountId});
+
+  /// Filtro iniziale sul conto (es. da "Vedi tutti" nel dettaglio conto).
+  final String? initialAccountId;
 
   @override
   ConsumerState<TransactionsScreen> createState() => _TransactionsScreenState();
@@ -33,12 +38,18 @@ class TransactionsScreen extends ConsumerStatefulWidget {
 
 class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   final _search = TextEditingController();
-  String _query = '';
-  Macroarea? _macroarea;
-  String? _accountId;
-  _OwnerFilter _owner = _OwnerFilter.all;
-  DateTime? _month;
-  bool _showSearch = false;
+  late TransactionFilter _filter = TransactionFilter(
+    accountId: widget.initialAccountId,
+  );
+
+  @override
+  void didUpdateWidget(TransactionsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final account = widget.initialAccountId;
+    if (account != null && account != oldWidget.initialAccountId) {
+      setState(() => _filter = _filter.copyWith(accountId: account));
+    }
+  }
 
   @override
   void dispose() {
@@ -46,46 +57,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     super.dispose();
   }
 
-  List<FinTransaction> _filter(FinanceData data) {
-    final q = _query.trim().toLowerCase();
-    return data.transactions.where((t) {
-      if (_macroarea != null && t.macroarea != _macroarea) return false;
-      if (_accountId != null &&
-          t.accountId != _accountId &&
-          t.toAccountId != _accountId) {
-        return false;
-      }
-      if (_month != null && !Dates.isSameMonth(t.occurredOn, _month!)) {
-        return false;
-      }
-      switch (_owner) {
-        case _OwnerFilter.all:
-          break;
-        case _OwnerFilter.mine:
-          if (t.isShared || data.ownerOf(t) != data.me.id) return false;
-        case _OwnerFilter.partner:
-          if (t.isShared || data.ownerOf(t) != data.other?.id) return false;
-        case _OwnerFilter.shared:
-          if (!t.isShared) return false;
-      }
-      if (q.isEmpty) return true;
-      final haystack = [
-        t.merchant,
-        t.note,
-        t.subcategory,
-        if (t.subcategory != null) Macroarea.subcategoryLabel(t.subcategory!),
-        t.macroarea?.label,
-        data.accountLabel(t.accountId),
-      ].whereType<String>().join(' ').toLowerCase();
-      return haystack.contains(q);
-    }).toList();
-  }
-
-  bool get _hasFilters =>
-      _macroarea != null ||
-      _accountId != null ||
-      _owner != _OwnerFilter.all ||
-      _month != null;
+  void _update(TransactionFilter next) => setState(() => _filter = next);
 
   @override
   Widget build(BuildContext context) {
@@ -98,7 +70,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       ),
       body: FinanceDataBuilder(
         builder: (context, data) {
-          final items = _filter(data);
+          final l10n = context.l10n;
+          final items = _filter.apply(data);
           final groups = groupBy(
             items,
             (FinTransaction t) => Dates.dateOnly(t.occurredOn),
@@ -110,184 +83,140 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           final totalIn = items
               .where((t) => t.kind == TxKind.income)
               .fold<int>(0, (s, t) => s + t.amountCents);
+          final narrowed = _filter.hasFilters || _filter.isSearching;
 
-          return CustomScrollView(
-            slivers: [
-              SliverAppBar(
-                pinned: true,
-                title: Text(context.l10n.navTransactions),
-                actions: [
-                  IconButton(
-                    tooltip: context.l10n.txSearch,
-                    icon: Icon(
-                      _showSearch ? AppIcons.searchOff : AppIcons.search,
+          return RefreshIndicator(
+            onRefresh: () =>
+                ref.read(syncControllerProvider.notifier).syncNow(),
+            edgeOffset: 130,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverAppBar(
+                  pinned: true,
+                  title: Text(l10n.navTransactions),
+                  actions: [
+                    IconButton(
+                      tooltip: l10n.receiptsArchiveTitle,
+                      icon: const Icon(AppIcons.duoReceipt),
+                      onPressed: () => context.push('/receipts'),
                     ),
-                    onPressed: () => setState(() {
-                      _showSearch = !_showSearch;
-                      if (!_showSearch) {
-                        _search.clear();
-                        _query = '';
-                      }
-                    }),
-                  ),
-                  IconButton(
-                    tooltip: context.l10n.receiptsArchiveTitle,
-                    icon: const Icon(AppIcons.duoReceipt),
-                    onPressed: () => context.push('/receipts'),
-                  ),
-                  IconButton(
-                    tooltip: context.l10n.analyticsTitle,
-                    icon: const Icon(AppIcons.duoReport),
-                    onPressed: () => context.push('/analytics'),
-                  ),
-                ],
-              ),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                  child: Column(
-                    children: [
-                      AnimatedSize(
-                        duration: const Duration(milliseconds: 220),
-                        child: _showSearch
-                            ? Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: TextField(
-                                  controller: _search,
-                                  autofocus: true,
-                                  decoration: InputDecoration(
-                                    hintText: context.l10n.txSearchHint,
-                                    prefixIcon: const Icon(AppIcons.search),
-                                  ),
-                                  onChanged: (v) => setState(() => _query = v),
-                                ),
-                              )
-                            : const SizedBox(width: double.infinity),
-                      ),
-                      _FilterBar(
-                        data: data,
-                        macroarea: _macroarea,
-                        accountId: _accountId,
-                        owner: _owner,
-                        month: _month,
-                        onMacroarea: (m) => setState(() => _macroarea = m),
-                        onAccount: (a) => setState(() => _accountId = a),
-                        onOwner: (o) => setState(() => _owner = o),
-                        onMonth: (m) => setState(() => _month = m),
-                        onClear: _hasFilters
-                            ? () => setState(() {
-                                _macroarea = null;
-                                _accountId = null;
-                                _owner = _OwnerFilter.all;
-                                _month = null;
-                              })
-                            : null,
-                      ),
-                      const SizedBox(height: 10),
-                      MutedBox(
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: _Total(
-                                label: context.l10n.chartExpenses,
-                                cents: -totalOut,
-                                color: context.colors.onSurface,
-                              ),
-                            ),
-                            Expanded(
-                              child: _Total(
-                                label: context.l10n.chartIncome,
-                                cents: totalIn,
-                                color: context.fin.positive,
-                              ),
-                            ),
-                            Expanded(
-                              child: _Total(
-                                label: context.l10n.navTransactions,
-                                count: items.length,
-                              ),
-                            ),
-                          ],
+                    IconButton(
+                      tooltip: l10n.analyticsTitle,
+                      icon: const Icon(AppIcons.duoReport),
+                      onPressed: () => context.push('/analytics'),
+                    ),
+                  ],
+                  bottom: PreferredSize(
+                    preferredSize: const Size.fromHeight(60),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      child: TextField(
+                        controller: _search,
+                        textInputAction: TextInputAction.search,
+                        decoration: InputDecoration(
+                          hintText: l10n.txSearchHint,
+                          prefixIcon: const Icon(AppIcons.search),
+                          isDense: true,
+                          suffixIcon: _filter.isSearching
+                              ? IconButton(
+                                  tooltip: l10n.txFilterReset,
+                                  icon: const Icon(AppIcons.close),
+                                  onPressed: () {
+                                    _search.clear();
+                                    _update(_filter.copyWith(query: ''));
+                                  },
+                                )
+                              : null,
                         ),
+                        onChanged: (v) => _update(_filter.copyWith(query: v)),
                       ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-              if (items.isEmpty)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: EmptyState(
-                    icon: _hasFilters || _query.isNotEmpty
-                        ? AppIcons.duoSearch
-                        : AppIcons.duoReceipt,
-                    title: _hasFilters || _query.isNotEmpty
-                        ? context.l10n.txNoResults
-                        : context.l10n.txNoneYet,
-                    message: _hasFilters || _query.isNotEmpty
-                        ? context.l10n.txNoResultsHint
-                        : context.l10n.txNoneYetHint,
-                    actionLabel: _hasFilters || _query.isNotEmpty
-                        ? null
-                        : context.l10n.txAddExpense,
-                    onAction: () => showQuickAdd(context),
-                  ),
-                )
-              else
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 120),
-                  sliver: SliverList.builder(
-                    itemCount: days.length,
-                    itemBuilder: (context, i) {
-                      final day = days[i];
-                      final dayItems = groups[day]!;
-                      final dayTotal = dayItems
-                          .where((t) => t.kind == TxKind.expense)
-                          .fold<int>(0, (s, t) => s + t.amountCents);
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(8, 14, 8, 4),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    Dates.isSameDay(day, Dates.today()) ||
-                                            Dates.isSameDay(
-                                              day,
-                                              Dates.addDays(Dates.today(), -1),
-                                            )
-                                        ? Dates.relative(day)
-                                        : Dates.full(day),
-                                    style: context.text.labelLarge?.copyWith(
-                                      color: context.fin.textSecondary,
-                                    ),
-                                  ),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _FilterBar(
+                          data: data,
+                          filter: _filter,
+                          onChanged: _update,
+                        ),
+                        const SizedBox(height: 10),
+                        MutedBox(
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: _Total(
+                                  label: l10n.chartExpenses,
+                                  cents: -totalOut,
+                                  color: context.colors.onSurface,
                                 ),
-                                if (dayTotal > 0)
-                                  MoneyText(
-                                    -dayTotal,
-                                    animate: false,
-                                    style: context.text.labelMedium?.copyWith(
-                                      color: context.fin.textSecondary,
-                                    ),
-                                  ),
-                              ],
+                              ),
+                              Expanded(
+                                child: _Total(
+                                  label: l10n.chartIncome,
+                                  cents: totalIn,
+                                  color: context.fin.positive,
+                                ),
+                              ),
+                              Expanded(
+                                child: _Total(
+                                  label: l10n.navTransactions,
+                                  count: items.length,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (narrowed)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8, left: 4),
+                            child: Text(
+                              [
+                                l10n.txResults(items.length),
+                                if (_filter.hasFilters)
+                                  l10n.txFiltersActive(_filter.activeCount),
+                              ].join(' · '),
+                              style: context.text.labelMedium?.copyWith(
+                                color: context.fin.textSecondary,
+                              ),
                             ),
                           ),
-                          for (final t in dayItems)
-                            _DismissibleTile(
-                              key: ValueKey(t.id),
-                              tx: t,
-                              data: data,
-                            ),
-                        ],
-                      );
-                    },
+                      ],
+                    ),
                   ),
                 ),
-            ],
+                if (items.isEmpty)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: EmptyState(
+                      icon: narrowed ? AppIcons.duoSearch : AppIcons.duoReceipt,
+                      title: narrowed ? l10n.txNoResults : l10n.txNoneYet,
+                      message: narrowed
+                          ? l10n.txNoResultsHint
+                          : l10n.txNoneYetHint,
+                      actionLabel: narrowed ? null : l10n.txAddExpense,
+                      onAction: () => showQuickAdd(context),
+                    ),
+                  )
+                else
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 120),
+                    sliver: SliverList.builder(
+                      itemCount: days.length,
+                      itemBuilder: (context, i) => _DayGroup(
+                        day: days[i],
+                        items: groups[days[i]]!,
+                        data: data,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           );
         },
       ),
@@ -295,39 +224,131 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   }
 }
 
-class _DismissibleTile extends ConsumerWidget {
-  const _DismissibleTile({super.key, required this.tx, required this.data});
+class _DayGroup extends StatelessWidget {
+  const _DayGroup({required this.day, required this.items, required this.data});
+
+  final DateTime day;
+  final List<FinTransaction> items;
+  final FinanceData data;
+
+  @override
+  Widget build(BuildContext context) {
+    final dayTotal = items
+        .where((t) => t.kind == TxKind.expense)
+        .fold<int>(0, (s, t) => s + t.amountCents);
+    final today = Dates.today();
+    final recent =
+        Dates.isSameDay(day, today) ||
+        Dates.isSameDay(day, Dates.addDays(today, -1));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 14, 8, 4),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  recent ? Dates.relative(day) : Dates.full(day),
+                  style: context.text.labelLarge?.copyWith(
+                    color: context.fin.textSecondary,
+                  ),
+                ),
+              ),
+              if (dayTotal > 0)
+                MoneyText(
+                  -dayTotal,
+                  animate: false,
+                  style: context.text.labelMedium?.copyWith(
+                    color: context.fin.textSecondary,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        for (final t in items)
+          SwipeableTransactionTile(key: ValueKey(t.id), tx: t, data: data),
+      ],
+    );
+  }
+}
+
+/// Riga di un movimento con le azioni a scorrimento: a destra "Modifica",
+/// a sinistra "Elimina" con annullamento dallo snackbar.
+class SwipeableTransactionTile extends ConsumerWidget {
+  const SwipeableTransactionTile({
+    super.key,
+    required this.tx,
+    required this.data,
+    this.showDate = false,
+  });
 
   final FinTransaction tx;
   final FinanceData data;
+  final bool showDate;
+
+  bool get _writable =>
+      data.mode != DataMode.cloud ||
+      data.writableAccounts.any((a) => a.id == tx.accountId);
+
+  bool get _canDelete => _writable || tx.partnerId == data.me.id;
+
+  bool get _canEdit =>
+      _writable &&
+      (tx.kind == TxKind.expense ||
+          tx.kind == TxKind.income ||
+          tx.kind == TxKind.transfer);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tile = TransactionTile(
       tx: tx,
       data: data,
-      showDate: false,
+      showDate: showDate,
       onTap: () => context.push('/transactions/${tx.id}'),
     );
-    final canDelete =
-        data.mode != DataMode.cloud ||
-        tx.partnerId == data.me.id ||
-        data.writableAccounts.any((a) => a.id == tx.accountId);
-    if (!canDelete) return tile;
+    if (!_canDelete && !_canEdit) return tile;
+    final direction = _canEdit && _canDelete
+        ? DismissDirection.horizontal
+        : (_canDelete
+              ? DismissDirection.endToStart
+              : DismissDirection.startToEnd);
+    final radius = BorderRadius.circular(16);
     return Dismissible(
       key: ValueKey('dismiss-${tx.id}'),
-      direction: DismissDirection.endToStart,
-      background: Container(
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 24),
-        decoration: BoxDecoration(
-          color: context.colors.errorContainer,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Icon(AppIcons.delete, color: context.colors.onErrorContainer),
+      direction: direction,
+      dismissThresholds: const {
+        DismissDirection.startToEnd: 0.3,
+        DismissDirection.endToStart: 0.4,
+      },
+      background: _SwipeBackground(
+        alignment: Alignment.centerLeft,
+        color: context.colors.primaryContainer,
+        foreground: context.colors.onPrimaryContainer,
+        icon: AppIcons.editLine,
+        label: context.l10n.commonEdit,
+        radius: radius,
       ),
-      confirmDismiss: (_) async {
+      secondaryBackground: _SwipeBackground(
+        alignment: Alignment.centerRight,
+        color: context.colors.errorContainer,
+        foreground: context.colors.onErrorContainer,
+        icon: AppIcons.delete,
+        label: context.l10n.commonDelete,
+        radius: radius,
+      ),
+      confirmDismiss: (dir) async {
         await Haptics.medium();
+        if (dir == DismissDirection.startToEnd) {
+          // Modifica: la riga resta al suo posto, si apre il foglio.
+          if (context.mounted) {
+            await showQuickAdd(
+              context,
+              initial: TransactionDraft.fromTransaction(tx),
+            );
+          }
+          return false;
+        }
         return true;
       },
       onDismissed: (_) {
@@ -341,6 +362,54 @@ class _DismissibleTile extends ConsumerWidget {
         );
       },
       child: tile,
+    );
+  }
+}
+
+class _SwipeBackground extends StatelessWidget {
+  const _SwipeBackground({
+    required this.alignment,
+    required this.color,
+    required this.foreground,
+    required this.icon,
+    required this.label,
+    required this.radius,
+  });
+
+  final Alignment alignment;
+  final Color color;
+  final Color foreground;
+  final IconData icon;
+  final String label;
+  final BorderRadius radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final start = alignment == Alignment.centerLeft;
+    return Container(
+      alignment: alignment,
+      padding: const EdgeInsets.symmetric(horizontal: 22),
+      decoration: BoxDecoration(color: color, borderRadius: radius),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!start) ...[
+            Text(
+              label,
+              style: context.text.labelLarge?.copyWith(color: foreground),
+            ),
+            const SizedBox(width: 8),
+          ],
+          Icon(icon, color: foreground),
+          if (start) ...[
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: context.text.labelLarge?.copyWith(color: foreground),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -381,105 +450,117 @@ class _Total extends StatelessWidget {
 class _FilterBar extends StatelessWidget {
   const _FilterBar({
     required this.data,
-    required this.macroarea,
-    required this.accountId,
-    required this.owner,
-    required this.month,
-    required this.onMacroarea,
-    required this.onAccount,
-    required this.onOwner,
-    required this.onMonth,
-    required this.onClear,
+    required this.filter,
+    required this.onChanged,
   });
 
   final FinanceData data;
-  final Macroarea? macroarea;
-  final String? accountId;
-  final _OwnerFilter owner;
-  final DateTime? month;
-  final ValueChanged<Macroarea?> onMacroarea;
-  final ValueChanged<String?> onAccount;
-  final ValueChanged<_OwnerFilter> onOwner;
-  final ValueChanged<DateTime?> onMonth;
-  final VoidCallback? onClear;
+  final TransactionFilter filter;
+  final ValueChanged<TransactionFilter> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final ownerLabels = {
-      _OwnerFilter.all: context.l10n.txFilterAll,
-      _OwnerFilter.mine: context.l10n.txFilterMine,
+    final l10n = context.l10n;
+    final people = <(TxPersonFilter, String, IconData)>[
+      (TxPersonFilter.me, data.me.displayName, AppIcons.user),
       if (data.other != null)
-        _OwnerFilter.partner: context.l10n.accountsOf(data.other!.displayName),
-      _OwnerFilter.shared: context.l10n.txShared,
-    };
+        (TxPersonFilter.partner, data.other!.displayName, AppIcons.user),
+    ];
+    final types = <(TxTypeFilter, String, IconData)>[
+      (TxTypeFilter.personal, l10n.txTypePersonal, AppIcons.user),
+      if (data.isPaired)
+        (TxTypeFilter.couple, l10n.txTypeCouple, AppIcons.users),
+      (TxTypeFilter.transfer, l10n.txTypeTransfer, AppIcons.swap),
+      (TxTypeFilter.income, l10n.txTypeIncome, AppIcons.arrowDownLeft),
+      if (data.holdings.isNotEmpty)
+        (TxTypeFilter.investment, l10n.txTypeInvest, AppIcons.chartUp),
+    ];
+    String labelOf<T>(List<(T, String, IconData)> entries, T value) =>
+        entries.firstWhere((e) => e.$1 == value).$2;
+
     return SizedBox(
       height: 40,
       child: ListView(
         scrollDirection: Axis.horizontal,
         children: [
-          if (onClear != null)
+          if (filter.hasFilters)
             Padding(
               padding: const EdgeInsets.only(right: 6),
               child: BouncyTap(
                 child: ActionChip(
                   avatar: const Icon(AppIcons.close, size: 16),
-                  label: Text(context.l10n.txFilterReset),
+                  label: Text(l10n.txFilterReset),
                   onPressed: () {
                     Haptics.light();
-                    onClear!();
+                    onChanged(filter.cleared());
                   },
                 ),
               ),
             ),
-          for (final entry in ownerLabels.entries)
+          if (people.length > 1)
             Padding(
               padding: const EdgeInsets.only(right: 6),
-              child: BouncyTap(
-                child: ChoiceChip(
-                  label: Text(entry.value),
-                  selected: owner == entry.key,
-                  onSelected: (_) {
-                    Haptics.selection();
-                    onOwner(entry.key);
-                  },
-                ),
+              child: _MenuChip<TxPersonFilter>(
+                label: filter.person == TxPersonFilter.all
+                    ? l10n.txFilterPerson
+                    : labelOf(people, filter.person),
+                active: filter.person != TxPersonFilter.all,
+                allLabel: l10n.txFilterAll,
+                entries: people,
+                onSelected: (p) =>
+                    onChanged(filter.copyWith(person: p ?? TxPersonFilter.all)),
               ),
             ),
           Padding(
             padding: const EdgeInsets.only(right: 6),
+            child: _MenuChip<TxTypeFilter>(
+              label: filter.type == TxTypeFilter.all
+                  ? l10n.txFilterType
+                  : labelOf(types, filter.type),
+              active: filter.type != TxTypeFilter.all,
+              allLabel: l10n.txFilterAll,
+              entries: types,
+              onSelected: (t) =>
+                  onChanged(filter.copyWith(type: t ?? TxTypeFilter.all)),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
             child: _MenuChip<Macroarea>(
-              label: macroarea?.shortLabel ?? context.l10n.commonMacroarea,
-              active: macroarea != null,
-              allLabel: context.l10n.txFilterAllCategories,
+              label: filter.macroarea?.shortLabel ?? l10n.commonMacroarea,
+              active: filter.macroarea != null,
+              allLabel: l10n.txFilterAllCategories,
               entries: [for (final m in Macroarea.values) (m, m.label, m.icon)],
-              onSelected: onMacroarea,
+              onSelected: (m) => onChanged(filter.copyWith(macroarea: m)),
             ),
           ),
           Padding(
             padding: const EdgeInsets.only(right: 6),
             child: _MenuChip<String>(
-              label: accountId == null
-                  ? context.l10n.txFilterAccount
-                  : data.accountLabel(accountId),
-              active: accountId != null,
-              allLabel: context.l10n.txFilterAllAccounts,
+              label: filter.accountId == null
+                  ? l10n.txFilterAccount
+                  : data.accountLabel(filter.accountId),
+              active: filter.accountId != null,
+              allLabel: l10n.txFilterAllAccounts,
               entries: [
                 for (final a in data.accounts)
                   (
                     a.id,
                     a.isJoint
-                        ? context.l10n.txJointAccountName(a.name)
+                        ? l10n.txJointAccountName(a.name)
                         : '${a.name} · ${data.nameOf(a.ownerId)}',
                     a.type.icon,
                   ),
               ],
-              onSelected: onAccount,
+              onSelected: (a) => onChanged(filter.copyWith(accountId: a)),
             ),
           ),
           _MenuChip<DateTime>(
-            label: month == null ? context.l10n.txFilterPeriod : Dates.month(month!),
-            active: month != null,
-            allLabel: context.l10n.txFilterAllTime,
+            label: filter.month == null
+                ? l10n.txFilterPeriod
+                : Dates.month(filter.month!),
+            active: filter.month != null,
+            allLabel: l10n.txFilterAllTime,
             entries: [
               for (var i = 0; i < 12; i++)
                 () {
@@ -491,7 +572,7 @@ class _FilterBar extends StatelessWidget {
                   return (m, Dates.month(m), AppIcons.today);
                 }(),
             ],
-            onSelected: onMonth,
+            onSelected: (m) => onChanged(filter.copyWith(month: m)),
           ),
         ],
       ),
@@ -539,7 +620,7 @@ class _MenuChip<T> extends StatelessWidget {
       },
       child: Chip(
         label: Text(label),
-        avatar: const Icon(AppIcons.expand, size: 18),
+        avatar: Icon(active ? AppIcons.funnel : AppIcons.expand, size: 18),
         backgroundColor: active ? context.colors.primaryContainer : null,
       ),
     );

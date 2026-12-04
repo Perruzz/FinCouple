@@ -6,6 +6,7 @@ import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
 import '../../../core/domain/ids.dart';
 import '../../../core/domain/macroarea.dart';
+import '../../../core/domain/portfolio.dart';
 import '../../../core/domain/split_calculator.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/providers/core_providers.dart';
@@ -42,35 +43,36 @@ class TransactionDraft {
   }) : date = date ?? Dates.today();
 
   /// Precompila il form a partire da un movimento esistente (modifica).
-  factory TransactionDraft.fromTransaction(FinTransaction t) =>
-      TransactionDraft(
-        id: t.id,
-        kind: t.kind,
-        amountCents: t.amountCents.abs(),
-        accountId: t.accountId,
-        toAccountId: t.toAccountId,
-        date: t.occurredOn,
-        category: t.macroarea,
-        subcategory: t.subcategory,
-        merchant: t.merchant,
-        note: t.note,
-        isShared: t.isShared,
-        splitMode: t.splitMode ?? SplitMode.proportional,
-        // Percentuale personalizzata "congelata" al momento della registrazione.
-        customRatioBp: t.isShared && t.splitMode == SplitMode.custom
-            ? _frozenRatioBp(t.amountCents, t.shareACents)
-            : null,
-        exactShareA: t.splitMode == SplitMode.exact ? t.shareACents : null,
-        isFixed: t.isFixed,
-        receiptId: t.receiptId,
-        scheduledId: t.scheduledId,
-        goalId: t.goalId,
-        partnerId: t.partnerId,
-        createdAt: t.createdAt,
-        originalAmountCents: t.isShared ? t.amountCents : null,
-        originalShareACents: t.isShared ? t.shareACents : null,
-        originalSplitMode: t.isShared ? t.splitMode : null,
-      );
+  factory TransactionDraft.fromTransaction(
+    FinTransaction t,
+  ) => TransactionDraft(
+    id: t.id,
+    kind: t.kind,
+    amountCents: t.amountCents.abs(),
+    accountId: t.accountId,
+    toAccountId: t.toAccountId,
+    date: t.occurredOn,
+    category: t.macroarea,
+    subcategory: t.subcategory,
+    merchant: t.merchant,
+    note: t.note,
+    isShared: t.isShared,
+    splitMode: t.splitMode ?? SplitMode.proportional,
+    // Percentuale personalizzata "congelata" al momento della registrazione.
+    customRatioBp: t.isShared && t.splitMode == SplitMode.custom
+        ? _frozenRatioBp(t.amountCents, t.shareACents)
+        : null,
+    exactShareA: t.splitMode == SplitMode.exact ? t.shareACents : null,
+    isFixed: t.isFixed,
+    receiptId: t.receiptId,
+    scheduledId: t.scheduledId,
+    goalId: t.goalId,
+    partnerId: t.partnerId,
+    createdAt: t.createdAt,
+    originalAmountCents: t.isShared ? t.amountCents : null,
+    originalShareACents: t.isShared ? t.shareACents : null,
+    originalSplitMode: t.isShared ? t.splitMode : null,
+  );
 
   String? id;
   TxKind kind;
@@ -207,6 +209,7 @@ class TransactionService {
         .rememberQuickAdd(
           accountId: tx.accountId,
           category: d.kind == TxKind.expense ? tx.category : null,
+          shared: tx.isShared,
         );
     return tx;
   }
@@ -236,6 +239,18 @@ class TransactionService {
     FinanceData? data, {
     required bool removed,
   }) async {
+    // Compravendita di quote: la posizione torna com'era (o la si riapplica).
+    final holdingId = t.holdingId;
+    if (t.isTrade && holdingId != null) {
+      final holding = await _repo.getHolding(holdingId);
+      if (holding != null && holding.deletedAt == null) {
+        await _repo.saveHolding(
+          removed
+              ? PortfolioMath.revertTrade(holding, t)
+              : PortfolioMath.reapplyTrade(holding, t),
+        );
+      }
+    }
     final scheduledId = t.scheduledId;
     if (scheduledId != null) {
       final s = await _repo.getScheduled(scheduledId);
@@ -265,7 +280,9 @@ class TransactionService {
     if (goal == null || goal.deletedAt != null) return;
     // La fotografia può precedere o seguire la cancellazione: si ricava il
     // saldo dell'obiettivo senza il movimento e poi lo si riaggiunge.
-    final effect = t.kind == TxKind.goalDeposit ? t.amountCents : -t.amountCents;
+    final effect = t.kind == TxKind.goalDeposit
+        ? t.amountCents
+        : -t.amountCents;
     final included = data.allTransactions.any((x) => x.id == t.id);
     final without = data.savedFor(goal) - (included ? effect : 0);
     await _syncGoalCompletion(goal, removed ? without : without + effect);
@@ -364,13 +381,15 @@ class TransactionService {
     return tx;
   }
 
-  /// Rettifica del saldo (es. valore di mercato del PAC).
+  /// Rettifica della liquidità del conto (es. valore di mercato di un PAC
+  /// senza strumenti o liquidità non investita di un Conto Titoli): i titoli
+  /// in portafoglio non vengono toccati.
   Future<FinTransaction?> adjustBalance({
     required FinanceData data,
     required Account account,
     required int newBalanceCents,
   }) async {
-    final delta = newBalanceCents - data.balanceOf(account.id);
+    final delta = newBalanceCents - data.cashBalanceOf(account.id);
     if (delta == 0) return null;
     final now = DateTime.now();
     final tx = FinTransaction(
@@ -381,7 +400,7 @@ class TransactionService {
       accountId: account.id,
       partnerId: account.ownerId ?? data.me.id,
       occurredOn: Dates.today(),
-      merchant: account.type.isInvestment
+      merchant: account.type.isInvestment && data.holdingsOf(account.id).isEmpty
           ? L10n.current.txMarketValueMerchant
           : L10n.current.txAdjustmentMerchant,
       isShared: false,

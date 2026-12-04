@@ -5,6 +5,7 @@ class PlannedNotification {
     required this.date,
     required this.title,
     required this.body,
+    this.allowLate = true,
   });
 
   /// Chiave stabile (diventa l'id numerico della notifica).
@@ -12,4 +13,9 @@ class PlannedNotification {
   final DateTime date;
   final String title;
   final String body;
+
+  /// Se l'orario di oggi è già passato, avvisa comunque tra qualche minuto.
+  /// Falso per gli avvisi che la Home mostra già (es. stipendio da
+  /// confermare con l'app aperta).
+  final bool allowLate;
 }

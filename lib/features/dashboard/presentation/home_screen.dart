@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/domain/finance_data.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/providers/data_providers.dart';
+import '../../../core/sync/sync_providers.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
@@ -12,7 +14,9 @@ import '../../../core/widgets/bouncy_tap.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/money_text.dart';
 import '../../app_update/presentation/update_banner.dart';
+import '../../portfolio/application/market_providers.dart';
 import '../../transactions/presentation/quick_add_sheet.dart';
+import 'widgets/home_overview.dart';
 import 'widgets/home_sections.dart';
 import 'widgets/liquidity_card.dart';
 import 'widgets/safe_to_spend_card.dart';
@@ -54,7 +58,20 @@ class _QuickAddFab extends StatelessWidget {
   }
 }
 
-class _HomeBody extends StatelessWidget {
+/// Pull-to-refresh: forza la sincronizzazione con Firebase, aggiorna le
+/// quotazioni dei Conti Titoli e ricalcola "oggi" se è cambiato il giorno.
+Future<void> refreshEverything(WidgetRef ref) async {
+  final data = ref.read(financeDataOrNullProvider);
+  if (data != null && !Dates.isSameDay(data.now, DateTime.now())) {
+    ref.invalidate(financeDataProvider);
+  }
+  await Future.wait([
+    ref.read(syncControllerProvider.notifier).syncNow(),
+    ref.read(marketQuotesControllerProvider.notifier).refresh(force: true),
+  ]);
+}
+
+class _HomeBody extends ConsumerWidget {
   const _HomeBody({required this.data});
 
   final FinanceData data;
@@ -67,32 +84,32 @@ class _HomeBody extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    // Gerarchia per priorità d'azione: 1. azioni in sospeso, 2. budget e
+    // liquidità, 3. conti e coppia, 4. ultimi movimenti.
     final sections = <Widget>[
       const UpdateBanner(),
       DemoBanner(data: data),
       const SyncBanner(),
+      const PendingActions(),
       SafeToSpendCard(data: data),
-      const SizedBox(height: 16),
+      const SizedBox(height: 14),
       const LiquidityCard(),
-      const SizedBox(height: 18),
-      const RemindersStrip(),
-      const QuickActionsGrid(),
-      const SizedBox(height: 18),
-      if (data.isPaired) ...[
-        const LedgerMiniCard(),
-        const SizedBox(height: 18),
-      ],
+      const SizedBox(height: 14),
+      const QuickActionsRow(),
+      const SizedBox(height: 22),
+      AccountsOverview(data: data),
+      const SizedBox(height: 14),
+      MonthCloseCard(data: data),
+      const SizedBox(height: 22),
       SectionHeader(
         l10n.navGoals,
         action: l10n.commonSeeAll,
         onAction: () => context.go('/goals'),
       ),
       GoalsPreview(data: data),
-      const SizedBox(height: 18),
-      MonthOverviewCard(data: data),
-      const SizedBox(height: 18),
+      const SizedBox(height: 22),
       SectionHeader(
         l10n.homeRecent,
         action: l10n.commonSeeAll,
@@ -102,53 +119,58 @@ class _HomeBody extends StatelessWidget {
       const SizedBox(height: 110),
     ];
 
-    return CustomScrollView(
-      slivers: [
-        SliverAppBar(
-          floating: true,
-          toolbarHeight: 76,
-          titleSpacing: 20,
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${_greeting(l10n)}, ${data.me.displayName}',
-                style: context.text.titleLarge,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              Text(Dates.full(data.today), style: context.text.bodySmall),
-            ],
-          ),
-          actions: [
-            const PrivacyEyeButton(),
-            Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: BouncyTap(
-                pressedScale: 0.9,
-                haptic: TapHaptic.selection,
-                onTap: () => context.push('/settings'),
-                child: PartnerAvatar(partner: data.me, size: 40),
-              ),
+    return RefreshIndicator(
+      onRefresh: () => refreshEverything(ref),
+      edgeOffset: 76,
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          SliverAppBar(
+            floating: true,
+            toolbarHeight: 76,
+            titleSpacing: 20,
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${_greeting(l10n)}, ${data.me.displayName}',
+                  style: context.text.titleLarge,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(Dates.full(data.today), style: context.text.bodySmall),
+              ],
             ),
-          ],
-        ),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-          sliver: SliverList.list(
-            children: [
-              for (final (i, w) in sections.indexed)
-                if (w is SizedBox)
-                  w
-                else
-                  Padding(
-                    padding: EdgeInsets.zero,
-                    child: w.entrance(i, baseDelayMs: 30),
-                  ),
+            actions: [
+              const PrivacyEyeButton(),
+              Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: BouncyTap(
+                  pressedScale: 0.9,
+                  haptic: TapHaptic.selection,
+                  onTap: () => context.push('/settings'),
+                  child: PartnerAvatar(partner: data.me, size: 40),
+                ),
+              ),
             ],
           ),
-        ),
-      ],
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            sliver: SliverList.list(
+              children: [
+                for (final (i, w) in sections.indexed)
+                  if (w is SizedBox)
+                    w
+                  else
+                    Padding(
+                      padding: EdgeInsets.zero,
+                      child: w.entrance(i, baseDelayMs: 30),
+                    ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

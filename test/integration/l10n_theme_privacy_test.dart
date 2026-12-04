@@ -16,6 +16,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/l10n.dart';
+import '../helpers/market_fakes.dart';
 import '../helpers/update_fakes.dart';
 
 /// Lingua, tema e Privacy Occhio sull'app completa in modalità demo.
@@ -50,6 +51,7 @@ void main() {
         appDatabaseProvider.overrideWithValue(
           AppDatabase(NativeDatabase.memory()),
         ),
+        ...marketOverrides(FakeMarket()),
         ...updateOverrides(prefs, FakeGitHub()),
       ],
     );
@@ -93,6 +95,7 @@ void main() {
       '/couple/invite',
       '/analytics',
       '/net-worth',
+      '/accounts/${data.accounts.firstWhere((a) => a.type.isInvestment).id}',
       '/receipts',
       '/settings',
       '/settings/profile',

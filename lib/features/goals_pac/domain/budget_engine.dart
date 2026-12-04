@@ -129,15 +129,23 @@ class BudgetEngine {
         : [data.partnerForScope(scope)!];
     for (final p in partnersInScope) {
       for (final income in data.currentIncomesOf(p.id)) {
-        final amount = income.amountForMonth(month);
-        if (amount == 0) continue;
+        // Stipendio confermato: entra l'importo reale del mese.
+        final confirmation = data.confirmationFor(income.seriesId, month);
+        final amount = data.incomeAmountForMonth(income, month);
+        if (amount == 0 && confirmation == null) continue;
         incomeLines.add(
           BudgetLine(
             scope == BudgetScope.couple
                 ? '${income.label} · ${p.displayName}'
                 : income.label,
             amount,
-            detail: income.amortizeExtras && income.extraMonthsCount > 0
+            detail: confirmation != null
+                ? (confirmation.isReceived
+                      ? L10n.current.salaryBudgetDetail(
+                          Dates.day(confirmation.payDate),
+                        )
+                      : L10n.current.salaryBudgetMissing)
+                : income.amortizeExtras && income.extraMonthsCount > 0
                 ? (income.extraMonthsCount == 2
                       ? L10n.current.budgetIncludesBothExtras
                       : L10n.current.budgetIncludesExtra)

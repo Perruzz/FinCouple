@@ -15,7 +15,7 @@ scanner OCR degli scontrini e sincronizzazione in tempo reale con **Firebase**.
 [![Lingue](https://img.shields.io/badge/lingue-Italiano%20%C2%B7%20English-B48EAD)](#lingua-italiano-e-inglese)
 [![Licenza](https://img.shields.io/badge/licenza-MIT-3F8F5E)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/Perruzz/FinCouple?label=release&color=8FB8A8)](https://github.com/Perruzz/FinCouple/releases/latest)
-[![Test](https://img.shields.io/badge/test-157%20Flutter%20%2B%2026%20regole-success)](#qualità-del-codice-e-test)
+[![Test](https://img.shields.io/badge/test-202%20Flutter%20%2B%2032%20regole-success)](#qualità-del-codice-e-test)
 
 [Visione](#visione-e-problema-risolto) ·
 [Screenshot](#screenshot) ·
@@ -86,12 +86,14 @@ della lingua scelta: `€ 1.250,50` in italiano, `€1,250.50` in inglese.
 | **Tre modalità** | *Demo* (12 mesi di dati di esempio), *Locale* (un telefono, offline), *Cloud* (due telefoni sincronizzati) |
 | **Privacy granulare** | Matrice "Mio, Tuo, Nostro" applicata da `firestore.rules`, `storage.rules` e dal dominio dell'app |
 | **Reverse budgeting** | Budget libero del mese e del giorno, capacità PAC, simulatore What-If |
+| **Conto Titoli** | ETF, azioni, obbligazioni e crypto con quote frazionarie, PMC, plus/minusvalenze e **quotazioni live** (Yahoo Finance, BCE, CoinGecko) convertite in euro |
+| **Giorno di stipendio** | Card e notifica per **confermare in un tocco** il netto reale accreditato (anche anticipato per weekend e festivi): budget e PAC si ricalcolano subito |
 | **Offline-first** | Drift/SQLite è la fonte di verità della UI, outbox + `SyncEngine` verso Firestore |
 | **Design premium** | 5 palette pastello, tema *Sistema / Chiaro / Scuro* con transizione animata, contrasto WCAG AA verificato, icone vettoriali Phosphor, micro-interazioni aptiche |
 | **Due lingue** | Italiano e inglese (oppure *Sistema*, con ripiego sull'italiano): schermate, notifiche, report PDF/CSV/XLSX e dati demo |
 | **Sicurezza** | Blocco biometrico anche al ritorno dal background (ritardo configurabile), copertura nel selettore delle app, Privacy Occhio su ogni schermata |
 | **Auto-updater** | Controllo giornaliero delle GitHub Releases, notifica locale e banner in Home |
-| **Qualità** | 0 problemi con `flutter analyze`, 157 test Flutter (3 flussi E2E + 5 test d'integrazione su lingua, tema e schermi stretti) + 26 test delle regole sugli emulatori |
+| **Qualità** | 0 problemi con `flutter analyze`, 202 test Flutter (4 flussi E2E + 5 test d'integrazione su lingua, tema e schermi stretti) + 32 test delle regole sugli emulatori |
 
 ---
 
@@ -260,6 +262,7 @@ possibili le modalità Locale e Demo.
 | Spese **di coppia** pagate da quel conto | Sì *(conto anonimo)* | Sì | Sì | Sì |
 | Pareggi ("Salda il conto") | Sì | Sì | Sì | Sì |
 | Giroconti verso conti visibili, versamenti su obiettivi visibili | Sì | Sì | Sì | Sì |
+| **Posizioni del Conto Titoli** (strumenti, quote, PMC) | No | No *(solo il totale, titoli inclusi)* | Sì | Sì |
 
 ### Flusso di sincronizzazione
 
@@ -304,19 +307,22 @@ invites/{codice}                         codice invito (6 caratteri) → coppia
 couples/{coupleId}                       spazio di coppia + members {uid: partnerId}
 ├── partners/{partnerId}                 i due profili (nome, avatar vettoriale)
 ├── accounts/{accountId}                 nome, proprietario, privacy, saldo attuale (balance_cache_cents)
-│   └── transactions/{txId}              movimenti del conto → leggibili solo se il conto è
-│                                        proprio, cointestato o "Trasparente"
+│   ├── transactions/{txId}              movimenti del conto → leggibili solo se il conto è
+│   │                                    proprio, cointestato o "Trasparente"
+│   └── holdings/{holdingId}             posizioni del Conto Titoli → stessa privacy dei movimenti
 ├── shared_transactions/{txId}           copie dei movimenti visibili a entrambi
 │                                        (spese di coppia, pareggi, giroconti, obiettivi)
-├── incomes · goals · recurring_rules · scheduled_expenses
+├── incomes · income_confirmations       stipendi e stipendi confermati (importo reale del mese)
+├── goals · recurring_rules · scheduled_expenses
 └── receipts · wishlist_items            (+ foto su Storage: couples/{id}/receipts/{id}/photo.jpg)
 ```
 
-- Il **saldo attuale** dei conti viene pubblicato dal telefono del **proprietario** (`balance_cache_cents`, stessa formula di `FinanceData`): il partner vede il totale di un conto *Solo saldo* senza ricevere i movimenti.
+- Il **saldo attuale** dei conti viene pubblicato dal telefono del **proprietario** (`balance_cache_cents`, stessa formula di `FinanceData`): il partner vede il totale di un conto *Solo saldo* senza ricevere i movimenti. Per i **Conti Titoli** il totale comprende il controvalore delle posizioni alle ultime quotazioni (le piccole oscillazioni di prezzo si ripubblicano al massimo ogni 30 minuti).
+- Le **posizioni** di un Conto Titoli vivono sotto il conto (`accounts/{id}/holdings`) e seguono la sua privacy; acquisti e vendite sono rettifiche della liquidità collegate alla posizione (`holding_id`, `quantity`), quindi non sono né entrate né uscite.
 - Le spese visibili a entrambi (ledger "Chi deve cosa") sono copiate in `shared_transactions`; se un movimento smette di esserlo, la copia viene **revocata** e il telefono del partner la elimina.
 - Se un movimento cambia conto, nel vecchio percorso resta una **lapide** senza dati: nessuna informazione resta leggibile dove non deve.
 - Gli **obiettivi personali privati** e le **idee regalo** destinate al partner non gli arrivano proprio; le **foto degli scontrini** seguono la visibilità del movimento collegato ([`storage.rules`](storage.rules)).
-- Gli **stipendi** sono condivisi, perché servono alla ripartizione proporzionale.
+- Gli **stipendi** sono condivisi, perché servono alla ripartizione proporzionale; lo stesso vale per gli **stipendi confermati** (`income_confirmations`), che solo il titolare può scrivere.
 - Se un conto diventa privato o *Solo saldo*, la **riconciliazione** del motore di sync rimuove dal telefono del partner le copie locali non più visibili.
 - In Demo e Locale il pulsante **"vista di…"** in Home mostra l'app con gli occhi dell'altro partner, per verificare la matrice privacy.
 
@@ -337,8 +343,30 @@ couples/{coupleId}                       spazio di coppia + members {uid: partne
 - **Simulatore What-If**: "se aumento il risparmio per l'auto di 150 €/mese, di quanti mesi anticipo l'acquisto e quanto mi resta per il PAC?".
 - **Patrimonio netto** con storico a 12 mesi: liquidità + salvadanai + PAC/investimenti − debiti.
 
+### Home per priorità d'azione
+- La dashboard segue un ordine preciso: **1. Da fare** (stipendio da confermare, scadenze e promemoria) → **2. Budget libero e Liquidità reale** → **3. Conti e coppia** (carosello dei conti con saldo, variazione dei titoli e **badge privacy**; "Chiusura del mese") → **4. Ultimi movimenti**. Le scorciatoie stanno in una sola riga scorrevole.
+- **Chiusura del mese**: entrate reali contro spese, risparmio e **tasso di risparmio effettivo**, dove sono andati i soldi e, se c'è un credito tra i partner, il pulsante **"Salda il conto"**. A metà mese, finché gli stipendi attesi non sono arrivati, mostra quanto è ancora in arrivo invece di segnalare un falso sforamento.
+- **Pull-to-refresh** coerente su Home, Movimenti, dettaglio conto, Patrimonio e Coppia: forza la sincronizzazione Firebase e l'aggiornamento delle quotazioni.
+- **Badge privacy sempre chiari** su ogni conto: *Visibile solo a te*, *Marco vede solo il saldo*, *Visibile anche a Marco*, *Conto di coppia* (e, dal lato del partner, *Vedi solo il saldo* / *Condiviso con te*).
+
+### Conto Titoli con quotazioni in tempo reale
+- Nel dettaglio di un conto *Investimenti* si aggiungono **ETF, azioni, obbligazioni (anche BTP con quantità nominale e prezzo in %), fondi e crypto/ETC**: ricerca per nome, ticker o ISIN con l'autocomplete di **Yahoo Finance** (es. `VWCE.DE`, `SWDA.MI`, `AAPL`, `BTC-EUR`) oppure inserimento manuale con prezzo a mano.
+- **Quote frazionarie** (es. `12,4508`), **prezzo medio di carico** facoltativo, **plus/minusvalenza latente** per strumento e per portafoglio, **variazione di oggi** in euro e in percentuale.
+- **Acquista / Vendi / Modifica**: un acquisto aggiorna quote e PMC (commissioni incluse) e può arrivare con un **giroconto** dal conto corrente; una vendita incassa il netto e mostra la plusvalenza realizzata; eliminare un'operazione dai movimenti (con *Annulla*) riporta la posizione com'era.
+- **Quotazioni live** con `MarketPriceService`: prezzo, chiusura precedente, variazione e **stato della borsa** (*Mercato aperto* con indicatore pulsante, *Pre-mercato*, *After-hours*, *Mercato chiuso*) dall'API chart di Yahoo; **conversione automatica in euro** dei titoli in dollari, sterline (anche quotazioni in pence) e altre valute; fallback **BCE** per i cambi e **CoinGecko** per le crypto; cache locale per l'uso offline e pausa automatica se una fonte risponde "troppe richieste".
+- Aggiornamento all'apertura dell'app e del conto, **polling leggero** (ogni minuto a mercato aperto) e pull-to-refresh. Il valore del conto è `Σ(quote × prezzo in €) + liquidità non investita` ed entra subito in **patrimonio netto** e totali della Home, nel rispetto di *Privato / Solo saldo / Trasparente*.
+
+### Conferma dello stipendio reale
+- Nel giorno di paga (es. il 27) l'app invia una **notifica locale** e mostra in cima alla Home la card **"Giorno di stipendio!"** del partner interessato; se il 27 cade nel weekend o in un festivo nazionale (Pasquetta compresa) l'accredito è **anticipato** al giorno lavorativo precedente.
+- **Conferma in un tocco** del netto atteso, oppure **Modifica** per straordinari, bonus, rimborsi, 13ª/14ª o trattenute, con la scelta del conto di accredito; *Non è arrivato* e *Più tardi* gestiscono i casi particolari. La card resta finché lo stipendio non viene confermato (con un promemoria al giorno).
+- Alla conferma l'accredito del mese riporta l'importo reale (senza doppioni con la registrazione automatica), il saldo del conto si aggiorna e **Budget libero** e **Capacità PAC** del mese usano subito la cifra vera; lo stipendio risulta *Confermato* in Home, calendario e *Impostazioni → Stipendi*. La ripartizione proporzionale resta sugli stipendi attesi: un bonus non sposta la divisione delle spese.
+
 ### Movimenti e scanner OCR degli scontrini
-- **Inserimento rapido in meno di 5 secondi**: tastierino dedicato con feedback aptico, ultima macroarea e ultimo conto ricordati, macroarea suggerita dal nome dell'esercente.
+- **Inserimento rapido in meno di 5 secondi**: tastierino dedicato con feedback aptico, ultima macroarea e ultimo conto ricordati, macroarea suggerita dal nome dell'esercente, **esercenti recenti** in un tocco.
+- **Spesa personale o di coppia chiara al primo sguardo**: due schede (*Solo tua* / *Divisa con il partner, entra nel "Chi deve cosa"*); scegliendo "di coppia" si seleziona da solo il **conto cointestato** (o l'ultimo usato per le spese condivise).
+- **Giroconti** ("Trasferimento interno") tra conti, ad esempio la quota mensile verso il cointestato o il versamento sul Conto Titoli: non falsano le statistiche di entrate e uscite.
+- **Ricerca istantanea** sempre visibile (esercente, note, conto, strumento, anche per importo) e **filtri combinabili** per persona, tipo (*Personale / Di coppia / Giroconti / Entrate / Titoli*), macroarea, conto e periodo.
+- **Swipe actions** su movimenti e spese programmate: a destra *Modifica*, a sinistra *Elimina* con *Annulla* nello snackbar.
 - Spese **individuali o di coppia** con ripartizione **50/50, proporzionale agli stipendi (es. 46/54), percentuale, importi esatti o 100% a carico di uno**.
 - **9 macroaree** con sottocategorie: Casa & Utenze, Alimentari & Supermercato, Ristoranti & Svago, Trasporti & Auto, Viaggi & Vacanze, Salute & Benessere, Abbonamenti & Servizi, Shopping & Personale, Risparmio & Investimenti (PAC).
 - **Scanner OCR on-device** (Google ML Kit): foto o galleria → ritaglio → compressione → estrazione di **totale, data, esercente** e **macroarea suggerita** con regex pensate per gli scontrini italiani (`TOTALE COMPLESSIVO`, `1.024,50`, `15.11.26`, `2 dic 2026`…).
@@ -368,7 +396,7 @@ couples/{coupleId}                       spazio di coppia + members {uid: partne
 - **Sblocco biometrico** (Face ID / Touch ID / impronta, con ripiego sul codice del dispositivo) all'avvio a freddo e **a ogni ritorno dal background** (`AppLifecycleState.resumed`), con **blocco automatico** configurabile: *Subito* (predefinito), *Dopo 30 s*, *Dopo 1 minuto*, *Dopo 5 minuti*. Il prompt biometrico, la fotocamera dello scanner e la condivisione degli export non fanno scattare blocchi a catena.
 - **Copertura nel selettore delle app**: quando l'app perde il primo piano i dati vengono coperti, così l'anteprima delle app recenti non mostra i saldi.
 - **Privacy Occhio**: un tocco sull'occhio in Home (o l'interruttore in *Sicurezza e privacy*) nasconde **tutti gli importi in ogni schermata**, compresi i testi dei promemoria e delle notifiche.
-- **Promemoria intelligenti** in Home e come notifiche locali: stime da convertire, spese in arrivo, garanzie in scadenza, conti da saldare, obiettivi in ritardo, liquidità in tensione, stipendio in arrivo.
+- **Promemoria intelligenti** in Home e come notifiche locali: stime da convertire, spese in arrivo, garanzie in scadenza, conti da saldare, obiettivi in ritardo, liquidità in tensione, stipendio in arrivo e stipendio da confermare.
 - **Modifiche sempre complete**: movimenti, conti, obiettivi, spese programmate e ricorrenze si modificano o eliminano, e un movimento eliminato si ripristina con *Annulla*; un conto creato per errore e mai usato si elimina, uno con storico si archivia. Modificare una spesa condivisa mantiene le quote di allora; Saldi, Budget libero, Capacità PAC e "Chi deve cosa" si ricalcolano subito.
 - **Uscita sicura**: *Impostazioni → Dati* svuota questo telefono (disconnessione, arresto della sincronizzazione, database locale, foto degli scontrini, notifiche programmate e cursori di sync) e avvisa se ci sono modifiche non ancora sincronizzate; i dati su Firebase restano intatti.
 
@@ -439,7 +467,8 @@ errori di arrotondamento in virgola mobile.
 **Reverse budgeting** (`features/goals_pac/domain/budget_engine.dart`)
 
 ```text
-  Entrate mensili                       (13ª/14ª opzionalmente spalmate su 12 mesi)
+  Entrate mensili                       (13ª/14ª opzionalmente spalmate su 12 mesi;
+                                         netto reale se lo stipendio del mese è confermato)
 − Spese fisse e ricorrenti              (equivalente mensile, rate dei debiti incluse)
 − Investimenti automatici               (trasferimenti ricorrenti verso PAC / conto deposito)
 − Accantonamento obiettivi              (quota scelta o (target − accantonato) / mesi residui)
@@ -458,7 +487,9 @@ proiezione del mese in corso, se più alta).
 - **Simulatore What-If** (`goal_math.dart`): ricalcola mesi necessari, data di arrivo, rispetto della scadenza e PAC residuo al variare della quota mensile.
 - **Motore previsionale** (`calendar_forecast/domain/forecast_engine.dart`): eventi del calendario (stipendi versionati, ricorrenze con scadenze riportate a fine mese, spese programmate, obiettivi, garanzie), liquidità reale per ambito e proiezione giornaliera prudenziale/ottimistica con i range Min–Max.
 - **Ledger** (`couple_sync/domain/ledger_engine.dart`): saldo progressivo dare/avere basato sulle quote congelate di ogni spesa condivisa e sui pareggi.
-- **Registrazione automatica idempotente**: stipendi e ricorrenze maturati vengono registrati con **UUID v5 deterministici** (`id = uuid5(regola + data)`): se entrambi i telefoni registrano lo stesso addebito offline, Firestore converge su un unico documento.
+- **Registrazione automatica idempotente**: stipendi e ricorrenze maturati vengono registrati con **UUID v5 deterministici** (`id = uuid5(regola + data)`): se entrambi i telefoni registrano lo stesso addebito offline, Firestore converge su un unico documento. Gli stipendi usano il giorno lavorativo (`core/utils/working_days.dart`) e saltano i mesi già confermati.
+- **Portafoglio** (`core/domain/portfolio.dart`): controvalore in euro (`quote × prezzo × cambio`, obbligazioni in % del nominale), PMC con media ponderata delle commissioni, plusvalenze latenti e realizzate, quote possedute a una data passata per lo storico del patrimonio.
+- **Stipendi confermati** (`features/salary/domain/salary_engine.dart`): finestra della card (dall'accredito anticipato a 12 giorni dopo il giorno di paga), netto atteso con 13ª/14ª e importo del mese per il budget: `atteso (anche spalmato) + (confermato − atteso nell'accredito)`.
 
 ---
 
@@ -559,8 +590,11 @@ fincouple/
 │   │   └── widgets/                  # card, IconBadge, BouncyTap, importi animati, grafici, celebrazioni…
 │   └── features/
 │       ├── onboarding/               # benvenuto, modalità, wizard, cloud, pairing, dati demo
-│       ├── dashboard/                # Home, promemoria intelligenti
-│       ├── transactions/             # inserimento rapido, elenco, dettaglio
+│       ├── dashboard/                # Home per priorità, chiusura del mese, promemoria intelligenti
+│       ├── accounts/                 # dettaglio conto: saldo, badge privacy, movimenti, portafoglio
+│       ├── portfolio/                # Conto Titoli: MarketPriceService, quotazioni, compravendite
+│       ├── salary/                   # giorno di stipendio: motore, conferma, card e notifiche
+│       ├── transactions/             # inserimento rapido, elenco con ricerca/filtri/swipe, dettaglio
 │       ├── ocr_scanner/              # ML Kit, parser scontrini, archivio e garanzie
 │       ├── calendar_forecast/        # calendario, spese "da definire", previsioni
 │       ├── goals_pac/                # reverse budgeting, obiettivi, What-If, patrimonio
@@ -575,7 +609,7 @@ fincouple/
 ├── ios/Runner/GoogleService-Info.plist  # config Firebase iOS (NON versionato)
 ├── firestore.rules · storage.rules   # regole di sicurezza ("Mio, Tuo, Nostro")
 ├── firebase.json                     # regole + emulatori per i test (Firebase CLI)
-├── firebase/rules.test.mjs           # 26 test delle regole sugli emulatori
+├── firebase/rules.test.mjs           # 32 test delle regole sugli emulatori
 ├── docs/screenshots/                 # screenshot del README
 ├── l10n.yaml                         # configurazione di flutter gen-l10n
 ├── test/                             # motori, privacy, sync, lingua, contrasto, blocco, parser, E2E
@@ -641,6 +675,7 @@ Apple l'identificativo `com.fincouple.app` non è disponibile.
 1. **App e file di configurazione**: in *Firebase Console → Impostazioni progetto → Le tue app* registra l'app Android con `com.fincouple.app` e l'app iOS con `com.perruzz.fincouple`, poi copia `google-services.json` in `android/app/` e `GoogleService-Info.plist` in `ios/Runner/`. Entrambi sono esclusi da Git: ognuno usa i propri. Il plugin Gradle `com.google.gms.google-services` viene applicato solo se il file Android è presente.
 2. **Authentication**: *Build → Authentication → Sign-in method* → abilita **Email/Password**. Ogni partner si registra dall'app con la propria email.
 3. **Cloud Firestore**: *Build → Firestore Database → Crea database* in **modalità produzione** (località europea, es. `eur3` o `europe-west8` Milano). Nella scheda **Regole** incolla l'intero [`firestore.rules`](firestore.rules) e premi **Pubblica**. Non servono indici personalizzati.
+   > **Aggiornando a v1.2.0** va ripubblicato `firestore.rules` (nuove posizioni `accounts/{id}/holdings` e `income_confirmations`): finché le regole non sono aggiornate quei dati restano solo sul telefono e il motore di sync li ripubblica da solo al successivo avvio o "Sincronizza ora".
 4. **Cloud Storage** *(opzionale, foto degli scontrini)*: *Build → Storage → Inizia*; nelle **Regole** incolla [`storage.rules`](storage.rules) e **Pubblica**, autorizzando Storage a leggere Firestore quando richiesto.
    > Per i progetti nuovi Google richiede il piano **Blaze** per attivare Storage (con una quota gratuita ampiamente sufficiente). Senza Storage l'app funziona lo stesso: i dati degli scontrini si sincronizzano e la foto resta sul telefono che l'ha scattata.
 5. **Pairing**: sul primo telefono *Sincronizza con il partner → Registrati → Crea lo spazio* (compaiono codice e QR); sul secondo *Registrati → Unisciti → Scansiona QR*. Su un telefono nuovo basta accedere: lo spazio di coppia viene ritrovato e riscaricato.
@@ -799,7 +834,7 @@ Xcode/AltStore partendo dal tag: `git pull && git checkout v1.1.0 && flutter run
 
 ```bash
 flutter analyze        # 0 problemi con flutter_lints + regole aggiuntive (strict-casts, strict-raw-types…)
-flutter test           # 157 test: motori, privacy, sync, lingua, contrasto, blocco, parser, aggiornamenti, E2E
+flutter test           # 202 test: motori, privacy, sync, portafoglio, stipendi, lingua, contrasto, parser, E2E
 ```
 
 L'app è compilata ed eseguita su **emulatore Android 16 (API 36)** e su
@@ -813,15 +848,20 @@ simulatore iPhone (iOS 27.2); gli screenshot della versione 1.1 vengono da un
 | `test/core/theme_contrast_test.dart` | **contrasto WCAG AA** (4,5:1) di testi, colori semantici e pulsanti nelle 5 palette chiare e scure, testo sul gradiente in Soft Dark |
 | `test/core/settings_and_lock_test.dart` | tema *Sistema / Chiaro / Scuro* e lingua (anche *Sistema* con lingua non supportata) salvati in locale, **blocco al ritorno dal background** con e senza ritardo, copertura nel selettore app, nessun blocco con fotocamera e condivisione, cursori di sync azzerati dal reset |
 | `test/core/privacy_and_balances_test.dart` | matrice privacy, saldo pubblicato per i conti *Solo saldo*, idee regalo e obiettivi privati, saldi e salvadanai, stipendi versionati |
-| `test/core/firestore_sync_test.dart` | visibilità "Mio, Tuo, Nostro" delle copie condivise, codec Firestore e **due telefoni** su un Firestore simulato (`fake_cloud_firestore`) |
+| `test/core/firestore_sync_test.dart` | visibilità "Mio, Tuo, Nostro" delle copie condivise, codec Firestore e **due telefoni** su un Firestore simulato (`fake_cloud_firestore`), posizioni del Conto Titoli e stipendi confermati |
+| `test/core/database_migration_test.dart` | migrazione del database locale **v2 → v3** senza perdita di dati |
 | `test/core/icons_and_emoji_test.dart` | **nessuna emoji** in `lib/`, conversione delle emoji storiche in chiavi icona, glifi duotone completi |
-| `firebase/rules.test.mjs` | **26 test delle regole** sugli emulatori: pairing, conti *Privato / Solo saldo / Trasparente*, movimenti, copie condivise, lapidi, vincoli sugli importi, scontrini, foto su Storage |
+| `firebase/rules.test.mjs` | **32 test delle regole** sugli emulatori: pairing, conti *Privato / Solo saldo / Trasparente*, movimenti, copie condivise, lapidi, vincoli sugli importi, **posizioni con la privacy del conto**, compravendite, **stipendi confermati**, scontrini, foto su Storage |
 | `test/features/engines_test.dart` | reverse budgeting voce per voce, capacità PAC, ledger e pareggi, ricorrenze, liquidità reale, proiezioni, What-If |
 | `test/features/app_update_test.dart` | **comparatore semantico delle versioni**, parsing delle release GitHub, servizio con API simulata (offline, 404, rate limit, 24 ore), notifica una sola volta per tag, card *Aggiornamenti App* |
 | `test/features/receipt_parser_test.dart` | scontrini reali italiani: supermercato, ristorante, elettronica, carburante |
+| `test/features/market_data_test.dart` | parser su **risposte reali** di Yahoo Finance (ETF, azioni USD, crypto, pence), stato della borsa, ricerca, cambi BCE, CoinGecko, fallback, HTTP 429 e offline |
+| `test/features/portfolio_test.dart` | controvalore in euro, BTP in % del nominale, PMC e plusvalenze, compravendite annullabili, privacy del saldo (*Solo saldo*, *Privato*, cloud), storico, `PortfolioService` sul database |
+| `test/features/salary_confirmation_test.dart` | giorni lavorativi e festività (Pasquetta), finestra della card, 13ª, conferma che aggiorna accredito, Budget libero e Capacità PAC, *Annulla*, stipendio non arrivato, notifiche |
+| `test/features/transaction_filter_test.dart` | ricerca e filtri combinati, giroconti e compravendite neutri nelle statistiche |
 | `test/features/audit_edge_cases_test.dart` | casi limite: stipendi a zero senza divisioni per zero, scadenze a fine mese (28/30/31), quote congelate quando si modifica una spesa condivisa, eliminazioni coerenti (la spesa programmata convertita torna in previsione, l'obiettivo completato si riapre, un conto con movimenti si archivia) |
 | `test/features/demo_seed_test.dart` | coerenza dei 12 mesi demo e privacy tra i due punti di vista |
-| `test/integration/app_smoke_test.dart` | 3 flussi E2E: demo con **23 schermate** senza eccezioni né overflow e banner di aggiornamento, onboarding, inserimento rapido dal tastierino |
+| `test/integration/app_smoke_test.dart` | 4 flussi E2E: demo con **25 schermate** senza eccezioni né overflow e banner di aggiornamento, onboarding, inserimento rapido dal tastierino, **stipendio confermato in un tocco** e portafoglio titoli |
 | `test/integration/l10n_theme_privacy_test.dart` | lingua e tema cambiati **dal vivo**, Privacy Occhio senza importi in chiaro, cambio di scheda, tutte le schermate a **320 pt** in italiano e inglese senza overflow né etichette tagliate |
 
 ---
@@ -837,6 +877,7 @@ simulatore iPhone (iOS 27.2); gli screenshot della versione 1.1 vengono da un
 - **Niente Cloud Functions**: tutto funziona con il piano gratuito di Firestore; il saldo dei conti *Solo saldo* è pubblicato dal telefono del proprietario, quindi il partner lo vede aggiornato quando quel telefono si sincronizza.
 - **Aggiornamenti su iOS**: senza App Store l'installazione resta manuale (Xcode, AltStore o TestFlight); l'app avvisa e porta alla release.
 - **Avvisi di build noti** (non bloccanti oggi): il plugin `printing` non supporta ancora Swift Package Manager e passa da CocoaPods; `flutter_image_compress_common` e `workmanager_android` applicano ancora il Kotlin Gradle Plugin, che le future versioni di Flutter rifiuteranno: conviene aggiornarli appena gli autori pubblicano versioni compatibili.
+- **Quotazioni da fonti pubbliche gratuite**: Yahoo Finance non è un'API ufficiale e può limitare le richieste; l'app usa uno User-Agent dedicato, rispetta i "troppe richieste" con una pausa e mostra l'ultimo prezzo salvato. Lo storico del patrimonio valorizza i titoli con le quote possedute a quella data al **prezzo attuale** (non c'è uno storico dei prezzi).
 - **Limiti noti**: il passaggio da modalità Locale a Cloud crea un nuovo spazio (i dati locali non vengono migrati); in cloud ognuno può modificare solo i propri conti, entrate e obiettivi personali; per i conti *Solo saldo* del partner lo storico del patrimonio è stimato con il saldo attuale; il caricamento delle foto richiede Cloud Storage (piano Blaze).
 
 ---

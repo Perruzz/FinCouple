@@ -21,6 +21,7 @@ import 'core/widgets/lock_gate.dart';
 import 'core/widgets/money_text.dart';
 import 'features/app_update/application/update_providers.dart';
 import 'features/dashboard/application/reminder_providers.dart';
+import 'features/portfolio/application/market_providers.dart';
 
 /// Radice dell'app: tema pastello live, lingua, router, blocco biometrico e
 /// attività di manutenzione (registrazione automatica delle ricorrenze,
@@ -35,6 +36,7 @@ class FinCoupleApp extends ConsumerStatefulWidget {
 class _FinCoupleAppState extends ConsumerState<FinCoupleApp>
     with WidgetsBindingObserver {
   DateTime? _lastAutoPost;
+  DateTime? _lastQuotesCheck;
   bool _autoPosting = false;
   Timer? _notificationsDebounce;
   Timer? _midnightTimer;
@@ -76,6 +78,8 @@ class _FinCoupleAppState extends ConsumerState<FinCoupleApp>
         _lastAutoPost = null;
         final data = ref.read(financeDataOrNullProvider);
         if (data != null) unawaited(_autoPost(data));
+        _lastQuotesCheck = null;
+        _refreshQuotesIfStale();
         unawaited(ref.read(syncControllerProvider.notifier).syncNow());
         unawaited(ref.read(updateControllerProvider.notifier).checkIfDue());
       case AppLifecycleState.detached:
@@ -159,6 +163,7 @@ class _FinCoupleAppState extends ConsumerState<FinCoupleApp>
             accounts: <String, Account>{
               for (final a in data.allAccounts) a.id: a,
             },
+            confirmedKeys: data.confirmedIncomeKeys,
             shareA: (amount, mode, ratio) => data
                 .splitFor(
                   amount,
@@ -173,6 +178,20 @@ class _FinCoupleAppState extends ConsumerState<FinCoupleApp>
     } finally {
       _autoPosting = false;
     }
+  }
+
+  /// Quotazioni dei Conti Titoli vecchie di oltre 15 minuti: si aggiornano
+  /// all'avvio e al ritorno in primo piano (al massimo ogni 5 minuti).
+  void _refreshQuotesIfStale() {
+    final now = DateTime.now();
+    final last = _lastQuotesCheck;
+    if (last != null && now.difference(last) < const Duration(minutes: 5)) {
+      return;
+    }
+    _lastQuotesCheck = now;
+    unawaited(
+      ref.read(marketQuotesControllerProvider.notifier).refreshIfStale(),
+    );
   }
 
   void _scheduleNotifications() {
@@ -204,6 +223,7 @@ class _FinCoupleAppState extends ConsumerState<FinCoupleApp>
       if (next == null) return;
       unawaited(_autoPost(next));
       _scheduleNotifications();
+      if (next.hasQuotedHoldings) _refreshQuotesIfStale();
     });
     ref.listen(
       settingsControllerProvider.select(

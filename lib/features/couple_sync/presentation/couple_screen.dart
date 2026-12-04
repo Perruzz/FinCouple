@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/domain/enums.dart';
 import '../../../core/domain/finance_data.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/sync/sync_providers.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
@@ -67,12 +68,18 @@ class CoupleScreen extends ConsumerWidget {
                 ),
               ),
             ],
-            body: TabBarView(
-              children: [
-                LedgerTab(data: data),
-                WishlistTab(data: data),
-                ShoppingTab(data: data),
-              ],
+            body: RefreshIndicator(
+              // Forza la sincronizzazione con il partner.
+              onRefresh: () =>
+                  ref.read(syncControllerProvider.notifier).syncNow(),
+              notificationPredicate: (n) => n.depth == 1,
+              child: TabBarView(
+                children: [
+                  LedgerTab(data: data),
+                  WishlistTab(data: data),
+                  ShoppingTab(data: data),
+                ],
+              ),
             ),
           ),
         ),

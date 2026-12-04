@@ -436,6 +436,124 @@ void main() {
       },
     );
 
+    test(
+      'Conto Titoli: posizioni sotto il conto e totale pubblicato con i titoli',
+      () async {
+        await anna.start(prefs);
+        final repo = anna.repo;
+        await repo.saveQuotes([
+          MarketQuote(
+            symbol: 'VWCE.DE',
+            currency: 'EUR',
+            price: 120,
+            marketState: MarketState.open,
+            fetchedAt: DateTime.now(),
+            source: 'test',
+          ),
+        ]);
+        await repo.saveAccount(
+          _account(
+            'a-bal',
+            owner: _anna,
+            visibility: AccountVisibility.balanceOnly,
+          ),
+        );
+        await repo.saveAccount(_account('a-tra', owner: _anna));
+        Holding holding(String id, String account, double qty) => Holding(
+          id: id,
+          coupleId: _couple,
+          accountId: account,
+          symbol: 'VWCE.DE',
+          name: 'Vanguard FTSE All-World',
+          type: InstrumentType.etf,
+          currency: 'EUR',
+          quantity: qty,
+          avgCost: 100,
+          createdAt: _t0,
+          updatedAt: _t0,
+        );
+        await repo.saveHolding(holding('h-bal', 'a-bal', 10));
+        await repo.saveHolding(holding('h-tra', 'a-tra', 5));
+        // Acquisto di quote: rettifica di liquidità collegata alla posizione.
+        await repo.saveTransaction(
+          _tx(
+            't-buy',
+            'a-tra',
+            kind: TxKind.adjustment,
+            amount: -24000,
+          ).copyWith(holdingId: 'h-tra', quantity: 1.75, category: null),
+        );
+        await anna.settle();
+
+        String holdingPath(String account, String id) =>
+            FirestorePaths.accountHolding(_couple, account, id);
+        expect(await exists(holdingPath('a-bal', 'h-bal')), isTrue);
+        expect(await exists(holdingPath('a-tra', 'h-tra')), isTrue);
+        final account = await remote
+            .doc(FirestorePaths.account(_couple, 'a-bal'))
+            .get();
+        // Liquidità + 10 quote × € 120: è il totale che vede il partner.
+        expect(account.data()!['balance_cache_cents'], 100000 + 120000);
+
+        await luca.start(prefs);
+        final lucaHoldings = await luca.db.select(luca.db.holdings).get();
+        expect(lucaHoldings.map((h) => h.id), ['h-tra']);
+        expect(lucaHoldings.single.quantity, 5);
+        final trade = (await luca.transactions())['t-buy']!;
+        expect(trade.isBuy, isTrue);
+        expect(trade.quantity, 1.75);
+        expect(
+          (await luca.accounts())['a-bal']!.balanceCacheCents,
+          220000,
+        );
+
+        // Il conto diventa privato: le posizioni spariscono dal partner.
+        await repo.saveAccount(
+          _account(
+            'a-tra',
+            owner: _anna,
+            visibility: AccountVisibility.private,
+          ),
+        );
+        await anna.settle();
+        await luca.settle();
+        expect(await luca.db.select(luca.db.holdings).get(), isEmpty);
+      },
+    );
+
+    test('stipendio confermato sincronizzato con il partner', () async {
+      await anna.start(prefs);
+      final confirmation = IncomeConfirmation(
+        id: 'conf-1',
+        coupleId: _couple,
+        partnerId: _anna,
+        seriesId: 'series-a',
+        incomeId: 'income-a',
+        month: DateTime(2026, 11),
+        payDate: DateTime(2026, 11, 27),
+        expectedCents: 215000,
+        amountCents: 238000,
+        accountId: 'a-tra',
+        transactionId: 't-salary',
+        confirmedAt: _t0,
+        createdAt: _t0,
+        updatedAt: _t0,
+      );
+      await anna.repo.saveConfirmation(confirmation);
+      await anna.settle();
+      expect(
+        await exists(
+          '${FirestorePaths.collection(_couple, FirestorePaths.incomeConfirmations)}/conf-1',
+        ),
+        isTrue,
+      );
+      await luca.start(prefs);
+      final received = await luca.db.select(luca.db.incomeConfirmations).get();
+      expect(received.single.amountCents, 238000);
+      expect(received.single.month, DateTime(2026, 11));
+      expect(received.single.deltaCents, 23000);
+    });
+
     test('il partner riceve solo ciò che la privacy consente', () async {
       await annaPublishes();
       await luca.start(prefs);

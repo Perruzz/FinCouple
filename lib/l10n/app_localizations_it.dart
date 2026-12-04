@@ -3986,4 +3986,690 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get languageDemoMessage =>
       'I dati di esempio sono stati creati in un\'altra lingua: possono essere rigenerati nella lingua appena scelta.';
+
+  @override
+  String get instrumentEtf => 'ETF';
+
+  @override
+  String get instrumentStock => 'Azione';
+
+  @override
+  String get instrumentBond => 'Obbligazione';
+
+  @override
+  String get instrumentCrypto => 'Crypto / ETC';
+
+  @override
+  String get instrumentFund => 'Fondo';
+
+  @override
+  String get instrumentOther => 'Altro';
+
+  @override
+  String get marketOpen => 'Mercato aperto';
+
+  @override
+  String get marketPre => 'Pre-mercato';
+
+  @override
+  String get marketAfterHours => 'After-hours';
+
+  @override
+  String get marketClosed => 'Mercato chiuso';
+
+  @override
+  String get marketUnknown => 'Quotazione non disponibile';
+
+  @override
+  String get portfolioTitle => 'Portafoglio titoli';
+
+  @override
+  String get portfolioHoldingsValue => 'Controvalore titoli';
+
+  @override
+  String get portfolioCash => 'Liquidità non investita';
+
+  @override
+  String get portfolioCashAdjust => 'Aggiorna liquidità';
+
+  @override
+  String get portfolioCashAdjustHint =>
+      'Inserisci la liquidità disponibile sul conto: la differenza viene registrata come rettifica.';
+
+  @override
+  String get portfolioCashUpdated => 'Liquidità aggiornata';
+
+  @override
+  String get portfolioTotal => 'Valore totale del conto';
+
+  @override
+  String get portfolioToday => 'Oggi';
+
+  @override
+  String get portfolioGain => 'Plus/minus latente';
+
+  @override
+  String get portfolioCostBasis => 'Costo di carico';
+
+  @override
+  String get portfolioEmptyTitle => 'Nessuno strumento';
+
+  @override
+  String get portfolioEmptyMessage =>
+      'Aggiungi ETF, azioni, obbligazioni o crypto: il valore del conto seguirà le quotazioni di mercato.';
+
+  @override
+  String get portfolioAdd => 'Aggiungi strumento';
+
+  @override
+  String portfolioUpdatedAt(Object time) {
+    return 'Prezzi delle $time';
+  }
+
+  @override
+  String get portfolioRefreshing => 'Aggiornamento quotazioni…';
+
+  @override
+  String get portfolioStale =>
+      'Quotazioni non aggiornate: uso l\'ultimo prezzo salvato.';
+
+  @override
+  String get portfolioRateLimited =>
+      'Troppe richieste alle fonti di mercato: riprovo tra qualche minuto.';
+
+  @override
+  String portfolioBalanceOnlyNote(Object name) {
+    return 'Conto \"Solo saldo\" di $name: vedi il valore totale, non gli strumenti.';
+  }
+
+  @override
+  String portfolioPositions(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count strumenti',
+      one: '1 strumento',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get portfolioSourceManual => 'Prezzo manuale';
+
+  @override
+  String get portfolioSourceCost => 'Al prezzo di carico';
+
+  @override
+  String get portfolioSourceNone => 'Senza prezzo';
+
+  @override
+  String get portfolioFxMissing => 'Cambio non disponibile';
+
+  @override
+  String get portfolioLiveData => 'Quotazioni: Yahoo Finance, BCE, CoinGecko';
+
+  @override
+  String get portfolioQuantity => 'Quantità';
+
+  @override
+  String get portfolioQuantityBondHint =>
+      'Obbligazioni: valore nominale (es. 10.000)';
+
+  @override
+  String get portfolioAvgCost => 'Prezzo medio di carico (PMC)';
+
+  @override
+  String get portfolioAvgCostShort => 'PMC';
+
+  @override
+  String get portfolioAvgCostHint =>
+      'Facoltativo, in euro per quota (commissioni incluse): serve per la plusvalenza.';
+
+  @override
+  String get portfolioBondPriceHint =>
+      'Obbligazioni: prezzo in % del nominale (es. 98,45)';
+
+  @override
+  String get portfolioPrice => 'Prezzo';
+
+  @override
+  String portfolioPriceInEur(Object price) {
+    return '≈ $price in euro';
+  }
+
+  @override
+  String get portfolioMarketValue => 'Controvalore';
+
+  @override
+  String portfolioQuantityValue(Object quantity) {
+    return '$quantity quote';
+  }
+
+  @override
+  String get holdingSearchHint => 'Cerca per nome, ticker o ISIN';
+
+  @override
+  String get holdingSearchEmpty =>
+      'Nessun risultato: puoi inserire lo strumento a mano.';
+
+  @override
+  String get holdingSearchError =>
+      'Ricerca non disponibile: controlla la connessione o inserisci il ticker a mano.';
+
+  @override
+  String get holdingSearchSearching => 'Ricerca in corso…';
+
+  @override
+  String get holdingManualEntry => 'Inserisci a mano';
+
+  @override
+  String get holdingSymbol => 'Ticker / Simbolo';
+
+  @override
+  String get holdingSymbolHint =>
+      'Es. VWCE.DE, SWDA.MI, AAPL, BTC-EUR (vuoto se non quotato online)';
+
+  @override
+  String get holdingName => 'Nome dello strumento';
+
+  @override
+  String get holdingType => 'Tipologia';
+
+  @override
+  String get holdingCurrency => 'Valuta di quotazione';
+
+  @override
+  String get holdingManualPrice => 'Prezzo attuale (manuale)';
+
+  @override
+  String get holdingManualPriceHint =>
+      'Usato se lo strumento non ha una quotazione online';
+
+  @override
+  String get holdingDeductCash => 'Scala il costo dalla liquidità del conto';
+
+  @override
+  String get holdingDeductCashHint =>
+      'La liquidità scende del costo (quantità × PMC) e il totale del conto non cambia. Disattiva se la posizione non era compresa nel saldo.';
+
+  @override
+  String get holdingNew => 'Nuovo strumento';
+
+  @override
+  String get holdingEdit => 'Modifica strumento';
+
+  @override
+  String holdingSaved(Object name) {
+    return '$name aggiunto al portafoglio';
+  }
+
+  @override
+  String get holdingUpdated => 'Strumento aggiornato';
+
+  @override
+  String holdingDeleteConfirm(Object name) {
+    return 'Eliminare $name?';
+  }
+
+  @override
+  String get holdingDeleteMessage =>
+      'La posizione esce dal portafoglio. Le compravendite registrate restano tra i movimenti del conto.';
+
+  @override
+  String get holdingDeleted => 'Strumento eliminato';
+
+  @override
+  String get holdingErrorName =>
+      'Inserisci il nome o il ticker dello strumento';
+
+  @override
+  String get holdingErrorQuantity => 'Inserisci una quantità maggiore di zero';
+
+  @override
+  String get holdingErrorCurrency => 'Valuta non valida (es. EUR, USD)';
+
+  @override
+  String holdingErrorDuplicate(Object symbol) {
+    return '$symbol è già nel portafoglio: usa \"Acquista\" per aumentare la posizione.';
+  }
+
+  @override
+  String get holdingBuy => 'Acquista';
+
+  @override
+  String get holdingSell => 'Vendi';
+
+  @override
+  String get holdingPosition => 'La tua posizione';
+
+  @override
+  String get holdingTrades => 'Operazioni';
+
+  @override
+  String get holdingNoTrades => 'Nessuna compravendita registrata';
+
+  @override
+  String get holdingLastPrice => 'Ultimo prezzo';
+
+  @override
+  String tradeBuyTitle(Object name) {
+    return 'Acquisto · $name';
+  }
+
+  @override
+  String tradeSellTitle(Object name) {
+    return 'Vendita · $name';
+  }
+
+  @override
+  String get tradeQuantity => 'Quote';
+
+  @override
+  String tradeAvailable(Object quantity) {
+    return 'Disponibili: $quantity';
+  }
+
+  @override
+  String get tradeSellAll => 'Vendi tutto';
+
+  @override
+  String get tradePrice => 'Prezzo per quota (€)';
+
+  @override
+  String get tradeFees => 'Commissioni (€)';
+
+  @override
+  String get tradeTotalBuy => 'Totale da pagare';
+
+  @override
+  String get tradeTotalSell => 'Incasso netto';
+
+  @override
+  String get tradeFunding => 'Fondi da';
+
+  @override
+  String get tradeFundingCash => 'Liquidità del conto';
+
+  @override
+  String tradeFundingTransferHint(Object account) {
+    return 'Viene registrato anche il giroconto da $account';
+  }
+
+  @override
+  String get tradeErrorQuantity => 'Quantità non valida';
+
+  @override
+  String tradeErrorTooMany(Object quantity) {
+    return 'Puoi vendere al massimo $quantity quote';
+  }
+
+  @override
+  String get tradeErrorPrice => 'Inserisci il prezzo per quota';
+
+  @override
+  String tradeSavedBuy(Object quantity, Object name) {
+    return 'Acquisto registrato: $quantity quote di $name';
+  }
+
+  @override
+  String tradeSavedSell(Object quantity, Object name) {
+    return 'Vendita registrata: $quantity quote di $name';
+  }
+
+  @override
+  String tradeRealizedGain(Object amount) {
+    return 'Plusvalenza realizzata: $amount';
+  }
+
+  @override
+  String tradeMarketPrice(Object price) {
+    return 'Prezzo di mercato: $price';
+  }
+
+  @override
+  String tradeBuyMerchant(Object name) {
+    return 'Acquisto $name';
+  }
+
+  @override
+  String tradeSellMerchant(Object name) {
+    return 'Vendita $name';
+  }
+
+  @override
+  String tradeNote(Object quantity, Object price) {
+    return '$quantity quote × $price';
+  }
+
+  @override
+  String tradeTransferMerchant(Object name) {
+    return 'Giroconto per acquisto $name';
+  }
+
+  @override
+  String get txKindBuy => 'Acquisto quote';
+
+  @override
+  String get txKindSell => 'Vendita quote';
+
+  @override
+  String get accountBalanceNow => 'Saldo attuale';
+
+  @override
+  String get accountRecent => 'Ultimi movimenti del conto';
+
+  @override
+  String get accountNoActivity => 'Nessun movimento su questo conto';
+
+  @override
+  String get accountNotFound => 'Conto non disponibile';
+
+  @override
+  String get accountsOverviewTitle => 'I vostri conti';
+
+  @override
+  String get accountsOverviewMine => 'I miei conti';
+
+  @override
+  String get privacyOnlyYou => 'Visibile solo a te';
+
+  @override
+  String privacyPartnerSeesTotal(Object name) {
+    return '$name vede solo il saldo';
+  }
+
+  @override
+  String privacyPartnerSeesAll(Object name) {
+    return 'Visibile anche a $name';
+  }
+
+  @override
+  String get privacyJoint => 'Conto di coppia';
+
+  @override
+  String get privacyYouSeeTotal => 'Vedi solo il saldo';
+
+  @override
+  String get privacySharedWithYou => 'Condiviso con te';
+
+  @override
+  String get salaryDayTitle => 'Giorno di stipendio!';
+
+  @override
+  String salaryDayTitleOf(Object name) {
+    return 'Giorno di stipendio di $name!';
+  }
+
+  @override
+  String salaryConfirmPrompt(Object account) {
+    return 'Conferma l\'importo netto accreditato su $account.';
+  }
+
+  @override
+  String get salaryExpected => 'Netto atteso';
+
+  @override
+  String salaryConfirmAmount(Object amount) {
+    return 'Conferma $amount';
+  }
+
+  @override
+  String get salaryLater => 'Più tardi';
+
+  @override
+  String salaryAnticipated(Object day) {
+    return 'Accredito anticipato a $day: il giorno di paga cade nel weekend o in un festivo.';
+  }
+
+  @override
+  String salaryWaiting(num days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Da confermare da $days giorni',
+      one: 'Da confermare da 1 giorno',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String salarySheetTitle(Object month) {
+    return 'Stipendio di $month';
+  }
+
+  @override
+  String get salaryAmountLabel => 'Netto accreditato';
+
+  @override
+  String get salaryAccountLabel => 'Accreditato su';
+
+  @override
+  String salaryCreditDate(Object day) {
+    return 'Accredito del $day';
+  }
+
+  @override
+  String salaryExtrasIncluded(Object extras) {
+    return 'Comprende $extras';
+  }
+
+  @override
+  String salaryDelta(Object delta) {
+    return '$delta rispetto all\'atteso';
+  }
+
+  @override
+  String get salaryDeltaHint =>
+      'Straordinari, bonus, rimborsi o trattenute? Modifica pure l\'importo.';
+
+  @override
+  String get salaryNotReceived => 'Non è arrivato';
+
+  @override
+  String get salaryNotReceivedConfirm =>
+      'Segnare lo stipendio come non arrivato?';
+
+  @override
+  String get salaryNotReceivedMessage =>
+      'Questo mese lo stipendio conterà zero e l\'eventuale accredito registrato in automatico viene eliminato.';
+
+  @override
+  String get salaryConfirmed =>
+      'Stipendio confermato: Budget libero e Capacità PAC aggiornati';
+
+  @override
+  String get salaryMarkedMissing => 'Stipendio segnato come non arrivato';
+
+  @override
+  String get salaryConfirmedBadge => 'Confermato';
+
+  @override
+  String get salaryMissingBadge => 'Non arrivato';
+
+  @override
+  String get salaryPendingBadge => 'Da confermare';
+
+  @override
+  String salaryBudgetDetail(Object day) {
+    return 'Confermato · accreditato il $day';
+  }
+
+  @override
+  String get salaryBudgetMissing => 'Non arrivato questo mese';
+
+  @override
+  String salaryMerchantWithExtras(Object label, Object extras) {
+    return '$label + $extras';
+  }
+
+  @override
+  String get salaryErrorAccount => 'Scegli il conto di accredito';
+
+  @override
+  String salaryMonthStatus(Object month, Object status) {
+    return '$month: $status';
+  }
+
+  @override
+  String notifSalaryBody(Object amount) {
+    return 'Conferma l\'importo netto accreditato (atteso $amount).';
+  }
+
+  @override
+  String get notifSalaryReminderTitle => 'Stipendio da confermare';
+
+  @override
+  String notifSalaryReminderBody(Object label, Object month) {
+    return '$label di $month: tocca per confermare l\'importo reale.';
+  }
+
+  @override
+  String get homeSectionActions => 'Da fare';
+
+  @override
+  String get homeSectionAccounts => 'Conti e coppia';
+
+  @override
+  String get homeShortcuts => 'Scorciatoie';
+
+  @override
+  String get homeRefreshed => 'Dati aggiornati';
+
+  @override
+  String get homeQuotesFailed => 'Dati aggiornati, quotazioni non disponibili';
+
+  @override
+  String monthCloseTitle(Object month) {
+    return 'Chiusura di $month';
+  }
+
+  @override
+  String monthCloseInProgress(num days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Mancano $days giorni',
+      one: 'Manca 1 giorno',
+      zero: 'Ultimo giorno del mese',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get monthCloseIncome => 'Entrate reali';
+
+  @override
+  String get monthCloseExpenses => 'Spese';
+
+  @override
+  String get monthCloseSaved => 'Risparmiato';
+
+  @override
+  String monthCloseSavingsRate(Object rate) {
+    return 'Tasso di risparmio $rate';
+  }
+
+  @override
+  String monthCloseOverspent(Object amount) {
+    return 'Spese oltre le entrate di $amount';
+  }
+
+  @override
+  String get monthCloseTopCategories => 'Dove sono andati i soldi';
+
+  @override
+  String get monthCloseNoData => 'Ancora nessun movimento questo mese';
+
+  @override
+  String get txFilterPerson => 'Persona';
+
+  @override
+  String get txFilterType => 'Tipo';
+
+  @override
+  String get txTypePersonal => 'Personale';
+
+  @override
+  String get txTypeCouple => 'Di coppia';
+
+  @override
+  String get txTypeTransfer => 'Giroconti';
+
+  @override
+  String get txTypeIncome => 'Entrate';
+
+  @override
+  String get txTypeInvest => 'Titoli';
+
+  @override
+  String txFiltersActive(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count filtri attivi',
+      one: '1 filtro attivo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String txResults(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count movimenti',
+      one: '1 movimento',
+      zero: 'Nessun risultato',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get txEditFromDetail =>
+      'Questo movimento si gestisce dalla sua scheda';
+
+  @override
+  String get txPersonalTitle => 'Spesa personale';
+
+  @override
+  String get txPersonalDesc => 'Solo tua: non entra nel \"Chi deve cosa\"';
+
+  @override
+  String get txCoupleTitle => 'Spesa di coppia';
+
+  @override
+  String txCoupleDesc(Object name) {
+    return 'Divisa con $name: entra nel \"Chi deve cosa\"';
+  }
+
+  @override
+  String get txTransferHint =>
+      'Sposta denaro tra due conti: non conta né come entrata né come spesa.';
+
+  @override
+  String get scheduledDeleted => 'Spesa programmata eliminata';
+
+  @override
+  String get tradeRealizedLabel => 'Plusvalenza realizzata';
+
+  @override
+  String get accountTransferFrom => 'Giroconto';
+
+  @override
+  String accountSplitCash(Object cash, Object holdings) {
+    return 'Liquidità $cash · Titoli $holdings';
+  }
+
+  @override
+  String get accountSeeActivity => 'Tutti i movimenti del conto';
+
+  @override
+  String monthCloseExpected(Object amount) {
+    return '+$amount attesi';
+  }
+
+  @override
+  String monthCloseAwaiting(Object amount) {
+    return 'Entrate previste ancora in arrivo: $amount';
+  }
 }
